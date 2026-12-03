@@ -70,7 +70,10 @@ public static class SettingsService
         });
     }
 
-    /// <summary>Things the app remembers by itself (window size, folded menu, first start): no configuration lock.</summary>
+    /// <summary>The modes of the main window that are remembered (MatDesktop's MatWindowMode): never minimised.</summary>
+    private static readonly HashSet<string> WindowModes = new(StringComparer.Ordinal) { "Normal", "Maximized", "FullScreen" };
+
+    /// <summary>Things the app remembers by itself (window place, size and mode, folded menu, first start): no configuration lock.</summary>
     public static AppSettings Remember(Func<AppSettings, AppSettings> change)
     {
         var current = SettingsStore.Read();
@@ -79,6 +82,9 @@ public static class SettingsService
         {
             WindowWidth = Math.Clamp(next.WindowWidth, 720, 4000),
             WindowHeight = Math.Clamp(next.WindowHeight, 480, 3000),
+            WindowX = next.WindowX,
+            WindowY = next.WindowY,
+            WindowMode = WindowModes.Contains(next.WindowMode) ? next.WindowMode : "Normal",
             IsSidebarCollapsed = next.IsSidebarCollapsed,
             FirstStartDone = next.FirstStartDone,
         });

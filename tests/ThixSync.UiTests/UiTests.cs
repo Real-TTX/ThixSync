@@ -440,6 +440,50 @@ public sealed class UiTests
     }
 
     [AvaloniaFact]
+    public void The_window_starts_where_it_was_and_centred_in_its_default_size_when_that_is_off_the_screens()
+    {
+        using var data = new TestData();
+        var probe = new MainWindow();
+        var screen = probe.ScreenAreas().Single(area => area.IsPrimary);
+        probe.Close();
+
+        // on the screen: where it was, and a move, a resize and maximising are remembered
+        SettingsService.Remember(settings => settings with { WindowX = screen.X + 30, WindowY = screen.Y + 20 });
+        var window = Open(900, 600);
+        Assert.Equal(new PixelPoint(screen.X + 30, screen.Y + 20), window.Position);
+        Assert.Equal((900d, 600d), (window.Width, window.Height));
+
+        window.Position = new PixelPoint(screen.X + 50, screen.Y + 40);
+        window.Width = 1000;
+        Settle(window);
+        window.CapturePlacement();
+        window.WindowState = WindowState.Maximized;
+        Settle(window);
+        window.CapturePlacement();
+        var saved = SettingsService.Get();
+        Assert.Equal((screen.X + 50, screen.Y + 40, 1000d, 600d, "Maximized"), (saved.WindowX, saved.WindowY, saved.WindowWidth, saved.WindowHeight, saved.WindowMode));
+        window.Close();
+
+        // on a screen that is gone: maximised again, its normal bounds the default size centred on the primary screen
+        SettingsService.Remember(settings => settings with { WindowX = screen.Right + 4000, WindowY = screen.Y, WindowWidth = 2400, WindowHeight = 1500 });
+        var again = new MainWindow();
+        var defaults = new AppSettings();
+        var height = Math.Min(defaults.WindowHeight, screen.Height / screen.Scaling);
+        Assert.Equal(WindowState.Maximized, again.WindowState);
+        Assert.Equal((defaults.WindowWidth, height), (again.Width, again.Height));
+        Assert.True(MatWindowPlacement.IsVisible(again.Position.X, again.Position.Y, again.Width, again.Height, [screen]));
+
+        // normal and off the screens: centred in the default size
+        SettingsService.Remember(settings => settings with { WindowMode = "Normal" });
+        var normal = new MainWindow();
+        Assert.Equal(WindowState.Normal, normal.WindowState);
+        Assert.Equal((defaults.WindowWidth, height), (normal.Width, normal.Height));
+        Assert.Equal(screen.X + ((screen.Width - (int)Math.Round(defaults.WindowWidth * screen.Scaling)) / 2), normal.Position.X);
+        again.Close();
+        normal.Close();
+    }
+
+    [AvaloniaFact]
     public void The_version_reads_the_same_everywhere_and_opens_about()
     {
         using var data = new TestData();
@@ -508,6 +552,19 @@ public sealed class UiTests
         Assert.Null(App.ShouldNotify(nothing, NotifyChoice.Changes, userIsWatching: false));
         Assert.Null(App.ShouldNotify(problem with { Trigger = RunTrigger.Manual }, NotifyChoice.Changes, userIsWatching: true));
         Assert.Null(App.ShouldNotify(new SyncRun { Outcome = RunOutcome.Analysed }, NotifyChoice.Changes, userIsWatching: false));
+    }
+
+    [Fact]
+    public void The_window_place_and_mode_are_remembered_and_a_strange_mode_is_normal()
+    {
+        using var data = new TestData();
+        Assert.Equal((null, null, "Normal"), (SettingsService.Get().WindowX, SettingsService.Get().WindowY, SettingsService.Get().WindowMode));
+
+        SettingsService.Remember(settings => settings with { WindowX = -1800, WindowY = 120, WindowMode = "Maximized" });
+        Assert.Equal((-1800, 120, "Maximized"), (SettingsService.Get().WindowX, SettingsService.Get().WindowY, SettingsService.Get().WindowMode));
+
+        SettingsService.Remember(settings => settings with { WindowMode = "Minimized" });
+        Assert.Equal("Normal", SettingsService.Get().WindowMode);
     }
 
     [Fact]
