@@ -40,6 +40,7 @@ internal sealed class TestData : IDisposable
 
     public void Dispose()
     {
+        AppClock.Pin(null);
         RunMonitor.Clear();
         Ui.OpenExternalForTests = null;
         CloudSyncService.Stop();

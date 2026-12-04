@@ -39,7 +39,7 @@ public sealed class UiTests
     public void Every_page_renders_in_light_and_dark_and_the_keys_switch_the_sections()
     {
         using var data = new TestData();
-        SampleSync.Create();
+        CreateSample();
         var window = Open();
         foreach (var theme in new[] { Avalonia.Styling.ThemeVariant.Light, Avalonia.Styling.ThemeVariant.Dark })
         {
@@ -252,7 +252,7 @@ public sealed class UiTests
     public void The_toolbars_search_filter_and_sort_the_lists()
     {
         using var data = new TestData();
-        SampleSync.Create();
+        CreateSample();
         var window = Open();
         var jobs = window.JobsPage;
         jobs.FilterChoice.SelectedIndex = 6;
@@ -297,7 +297,7 @@ public sealed class UiTests
     public void The_tables_turn_their_pages()
     {
         using var data = new TestData();
-        SampleSync.Create();
+        CreateSample();
         var window = Open();
         window.ShowProtocol();
         Settle(window);
@@ -345,7 +345,7 @@ public sealed class UiTests
     public void A_running_job_shows_on_its_card_in_the_activity_and_in_the_title_bar()
     {
         using var data = new TestData();
-        SampleSync.Create();
+        CreateSample();
         var window = Open();
         Assert.False(window.RunStatusButton.IsVisible);
         foreach (var progress in SampleSync.RunningProgress())
@@ -377,7 +377,7 @@ public sealed class UiTests
     public async Task Starting_a_job_that_cannot_run_tells_why_instead_of_crashing()
     {
         using var data = new TestData();
-        SampleSync.Create();
+        CreateSample();
 
         // the NAS of the sample is not there: its provider answers at once (a real lookup of diskstation.local may take long)
         var job = JobService.Get(SampleSync.ProjectsJobId);
@@ -469,7 +469,7 @@ public sealed class UiTests
     public void The_tray_menu_has_the_order_of_every_tray_and_offers_the_jobs()
     {
         using var data = new TestData();
-        SampleSync.Create();
+        CreateSample();
         using var tray = new Tray.TrayIcon(App.Instance);
         var entries = tray.Menu.Build();
         var roles = entries.Select(entry => entry.Role).ToList();
@@ -601,6 +601,17 @@ public sealed class UiTests
     }
 
     private static RawInputModifiers CommandModifier => OperatingSystem.IsMacOS() ? RawInputModifiers.Meta : RawInputModifiers.Control;
+
+    /// <summary>
+    /// The sample data at the moment of the pictures (12.11.2026 14:32), as SampleSync asks: it leaves out every run later than now, so with
+    /// the real clock the runs of "today" (10:24, 14:15, 14:20) were missing every morning and the lists came out in another order.
+    /// TestData takes the pin away again.
+    /// </summary>
+    private static void CreateSample()
+    {
+        AppClock.Pin(Snapshot.Moment);
+        SampleSync.Create();
+    }
 
     private static MainWindow Open(double width = 1360, double height = 860)
     {
