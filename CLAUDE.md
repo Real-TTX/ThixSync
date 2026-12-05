@@ -40,7 +40,7 @@ updates, autostart, tray, self test, snapshots, CI) comes from ThixSpace / ThixC
 - `ThixSync.exe --self-test <report>` checks the published (trimmed) program; CI runs it after every Windows publish.
 - **The MatCloud contract** (`src/ThixSync.Core/MatCloud/`) is a COPY: never edit it here. Change it in MatCloud and copy it again
   with `node ../MatCloud/tools/contract-copy.js src/ThixSync.Core`.
-- **MatDesktop** (`src/ThixSync/MatDesktop/`) is a COPY from MatDesign: never edit it here.
+- **MatDesktop** (`src/ThixSync/MatDesktop/`) is a COPY from MatDesign (0.4.0): never edit it here.
 - Icons: `cd tools && npm install && node render-icons.js` renders `branding/*.svg` into `branding/png` and `src/ThixSync/Assets`.
 - `THIXSYNC_DATA_DIR=<folder>` runs an own instance with its own data (the CLI honours it too).
 - **App registrations** of the OAuth clouds: `docs/APP-REGISTRIERUNG.md`; locally `secrets.local.props` (from the `.example`), in CI
@@ -62,7 +62,9 @@ src/ThixSync.Core      (no UI) models, business layer (static classes), storages
   MatCloud/            COPY of MatCloud's contract 1.7.0 (CloudApps.Sync, general sync, Drive API, sign-in, CloudHandoff)
   Models/              Connection (+ ConnectionKind, ConnectionGroup, SyncState), SyncJob (FolderPair, SyncMode, JobFilter, JobOptions,
                        JobSchedule, ConflictPolicy), SyncRun (+ RunEntry, RunTrigger, RunOutcome), SyncPlan (PlanItem, PlanAction,
-                       ConflictChoice, RunProgress, ActiveTransfer), AppSettings (Remote, OAuthClients, Cloud), InstallerConfig, BusinessException
+                       ConflictChoice, RunProgress, ActiveTransfer), AppSettings (Remote, OAuthClients, Cloud; the main window WindowX / WindowY /
+                       WindowWidth / WindowHeight / WindowMode – MatDesktop's MatWindowPlacement, only SettingsService.Remember writes it),
+                       InstallerConfig, BusinessException
   Storage/             IStorage (THE contract of every provider: list, get, read, write atomically, folders, delete, move; StorageCapabilities,
                        StorageFeatures, StorageException + StorageErrorKind; ILocalStorage, IChangeFeed), StorageProvider (StorageContext,
                        IStorageProvider – found by reflection, IFolderBrowser, StorageProviders), StoragePath (relative '/' paths),
@@ -98,7 +100,9 @@ src/ThixSync.Core      (no UI) models, business layer (static classes), storages
 src/ThixSync           (Avalonia app)
   App / Program        start-up, setup mode, single instance, tray, first start (EnsureThisComputer), CloudSyncService, SchedulerService,
                        RemoteServer, OAuthService.OpenBrowser, notifications of finished runs by AppSettings.Notify (TRAY-04); exit stops them
-  MainWindow           MatTitleBar (running jobs in the middle: "2 Aufträge · 48,2 MB/s" → Aktivität), MatNav: Synchronisationen, Geräte,
+  MainWindow           starts where it was (MatWindow.RestorePlacement: off the screens connected now centred in its default size, maximised
+                       or full screen again on the screen where it was – else the primary one – with normal bounds that fit; PlacementChanged →
+                       SettingsService.Remember); MatTitleBar (running jobs in the middle: "2 Aufträge · 48,2 MB/s" → Aktivität), MatNav: Synchronisationen, Geräte,
                        Zeitpläne, Protokolle, Einstellungen; foot: cloud state, version = About. Sections plus pages on top (forms, details,
                        a run) with a back stack: Zurück/Esc return to the opener. Keys Ctrl/Cmd+1…4, +, , +N, +B, F5, Esc
   RunMonitor           the running jobs for the UI: JobRunner's progress on the UI thread (throttled to 4/s), starting/stopping runs with
@@ -128,7 +132,9 @@ src/ThixSync.Core      (no UI) models, business layer (static classes), storages
   MatCloud/            COPY of MatCloud's contract 1.7.0 (CloudApps.Sync, general sync, Drive API, sign-in, CloudHandoff)
   Models/              Connection (+ ConnectionKind, ConnectionGroup, SyncState), SyncJob (FolderPair, SyncMode, JobFilter, JobOptions,
                        JobSchedule, ConflictPolicy), SyncRun (+ RunEntry, RunTrigger, RunOutcome), SyncPlan (PlanItem, PlanAction,
-                       ConflictChoice, RunProgress, ActiveTransfer), AppSettings (Remote, OAuthClients, Cloud), InstallerConfig, BusinessException
+                       ConflictChoice, RunProgress, ActiveTransfer), AppSettings (Remote, OAuthClients, Cloud; the main window WindowX / WindowY /
+                       WindowWidth / WindowHeight / WindowMode – MatDesktop's MatWindowPlacement, only SettingsService.Remember writes it),
+                       InstallerConfig, BusinessException
   Storage/             IStorage (THE contract of every provider: list, get, read, write atomically, folders, delete, move; StorageCapabilities,
                        StorageFeatures, StorageException + StorageErrorKind; ILocalStorage, IChangeFeed), StorageProvider (StorageContext,
                        IStorageProvider – found by reflection, IFolderBrowser, StorageProviders), StoragePath (relative '/' paths),
