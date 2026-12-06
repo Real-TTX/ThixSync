@@ -34,6 +34,10 @@
               <mat:MatSettingRow Title="Bei der Anmeldung starten" Description="ThixSync startet unsichtbar im Infobereich / in der Menüleiste und führt dort die geplanten Synchronisationen aus.">
                 <ToggleSwitch x:Name="AutostartSwitch" OnContent="" OffContent="" AutomationProperties.Name="Bei der Anmeldung starten" />
               </mat:MatSettingRow>
+              <!-- "Anwendung ins Tray minimieren" (TrayBehavior: its description says what it does on this system) -->
+              <mat:MatSettingRow x:Name="TrayRow" Title="Anwendung ins Tray minimieren">
+                <ToggleSwitch x:Name="TraySwitch" OnContent="" OffContent="" AutomationProperties.Name="Anwendung ins Tray minimieren" />
+              </mat:MatSettingRow>
               <mat:MatSettingRow Title="Protokolle aufbewahren" BorderThickness="0" Description="Wie lange die Läufe mit ihren Zeilen auf diesem Computer bleiben.">
                 <ComboBox x:Name="KeepProtocolChoice" MinWidth="220" AutomationProperties.Name="Protokolle aufbewahren" />
               </mat:MatSettingRow>

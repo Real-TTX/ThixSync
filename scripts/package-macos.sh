@@ -6,7 +6,8 @@
 #
 # Out: ThixSync-macOS-<arch>.zip, ThixSync-macOS-<arch>.dmg and – with the command line – ThixSync-CLI-macOS-<arch>.tar.gz.
 #
-# Runs on macOS (iconutil, codesign, ditto, hdiutil). The app has a window and a Dock icon and keeps a menu bar icon.
+# Runs on macOS (iconutil, codesign, ditto, hdiutil). The app has a window and a menu bar icon; whether it shows in the Dock is not
+# in Info.plist: "Anwendung ins Tray minimieren" decides at run time (TrayBehavior).
 # Without an Apple Developer ID the app is signed ad hoc (needed on Apple Silicon); Gatekeeper then asks once
 # (right click > Öffnen, or System Settings > Privacy & Security). Syncing protected folders (Desktop, Documents, Downloads,
 # external and network volumes) asks for access once; "Festplattenvollzugriff" lets ThixSync reach everything.
