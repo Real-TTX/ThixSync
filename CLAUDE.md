@@ -46,7 +46,8 @@ updates, autostart, tray, self test, snapshots, CI) comes from ThixSpace / ThixC
 - **App registrations** of the OAuth clouds: `docs/APP-REGISTRIERUNG.md`; locally `secrets.local.props` (from the `.example`), in CI
   the secrets `THIXSYNC_{GOOGLE,MICROSOFT,DROPBOX,BOX}_CLIENT_ID`, `THIXSYNC_{GOOGLE,BOX}_CLIENT_SECRET`; users may enter their own
   (Einstellungen › Erweitert, `AppSettings.OAuthClients`).
-- `scripts/package-macos.sh` builds `ThixSync.app` (+ `Contents/MacOS/thixsync-cli`), the update zip, the dmg and the CLI tar.gz.
+- `scripts/package-macos.sh` builds `ThixSync.app` (+ `Contents/MacOS/thixsync-cli`), the update zip, the dmg and the CLI tar.gz. Whether
+  the app shows in the Dock is not in Info.plist: "Anwendung ins Tray minimieren" decides at run time (`TrayBehavior`).
 - **CLI** `src/ThixSync.Cli` → `thixsync-cli` (never `thixsync`: it would clash with ThixSync.exe, names ignore case): `list`,
   `run <job> [--preview [--all]] [--confirm-deletes] [--json] [--quiet]`, `status`, `runs`, `log <run>`, `connections`, `test`,
   `pause`, `resume`, `export`, `import` (`ExportService`: no secrets, ids kept, existing skipped), `help`, `--version`. Same data
@@ -100,11 +101,17 @@ src/ThixSync.Core      (no UI) models, business layer (static classes), storages
 src/ThixSync           (Avalonia app)
   App / Program        start-up, setup mode, single instance, tray, first start (EnsureThisComputer), CloudSyncService, SchedulerService,
                        RemoteServer, OAuthService.OpenBrowser, notifications of finished runs by AppSettings.Notify (TRAY-04); exit stops them
+  TrayBehavior         "Anwendung ins Tray minimieren" (AppSettings.MinimizeToTray, installer.json `minimizeToTray` – on by default –,
+                       `--minimize-to-tray=yes|no`, Einstellungen › Allgemein): on – the tray icon, the X hides the window, a start in the
+                       background stays hidden, macOS: in the Dock only while the window is open (NSApplication activation policy, objc) –; off –
+                       no tray icon, closing ends ThixSync (MainWindow.ExitRequested → App.ExitApplication), every start shows the window, an
+                       ordinary Dock app; ApplyTrayIcon on SettingsService.Changed. The same option in every Thix app (ThixLauncher asks it).
   MainWindow           starts where it was (MatWindow.RestorePlacement: off the screens connected now centred in its default size, maximised
                        or full screen again on the screen where it was – else the primary one – with normal bounds that fit; PlacementChanged →
                        SettingsService.Remember); MatTitleBar (running jobs in the middle: "2 Aufträge · 48,2 MB/s" → Aktivität), MatNav: Synchronisationen, Geräte,
                        Zeitpläne, Protokolle, Einstellungen; foot: cloud state, version = About. Sections plus pages on top (forms, details,
-                       a run) with a back stack: Zurück/Esc return to the opener. Keys Ctrl/Cmd+1…4, +, , +N, +B, F5, Esc
+                       a run) with a back stack: Zurück/Esc return to the opener. Keys Ctrl/Cmd+1…4, +, , +N, +B, F5, Esc; its own close
+                       goes through CloseToTrayOrExit (hide into the tray, or ExitRequested with "Anwendung ins Tray minimieren" off)
   RunMonitor           the running jobs for the UI: JobRunner's progress on the UI thread (throttled to 4/s), starting/stopping runs with
                        every error as a message (also NotImplementedException of an engine that is not there)
   JobStatus            the state word/icon/tone of a job (Aktuell, Läuft …, Fehler, Konflikte, Pausiert, Nie synchronisiert, Bestätigung nötig)
@@ -169,7 +176,7 @@ src/ThixSync.Core      (no UI) models, business layer (static classes), storages
                        Windows/ShellLink, Windows/EnvironmentChange, Mac/ObjC, Mac/MacTrash
 src/ThixSync           (Avalonia app) App / Program, MainWindow (MatTitleBar with the running jobs and their speed, MatNav: Synchronisationen,
                        Geräte, Zeitpläne, Protokolle | Einstellungen; foot: cloud state, version = About), Pages/, Controls/, Tray/, Setup/,
-                       Dialogs/, Snapshot.cs, SelfTest.cs
+                       Dialogs/, TrayBehavior ("Anwendung ins Tray minimieren"), Snapshot.cs, SelfTest.cs
 src/ThixSync.Cli       the command line (CliApp, CommandLine, Commands, *Commands, ProgressLine, CliHost, ExitCodes)
 tests/ThixSync.Tests   core, engine, providers, Remote, cloud sync, CLI, platform
 tests/ThixSync.UiTests the UI headless

@@ -57,6 +57,8 @@ public partial class SettingsPage : UserControl
                 AutostartService.Disable();
             }
         });
+        TrayRow.Description = TrayBehavior.Description;
+        TraySwitch.IsCheckedChanged += (_, _) => Apply(() => SettingsService.Update(settings => settings with { MinimizeToTray = TraySwitch.IsChecked == true }));
         ThemeChoice.SelectionChanged += (_, _) => Apply(() => SettingsService.Update(settings => settings with { Theme = (ThemeChoice)Math.Max(0, ThemeChoice.SelectedIndex) }));
         NotifyChoice.SelectionChanged += (_, _) => Apply(() => SettingsService.Update(settings => settings with { Notify = (NotifyChoice)Math.Max(0, NotifyChoice.SelectedIndex) }));
         KeepProtocolChoice.SelectionChanged += (_, _) => Apply(() =>
@@ -134,6 +136,8 @@ public partial class SettingsPage : UserControl
 
             AutostartSwitch.IsChecked = AutostartService.IsEnabled();
             AutostartSwitch.IsEnabled = AutostartService.IsSupported && !locked;
+            TraySwitch.IsChecked = settings.MinimizeToTray;
+            TraySwitch.IsEnabled = !locked;
             ThemeChoice.SelectedIndex = (int)settings.Theme;
             NotifyChoice.SelectedIndex = (int)settings.Notify;
             KeepProtocolChoice.SelectedIndex = AppSettings.KeepProtocolChoices.ToList().IndexOf(settings.KeepProtocolDays);

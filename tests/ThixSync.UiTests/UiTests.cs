@@ -36,6 +36,60 @@ public sealed class UiTests
     private static readonly string? ShotFolder = Environment.GetEnvironmentVariable("THIXSYNC_SCREENSHOTS");
 
     [AvaloniaFact]
+    public void Anwendung_ins_Tray_minimieren_turned_off_takes_the_tray_icon_away_and_closing_ends_ThixSync()
+    {
+        using var data = new TestData();
+        var icon = new Avalonia.Controls.TrayIcon();
+        Avalonia.Controls.TrayIcon.SetIcons(Application.Current!, [icon]);
+        var window = Open();
+        var exits = 0;
+        window.ExitRequested += (_, _) => exits++;
+        try
+        {
+            // on by default (schedules and Remote run only while ThixSync runs): the icon is there, the X only hides
+            Assert.True(SettingsService.Get().MinimizeToTray);
+            TrayBehavior.ApplyTrayIcon();
+            Assert.True(icon.IsVisible);
+            window.CloseToTrayOrExit();
+            Settle(window);
+            Assert.False(window.IsVisible);
+            Assert.Equal(0, exits);
+
+            // turned off in Einstellungen › Allgemein: no icon, the X ends ThixSync instead of hiding into a tray that is not there
+            window.ShowFromTray();
+            window.ShowSettings();
+            Settle(window);
+            var page = window.SettingsPage;
+            Assert.True(page.TraySwitch.IsChecked);
+            Assert.Contains("Schließen beendet ThixSync", page.TrayRow.Description);
+            page.TraySwitch.IsChecked = false;
+            Settle(window);
+            Assert.False(SettingsService.Get().MinimizeToTray);
+            TrayBehavior.ApplyTrayIcon();
+            Assert.False(icon.IsVisible);
+            window.Close();
+            Settle(window);
+            Assert.Equal(1, exits);
+            Assert.True(window.IsVisible);
+
+            // on again: the icon comes back, the X hides
+            page.TraySwitch.IsChecked = true;
+            Settle(window);
+            TrayBehavior.ApplyTrayIcon();
+            Assert.True(icon.IsVisible);
+            window.Close();
+            Settle(window);
+            Assert.False(window.IsVisible);
+            Assert.Equal(1, exits);
+        }
+        finally
+        {
+            Avalonia.Controls.TrayIcon.SetIcons(Application.Current!, []);
+            icon.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
     public void Every_page_renders_in_light_and_dark_and_the_keys_switch_the_sections()
     {
         using var data = new TestData();
@@ -587,8 +641,8 @@ public sealed class UiTests
         }
 
         var options = Setup.ThixSyncSetup.Options().ToDictionary(option => option.Key, option => option.IsOn);
-        Assert.Equal(new Dictionary<string, bool> { ["autostart"] = true, ["shortcut"] = true, ["updates"] = true, ["cli"] = true }, options);
-        Assert.Equal(new InstallChoices(true, true, true, CliPath: true), Setup.ThixSyncSetup.Choices(options));
+        Assert.Equal(new Dictionary<string, bool> { ["autostart"] = true, ["tray"] = true, ["shortcut"] = true, ["updates"] = true, ["cli"] = true }, options);
+        Assert.Equal(new InstallChoices(true, true, true, CliPath: true, MinimizeToTray: true), Setup.ThixSyncSetup.Choices(options));
     }
 
     [Fact]

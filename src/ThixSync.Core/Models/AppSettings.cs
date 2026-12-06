@@ -69,6 +69,13 @@ public sealed record AppSettings
     /// <summary>Full auto update: install new versions without asking (on by default, the setup offers it).</summary>
     public bool InstallUpdatesAutomatically { get; init; } = true;
 
+    /// <summary>
+    /// "Anwendung ins Tray minimieren" (installer.json, Einstellungen › Allgemein): on, the icon in the tray (macOS: the menu bar, in the Dock
+    /// only while the window is open) and closing the window only hides it; off, no tray icon, closing the window ends ThixSync and a start
+    /// in the background shows the window. On by default: schedules, runs on changes and the remote server only run while ThixSync runs.
+    /// </summary>
+    public bool MinimizeToTray { get; init; } = true;
+
     // ---- Remembered by the app ----
 
     /// <summary>The normal size of the main window (device-independent pixels; also while it is maximised: the size it goes back to).</summary>
