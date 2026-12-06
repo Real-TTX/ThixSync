@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using Avalonia;
+using Avalonia.Controls.ApplicationLifetimes;
 using ThixSync.Core.Business;
 
 namespace ThixSync;
@@ -40,7 +41,8 @@ internal static class TrayBehavior
     /// <summary>macOS: in the Dock while the window is shown – or always, when ThixSync does not live in the menu bar.</summary>
     public static void ApplyDock(bool windowShown)
     {
-        if (OperatingSystem.IsMacOS())
+        // only in the running app: the headless tests and the snapshots have no Dock (macOS CI would call AppKit from the test host)
+        if (OperatingSystem.IsMacOS() && Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime)
         {
             MacDock.Show(windowShown || !MinimizeToTray);
         }
