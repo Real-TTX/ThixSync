@@ -121,6 +121,11 @@ internal static class ThixSyncSetup
             yield return MatSetupOption.Autostart("Im Infobereich, ohne Fenster – damit Zeitpläne laufen") with { IsOn = autostart.Default };
         }
 
+        if (config.MinimizeToTray is { } tray)
+        {
+            yield return new MatSetupOption("tray", TrayBehavior.Title, TrayBehavior.Description, tray.Default);
+        }
+
         if (config.DesktopShortcut is { } shortcut)
         {
             yield return MatSetupOption.DesktopShortcut("Ein Startmenü-Eintrag wird immer angelegt") with { IsOn = shortcut.Default };
@@ -145,7 +150,8 @@ internal static class ThixSyncSetup
         options.TryGetValue("shortcut", out var shortcut) ? shortcut : null,
         options.TryGetValue("autostart", out var autostart) ? autostart : null,
         options.TryGetValue("updates", out var updates) ? updates : null,
-        CliPath: options.TryGetValue(CliOptionKey, out var cliPath) ? cliPath : null);
+        CliPath: options.TryGetValue(CliOptionKey, out var cliPath) ? cliPath : null,
+        MinimizeToTray: options.TryGetValue("tray", out var tray) ? tray : null);
 
     /// <summary>The key of the switch "thixsync-cli on the PATH" in the Options step.</summary>
     internal const string CliOptionKey = "cli";
