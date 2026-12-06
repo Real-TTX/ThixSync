@@ -2,6 +2,7 @@
   "desktopShortcut": { "default": true },
   "autostart": { "default": true },
   "automaticUpdates": { "default": true },
+  "minimizeToTray": { "default": true },
   "cliPath": { "default": true },
   "fileTypes": []
 }

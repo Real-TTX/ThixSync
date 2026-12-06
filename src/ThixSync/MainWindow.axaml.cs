@@ -19,8 +19,8 @@ namespace ThixSync;
 /// <summary>
 /// The main window: Synchronisationen, Geräte, Zeitpläne, Protokolle, Einstellungen and About in one window (DESK-03/04). Forms and
 /// details open on top of a section and "Zurück" (or Esc) returns to where they were opened. Closing the window only hides it:
-/// ThixSync keeps running in the tray / menu bar (schedules, Remote). Keys: Ctrl/Cmd+1…4 the sections, +, the settings, +B fold the
-/// menu, +N a new synchronisation, F5 runs the chosen one, Esc back.
+/// ThixSync keeps running in the tray / menu bar (schedules, Remote) – with "Anwendung ins Tray minimieren" off it ends (CloseToTrayOrExit).
+/// Keys: Ctrl/Cmd+1…4 the sections, +, the settings, +B fold the menu, +N a new synchronisation, F5 runs the chosen one, Esc back.
 /// </summary>
 public partial class MainWindow : MatWindow
 {
@@ -56,7 +56,7 @@ public partial class MainWindow : MatWindow
         TitleBar.CloseRequested += (_, e) =>
         {
             e.Handled = true;
-            Hide();
+            CloseToTrayOrExit();
         };
 
         var command = Ui.CommandKey.Name;
@@ -163,6 +163,7 @@ public partial class MainWindow : MatWindow
     /// <summary>Tray, second start, Dock: show the window in front.</summary>
     public void ShowFromTray()
     {
+        TrayBehavior.ApplyDock(windowShown: true);
         Show();
         if (WindowState == WindowState.Minimized)
         {
@@ -280,14 +281,34 @@ public partial class MainWindow : MatWindow
 
     protected override void OnClosing(WindowClosingEventArgs e)
     {
-        // The X (and Alt+F4) only hides: ThixSync keeps running in the tray / menu bar.
+        // The X (and Alt+F4) only hides: ThixSync keeps running in the tray / menu bar – unless "Anwendung ins Tray minimieren" is off: then
+        // it ends.
         if (!IsExiting)
         {
             e.Cancel = true;
-            Hide();
+            CloseToTrayOrExit();
         }
 
         base.OnClosing(e);
+    }
+
+    /// <summary>
+    /// Raised when closing the window should end ThixSync ("Anwendung ins Tray minimieren" is off); App ends it. Tests listen here instead of
+    /// ending the test host.
+    /// </summary>
+    public event EventHandler? ExitRequested;
+
+    /// <summary>The X, Alt+F4 and Cmd+W: into the tray when "Anwendung ins Tray minimieren" is on (macOS: out of the Dock as well), else ThixSync ends.</summary>
+    public void CloseToTrayOrExit()
+    {
+        if (!TrayBehavior.MinimizeToTray)
+        {
+            ExitRequested?.Invoke(this, EventArgs.Empty);
+            return;
+        }
+
+        Hide();
+        TrayBehavior.ApplyDock(windowShown: false);
     }
 
     private void OnPreviewKeyDown(object? sender, KeyEventArgs e)

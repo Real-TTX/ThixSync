@@ -78,6 +78,11 @@ Die Version unten links („Version 1.0.0 · release“) öffnet „Über ThixSy
 - **macOS:** `ThixSync-macOS-arm64.dmg` / `-x64.dmg`.
 - **Nur die Kommandozeile:** `ThixSync-CLI-win-x64.zip`, `ThixSync-CLI-macOS-{arm64,x64}.tar.gz`.
 
+Mit dem Autostart (Standard) startet ThixSync bei der Anmeldung unsichtbar im Infobereich bzw. in der Menüleiste und führt dort die Zeitpläne aus.
+**Anwendung ins Tray minimieren** (Einstellungen › Allgemein, auch beim Installieren gefragt, an als Standard): an – Schließen legt das
+Fenster weg, Zeitpläne und Remote laufen weiter; auf dem Mac steht ThixSync nur bei offenem Fenster im Dock, sonst nur in der Menüleiste.
+Aus – kein Symbol im Infobereich, Schließen beendet ThixSync, auf dem Mac ein normales Programm im Dock.
+
 ## Kommandozeile
 
 ```
