@@ -4,6 +4,7 @@ using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.LogicalTree;
 using Avalonia.Threading;
 using MatDesktop;
 using ThixSync.Controls;
@@ -60,7 +61,7 @@ public sealed class UiTests
             window.KeyPressQwerty(PhysicalKey.Digit2, CommandModifier);
             Settle(window);
             Assert.IsType<ConnectionsPage>(window.CurrentPage);
-            Assert.Equal(10, window.ConnectionsPage.List.ItemCount);
+            Assert.Equal(11, window.ConnectionsPage.List.ItemCount);
             Save(window, $"connections-{theme}");
             window.KeyPressQwerty(PhysicalKey.Digit3, CommandModifier);
             Settle(window);
@@ -655,6 +656,90 @@ public sealed class UiTests
     {
         using var codec = SkiaSharp.SKCodec.Create(Path.Combine(folder, name));
         return (codec.Info.Width, codec.Info.Height);
+    }
+
+    [AvaloniaFact]
+    public void Mailboxes_have_their_group_their_server_search_a_migration_page_and_backups_a_restore_tab()
+    {
+        using var data = new TestData();
+        CreateSample();
+        Core.Storage.Providers.Mail.MailDiscovery.ProbeForTests = (_, _, _) => Task.FromResult(false);
+        try
+        {
+            var window = Open();
+
+            // the type picker: the group E-Mail; an IMAP mailbox of GMX finds its server, Gmail points to its own type
+            window.ShowConnectionForm(null, kind: ConnectionKind.Imap);
+            Settle(window);
+            var form = window.ConnectionForm;
+            Assert.Equal(ConnectionKind.Imap, form.Type!.Kind);
+            ((TextBox)form.Input(ConnectionFields.Email)!).Text = "anna@gmx.de";
+            form.FindServerButton!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            WaitFor(window, () => ((TextBox)form.Input(ConnectionFields.Host)!).Text == "imap.gmx.net");
+            Save(window, "connection-imap");
+            ((TextBox)form.Input(ConnectionFields.Email)!).Text = "anna@gmail.com";
+            form.FindServerButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            WaitFor(window, () => FindButton(form, "Stattdessen „Gmail / Google Workspace“ verwenden") is not null);
+            FindButton(form, "Stattdessen „Gmail / Google Workspace“ verwenden")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Settle(window);
+            Assert.Equal(ConnectionKind.Gmail, form.Type!.Kind);
+
+            // "Postfach umziehen": two different mailboxes, else the error at its field
+            window.ShowJobs();
+            window.ShowMailMigration();
+            Settle(window);
+            var migration = window.MailMigrationPage;
+            migration.OldPicker.SelectedId = SampleSync.MailboxId;
+            migration.NewPicker.SelectedId = SampleSync.MailboxId;
+            migration.CreateButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Settle(window);
+            Assert.Equal("Altes und neues Postfach müssen verschieden sein.", migration.Fields.Find(nameof(SyncJob.TargetConnectionId))!.Error);
+
+            // Wiederherstellen: only for a backup or kept versions; ticking enables the buttons, a version can be chosen
+            window.ShowJobs();
+            window.ShowJobDetails(SampleSync.ProjectsJobId);
+            Settle(window);
+            Assert.Equal(RestoreService.CanRestore(JobService.Get(SampleSync.ProjectsJobId)), window.JobDetailsPage.RestoreTabItem.IsVisible);
+            window.ShowJobs();
+            window.ShowJobDetails(SampleSync.PhotosJobId);
+            var restore = window.JobDetailsPage.Restore;
+            restore.ShowItems(SampleSync.RestoreItems());
+            window.JobDetailsPage.SelectTab(JobDetailsPage.RestoreTab);
+            Settle(window);
+            Assert.True(window.JobDetailsPage.RestoreTabItem.IsVisible);
+            Assert.True(restore.RestoreButton.IsVisible);
+            Assert.False(restore.RestoreButton.IsEnabled);
+            Assert.Equal(9, restore.Table.ItemCount);
+            restore.Tick("2026/Herbst Ostsee/IMG_4812.jpg");
+            Settle(window);
+            Assert.True(restore.RestoreButton.IsEnabled);
+            Assert.NotNull(restore.Rows.Single(row => row.Item.Path == "2026/Herbst Ostsee/IMG_4812.jpg").Stamp);
+            restore.Toolbar.SearchBox.Text = "sommerfest";
+            Settle(window);
+            Assert.Equal(3, restore.Table.ItemCount);
+            restore.ElsewhereButton.IsChecked = true;
+            Settle(window);
+            Assert.True(restore.TargetPicker.IsEffectivelyVisible);
+            Save(window, "job-restore");
+            window.Close();
+        }
+        finally
+        {
+            Core.Storage.Providers.Mail.MailDiscovery.ProbeForTests = null;
+        }
+    }
+
+    private static Button? FindButton(Control root, string text) =>
+        root.GetLogicalDescendants().OfType<Button>().FirstOrDefault(button => button.Content is IconLabel { Text: var label } && label == text && button.IsEffectivelyVisible);
+
+    private static void WaitFor(Window window, Func<bool> condition)
+    {
+        var limit = DateTime.UtcNow + TimeSpan.FromSeconds(10);
+        while (!condition())
+        {
+            Assert.True(DateTime.UtcNow < limit, "The condition was not met in time.");
+            Settle(window);
+        }
     }
 
     private static RawInputModifiers CommandModifier => OperatingSystem.IsMacOS() ? RawInputModifiers.Meta : RawInputModifiers.Control;

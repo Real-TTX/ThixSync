@@ -149,6 +149,8 @@ public partial class MainWindow : MatWindow
 
     public JobDetailsPage JobDetailsPage => _jobDetails.Value;
 
+    public MailMigrationPage MailMigrationPage => _mailMigration.Value;
+
     public ConnectionForm ConnectionForm => _connectionForm.Value;
 
     public RunPage RunPage => _run.Value;

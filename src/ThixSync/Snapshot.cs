@@ -48,7 +48,7 @@ internal static class Snapshot
         "setup-welcome", "setup-options", "setup-progress", "setup-finish", "setup-update", "setup-uninstall",
         "main-jobs", "main-jobs-running", "main-activity", "main-overview",
         .. JobFormTabs.Select(tab => $"main-job-form-{tab}"),
-        "main-job-details", "main-job-history", "main-connections", "main-connection-types", "main-connection-form", "main-schedules", "main-protocol", "main-run",
+        "main-job-details", "main-job-history", "main-job-restore", "main-mail-migration", "main-connections", "main-connection-types", "main-connection-form", "main-schedules", "main-protocol", "main-run",
         .. SettingsTabs.Select(tab => $"main-settings-{tab}"),
         "main-about", "main-folded", "toast",
     ];
@@ -253,6 +253,20 @@ internal static class Snapshot
         window.ShowJobDetails(SampleSync.ProjectsJobId, JobDetailsPage.HistoryTab);
         Settle(window);
         Save(window, folder, $"main-job-history-{theme}.png", report);
+
+        // "Fotos Backup": Wiederherstellen with a deleted photo and a version ticked; then "Postfach umziehen"
+        window.ShowJobs();
+        window.ShowJobDetails(SampleSync.PhotosJobId);
+        window.JobDetailsPage.Restore.ShowItems(SampleSync.RestoreItems());
+        window.JobDetailsPage.Restore.Tick("2026/Herbst Ostsee/IMG_4812.jpg", "2026/Sommerfest");
+        window.JobDetailsPage.SelectTab(JobDetailsPage.RestoreTab);
+        Settle(window);
+        Save(window, folder, $"main-job-restore-{theme}.png", report);
+        window.ShowJobs();
+        window.ShowMailMigration();
+        window.MailMigrationPage.OldPicker.SelectedId = SampleSync.MailboxId;
+        Settle(window);
+        Save(window, folder, $"main-mail-migration-{theme}.png", report);
 
         // Geräte: the list, the type picker, the form of the NAS
         window.ShowConnections();

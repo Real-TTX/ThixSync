@@ -25,6 +25,7 @@ public static class SampleSync
     public static readonly Guid MacBookRemoteId = new("6f1c2a10-0000-4000-8000-000000000008");
     public static readonly Guid MacBookLocalId = new("6f1c2a10-0000-4000-8000-000000000009");
     public static readonly Guid MatCloudId = new("6f1c2a10-0000-4000-8000-00000000000a");
+    public static readonly Guid MailboxId = new("6f1c2a10-0000-4000-8000-00000000000b");
 
     public static readonly Guid DocumentsJobId = new("7a2d3b20-0000-4000-8000-000000000001");
     public static readonly Guid ProjectsJobId = new("7a2d3b20-0000-4000-8000-000000000002");
@@ -116,6 +117,30 @@ public static class SampleSync
             ],
         };
         return [projects, photos];
+    }
+
+    /// <summary>The backup of "Fotos Backup" as the page Wiederherstellen shows it: folders, files with versions, deleted ones.</summary>
+    public static IReadOnlyList<RestoreItem> RestoreItems()
+    {
+        var now = AppClock.UtcNow;
+        RestoreVersion Version(int daysAgo, string path, long size) =>
+            new(now.AddDays(-daysAgo).ToLocalTime().ToString("yyyyMMdd-HHmmss", System.Globalization.CultureInfo.InvariantCulture), now.AddDays(-daysAgo),
+                $".thixsync/versions/{now.AddDays(-daysAgo).ToLocalTime():yyyyMMdd-HHmmss}/{path}", size, now.AddDays(-daysAgo - 3));
+        return
+        [
+            new RestoreItem(0, "2026", true, 0, now.AddDays(-1)),
+            new RestoreItem(0, "2026/Herbst Ostsee", true, 0, now.AddDays(-12)),
+            new RestoreItem(0, "2026/Herbst Ostsee/IMG_4810.jpg", false, 6_812_331, now.AddDays(-12)),
+            new RestoreItem(0, "2026/Herbst Ostsee/IMG_4811.jpg", false, 7_104_002, now.AddDays(-12)) { Versions = [Version(4, "2026/Herbst Ostsee/IMG_4811.jpg", 7_388_112)] },
+            new RestoreItem(0, "2026/Herbst Ostsee/IMG_4812.jpg", false, 0, default, Exists: false) { Versions = [Version(2, "2026/Herbst Ostsee/IMG_4812.jpg", 6_990_421)] },
+            new RestoreItem(0, "2026/Sommerfest", true, 0, now.AddDays(-80)),
+            new RestoreItem(0, "2026/Sommerfest/Gruppenbild.jpg", false, 9_214_877, now.AddDays(-80))
+            {
+                Versions = [Version(9, "2026/Sommerfest/Gruppenbild.jpg", 9_201_334), Version(30, "2026/Sommerfest/Gruppenbild.jpg", 9_188_001)],
+            },
+            new RestoreItem(0, "2026/Sommerfest/Torte.jpg", false, 4_120_998, now.AddDays(-80)),
+            new RestoreItem(0, "Alben.pdf", false, 1_204_112, now.AddDays(-40)) { Versions = [Version(20, "Alben.pdf", 1_190_020)] },
+        ];
     }
 
     /// <summary>The plan of an analysis of "Projekte NAS": copies both ways, deletions, moves and three conflicts (one resolved).</summary>
@@ -213,6 +238,7 @@ public static class SampleSync
             (ConnectionFields.RemoteShare, "Dokumente"), (ConnectionFields.RemoteDevice, OtherComputer),
             (ConnectionFields.Fingerprint, "3F:9A:C2:71:0B:5E:D4:88:1A:6C:F0:27:93:BE:44:D1")), "kopplung");
         Save(Make(MatCloudId, "ThixDrive", ConnectionKind.MatCloud), null);
+        Save(Make(MailboxId, "Postfach Atelier", ConnectionKind.Imap, (ConnectionFields.Email, "anna@atelier-berger.de"), (ConnectionFields.Host, "imap.strato.de")), "geheim");
 
         // a computer of the same account (from the cloud): its own folders, not reachable here
         var now = AppClock.UtcNow;

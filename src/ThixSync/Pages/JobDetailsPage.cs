@@ -16,13 +16,15 @@ namespace ThixSync.Pages;
 /// The details of a job (its card's "Details" and "Verlauf") in tabs: Vorschau (Analysieren compares both sides without copying; the plan
 /// as a table with toolbar – search, kind of action, sort – and pages, the totals, conflicts resolved per row; then "Synchronisieren"
 /// carries the plan out, "Löschungen bestätigen" when a run stopped at the safety limit), Verlauf (the runs of the job, a double click
-/// opens one) and Einstellungen (everything the job is set to, in short).
+/// opens one), Wiederherstellen (for a backup or a job with versions: <see cref="RestoreView"/>) and Einstellungen (everything the job is set
+/// to, in short).
 /// </summary>
 public sealed class JobDetailsPage : UserControl
 {
     public const string PreviewTab = "preview";
     public const string HistoryTab = "history";
     public const string SettingsTab = "settings";
+    public const string RestoreTab = "restore";
 
     private const int PlanPageSize = 100;
     private const int HistoryPageSize = 50;
@@ -39,6 +41,8 @@ public sealed class JobDetailsPage : UserControl
     private readonly TabItem _previewTab = new() { Header = "Vorschau" };
     private readonly TabItem _historyTab = new() { Header = "Verlauf" };
     private readonly TabItem _settingsTab = new() { Header = "Einstellungen" };
+    private readonly TabItem _restoreTab = new() { Header = "Wiederherstellen" };
+    private readonly RestoreView _restore = new();
 
     // ---- Vorschau
     private readonly ListToolbar _planToolbar = new("Pfad suchen");
@@ -146,14 +150,23 @@ public sealed class JobDetailsPage : UserControl
             Content = new Border { Child = _facts, Padding = new Thickness(22, 8), MaxWidth = 900, HorizontalAlignment = HorizontalAlignment.Left }.Themed("MatCard"),
         };
 
+        _restoreTab.Content = _restore;
+        _restore.ShowMessage = _message.Show;
+        _restore.Restored = ShowHistory;
+
         _tabs.Items.Add(_previewTab);
         _tabs.Items.Add(_historyTab);
+        _tabs.Items.Add(_restoreTab);
         _tabs.Items.Add(_settingsTab);
         _tabs.SelectionChanged += (_, e) =>
         {
             if (e.Source == _tabs)
             {
                 ApplyButtons();
+                if (_tabs.SelectedItem == _restoreTab)
+                {
+                    _ = _restore.EnsureLoadedAsync();
+                }
             }
         };
 
@@ -171,7 +184,7 @@ public sealed class JobDetailsPage : UserControl
         _back.Click += (_, _) => Ui.MainOf(this)?.GoBack();
 
         var head = new DockPanel { Children = { Ui.Docked(_mark, Dock.Left), new StackPanel { Spacing = 4, Children = { _title, _subtitle } } } };
-        var actions = new ActionBar { Margin = new Thickness(0, 16, 0, 0), Children = { _run, _analyse, _confirm, _openRun, _edit, _back } };
+        var actions = new ActionBar { Margin = new Thickness(0, 16, 0, 0), Children = { _run, _analyse, _confirm, _restore.RestoreButton, _restore.PreviewButton, _openRun, _edit, _back } };
         var page = new DockPanel { Margin = new Thickness(36, 28, 36, 24) };
         page.Children.Add(Ui.Docked(head, Dock.Top));
         page.Children.Add(Ui.Docked(actions, Dock.Bottom));
@@ -199,6 +212,20 @@ public sealed class JobDetailsPage : UserControl
     public InfoBar Message => _message;
 
     public SyncPlan? Plan => _plan;
+
+    /// <summary>The tab Wiederherstellen (tests, snapshots).</summary>
+    public RestoreView Restore => _restore;
+
+    public TabItem RestoreTabItem => _restoreTab;
+
+    /// <summary>Opens a tab (<see cref="PreviewTab"/>, <see cref="HistoryTab"/>, <see cref="RestoreTab"/>, <see cref="SettingsTab"/>).</summary>
+    public void SelectTab(string tab) => _tabs.SelectedItem = tab switch
+    {
+        HistoryTab => _historyTab,
+        SettingsTab => _settingsTab,
+        RestoreTab => _restoreTab,
+        _ => _previewTab,
+    };
 
     /// <summary>Shows a job on a tab; <paramref name="analyse"/> starts an analysis at once.</summary>
     public void Load(Guid jobId, string? tab = null, bool analyse = false)
@@ -229,13 +256,20 @@ public sealed class JobDetailsPage : UserControl
         ShowPlan(JobStatus.LastPlan(jobId));
         ShowHistory();
         ShowSettings(job, source, target);
+        _restore.Load(jobId);
+        _restoreTab.IsVisible = RestoreService.CanRestore(job);
         _tabs.SelectedItem = tab switch
         {
             HistoryTab => _historyTab,
             SettingsTab => _settingsTab,
+            RestoreTab when _restoreTab.IsVisible => _restoreTab,
             _ => _previewTab,
         };
         ApplyButtons();
+        if (_tabs.SelectedItem == _restoreTab)
+        {
+            _ = _restore.EnsureLoadedAsync();
+        }
         if (analyse)
         {
             _ = AnalyseAsync();
@@ -388,8 +422,9 @@ public sealed class JobDetailsPage : UserControl
         _run.IsVisible = _analyse.IsVisible = tab == _previewTab;
         _confirm.IsVisible = tab == _previewTab && status?.State == JobState.NeedsConfirmation;
         _openRun.IsVisible = tab == _historyTab;
+        _restore.RestoreButton.IsVisible = _restore.PreviewButton.IsVisible = tab == _restoreTab;
         _openRun.IsEnabled = _historyTable.SelectedItem is not null;
-        _edit.IsVisible = tab != _historyTab;
+        _edit.IsVisible = tab != _historyTab && tab != _restoreTab;
         _edit.IsEnabled = !AccessPolicy.IsConfigurationLocked;
         _run.IsEnabled = _analyse.IsEnabled = _confirm.IsEnabled = canRun && !running && !_isBusy;
         ((IconLabel)_run.Content!).Text = _plan is null ? "Synchronisieren" : "Vorschau synchronisieren";
