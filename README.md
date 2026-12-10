@@ -19,6 +19,7 @@ Jeder Typ kann Quelle **und** Ziel sein – in jeder Kombination.
 | **Server & Protokolle** | SFTP / SSH, FTP / FTPS, WebDAV / HTTPS, rsync über SSH, Hetzner Storage Box |
 | **Cloud-Speicher** | Amazon S3 / S3-kompatibel, Google Drive, Microsoft OneDrive, SharePoint, Dropbox, Nextcloud / ownCloud, Backblaze B2, Wasabi, Azure Blob Storage, Google Cloud Storage, MEGA, pCloud, Box, Seafile |
 | **ThixApps** | ThixSync Remote (PC zu PC, verschlüsselt, mit Kopplungscode), MatCloud / ThixCloud (ThixDrive) |
+| **E-Mail** | IMAP-Postfach (Strato, IONOS, GMX, web.de, T-Online, iCloud … – der Server wird aus der Adresse gefunden), Gmail / Google Workspace (App-Passwort, Labels bleiben erhalten), Microsoft 365 / Outlook.com (Anmeldung im Browser) |
 
 ## Funktionen
 
@@ -26,12 +27,19 @@ Jeder Typ kann Quelle **und** Ziel sein – in jeder Kombination.
   Konfliktregeln (fragen, neuere gewinnt, Quelle/Ziel gewinnt, beide behalten), Versionen in `.thixsync/versions`,
   Erkennung von Umbenennungen, Prüfung nach dem Kopieren und einer Sicherheitsgrenze gegen Massenlöschungen.
 - **Vorschau** (Analyse) mit allen geplanten Änderungen; Konflikte einzeln lösen.
+- **Postfächer** ([docs/MAIL.md](docs/MAIL.md)): ein Ordner des Postfachs ist ein Ordner, jede Mail eine `.eml`-Datei
+  (`2026-12-09 1432 Betreff ~3f9a1c07d2.eml` – derselbe Name auf jedem Server). Sichern (Postfach → NAS/Cloud), Zurückspielen
+  und **Postfach umziehen** (Postfach → Postfach, auch zu einem anderen Anbieter) mit gelesen, markiert, beantwortet, Gmail-Labels
+  und dem Eingangsdatum; die Sonderordner heißen überall gleich (Posteingang, Gesendet, Entwürfe, Spam, Archiv). Die Flags stehen
+  auf der Dateiseite in `.mailbox.json` je Ordner; Gelöschtes kommt in den Papierkorb des Postfachs.
+- **Wiederherstellen** aus jeder Sicherung (Backup oder Auftrag mit Versionen): Dateien und Ordner, jetzt oder als Version eines
+  Laufs, zurück an den alten Ort oder woandershin – Vorhandenes wird nie ungefragt überschrieben.
 - **Zeitpläne:** Intervall, täglich, wöchentlich, beim Start, bei Änderungen (lokale Ordner werden überwacht), verpasste Läufe nachholen.
 - **Schnell:** zwei Bahnen – kleine Dateien mit voller Parallelität, große in Stücken –, Kopien mit dem Betriebssystem zwischen
   lokalen Ordnern, Anpassung an Ratenlimits der Clouds, globale Bandbreitengrenze.
 - **Protokolle** jedes Laufs, durchsuchbar und filterbar.
 - **MatCloud:** Aufträge und Verbindungen (ohne Passwörter) auf allen Computern gleich.
-- **Kommandozeile** `thixsync-cli` (list, run, status, runs, log, connections, test, pause, resume, export, import).
+- **Kommandozeile** `thixsync-cli` (list, run, restore, status, runs, log, connections, test, pause, resume, export, import).
 - **Setup, Autostart, Updates:** eigenes Setup, Start bei der Anmeldung, Updates über das Internet (auf Wunsch vollautomatisch);
   installierbar und aktualisierbar über den **ThixLauncher**.
 
@@ -56,6 +64,10 @@ Jeder Typ kann Quelle **und** Ziel sein – in jeder Kombination.
 | Protokolle | Ein Lauf | Einstellungen › Remote |
 |---|---|---|
 | ![Protokolle](docs/images/main-protocol-light.png) | ![Lauf](docs/images/main-run-light.png) | ![Remote](docs/images/main-settings-remote-light.png) |
+
+| Wiederherstellen | Postfach umziehen |
+|---|---|
+| ![Wiederherstellen](docs/images/main-job-restore-light.png) | ![Postfach umziehen](docs/images/main-mail-migration-light.png) |
 
 ## Bedienung
 
@@ -85,6 +97,8 @@ thixsync-cli list
 thixsync-cli run "Dokumente & Fotos" --preview
 thixsync-cli run "Dokumente & Fotos"
 thixsync-cli runs --job "Dokumente & Fotos" --limit 5
+thixsync-cli restore "Fotos Backup" "2026/Sommerfest" --preview
+thixsync-cli restore "Fotos Backup" "2026/Sommerfest" --to "NAS Wohnzimmer:/Zurück" --existing copy
 thixsync-cli help
 ```
 
@@ -115,6 +129,7 @@ Richtlinien (Wert 1): Windows `HKLM\SOFTWARE\Policies\ThixSync`, macOS Konfigura
 | `DisableDelete` | Aufträge löschen nirgends (Löschungen werden nicht übertragen) |
 | `DisableCloudStorage` | keine Cloud-Speicher (S3, Google Drive, OneDrive …) als Quelle oder Ziel |
 | `DisableRemote` | kein ThixSync Remote (keine Freigaben, keine Verbindungen zu anderen Computern) |
+| `DisableMail` | keine Postfächer (IMAP, Gmail, Microsoft 365) als Quelle oder Ziel |
 
 ## Entwicklung
 

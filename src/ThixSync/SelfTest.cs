@@ -160,6 +160,18 @@ internal static class SelfTest
             return $"{Core.Storage.ConnectionCatalog.All.Count} types, {opened} storages opened";
         });
 
+        await Check("mail (MimeKit and MailKit trimmed)", () =>
+        {
+            // a message is read and named as the mailbox storage does it (MimeKit's parser, encoded words, dates), and an IMAP client comes up
+            var bytes = "Message-ID: <selftest@thixsync>\r\nDate: Wed, 10 Dec 2026 14:32:00 +0100\r\nSubject: =?utf-8?q?Gr=C3=BC=C3=9Fe_aus_K=C3=B6ln?=\r\n\r\nHallo\r\n"u8.ToArray();
+            var message = MimeKit.MimeMessage.Load(new MemoryStream(bytes));
+            var name = Core.Storage.Providers.Mail.MessageNames.For(message.Headers, DateTimeOffset.UnixEpoch, bytes.Length);
+            Ensure(name.StartsWith("2026-12-10 1332 Grüße aus Köln ~", StringComparison.Ordinal), $"message named wrongly: {name}");
+            using var client = new MailKit.Net.Imap.ImapClient();
+            Ensure(!client.IsConnected, "IMAP client");
+            return Task.FromResult(name);
+        });
+
         await Check("install options (installer.json, arguments)", () =>
         {
             Ensure(InstallerOptions.Config is { Autostart: not null, DesktopShortcut: not null, AutomaticUpdates: not null }, "installer.json not read");

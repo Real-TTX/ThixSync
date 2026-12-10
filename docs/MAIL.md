@@ -1,7 +1,9 @@
 # Mailboxes in ThixSync, and restoring backups – concept
 
-> Status: **approved on 2026-12-10 with the recommendations of section 11.** Built on the branch `feature/mail`. The owner's
-> question (2026-12-09): "Can ThixSync also do mailboxes? Sync, then restore? For migrations, e.g. sync mailbox 1 with mailbox 2?"
+> Status: **approved on 2026-12-10 with the recommendations of section 11, built the same day on the branch `feature/mail`**
+> (steps 1–6 of section 12; tested against an IMAP server in the test process, not yet against real providers). Where the build
+> differs from the text below, section 13 says so. The owner's question (2026-12-09): "Can ThixSync also do mailboxes? Sync, then
+> restore? For migrations, e.g. sync mailbox 1 with mailbox 2?"
 
 ## The idea in one paragraph
 
@@ -262,3 +264,35 @@ Posteo). Unlike mail, events change, so they are ordinary files with `CompareCon
 | later | CalDAV/CardDAV, Gmail OAuth, point-in-time restore, mbox export | |
 
 Steps 1–4 already give a working mail backup and migration for every IMAP provider, and a restore for every job.
+
+## 13. As built (2026-12-10)
+
+All steps 1–6 are on `feature/mail`. The code says it best; these are the places where it differs from the sections above:
+
+- **No `StorageEntry.ReceivedAt`.** The modification time of a message *is* its arrival (INTERNALDATE): the IMAP storage lists it so,
+  `APPEND` sets it, the file side keeps it as the file's time and – for storages that cannot set times – as `received` in
+  `.mailbox.json`. One field less, the same result.
+- **One action `UpdateTags` (10)** with the new tags of each side (`PlanItem.SourceTags` / `TargetTags`), not two numbers.
+- **The flags merge per tag, three ways** (`ItemTags.Merge`): what one side added or removed since the last run goes to the other
+  side; when both changed the same tag differently it stays. That replaces "union for seen/flagged, the newer side for the rest" –
+  it is simpler and never loses an "unread" that was set on purpose.
+- **`IItemTags.KeepableTags`:** a tag the other side cannot keep is no difference (labels only on Gmail, IMAP keywords only where the
+  server allows them – PERMANENTFLAGS `\*`, not on Exchange). Otherwise every run would set the same flags again.
+- **The trash of a mailbox is not listed** (it is the mailbox's versions; a Mirror would otherwise empty it), nor Gmail's Spam (it is
+  not in "All Mail").
+- **Gmail:** the folder of a message is Posteingang (label Inbox), else its first own label (sorted), else Entwürfe, else Gesendet,
+  else Archiv. Moving a message from one folder to another changes its labels. Writing into Gmail first looks for the Message-ID in
+  "All Mail": Gmail keeps one message per Message-ID anyway.
+- **Microsoft 365** asks for `openid email` besides `IMAP.AccessAsUser.All`: an Outlook token cannot read Graph's `/me`, the account
+  comes from the id token. The app registration needs the IMAP permission added (docs/APP-REGISTRIERUNG.md).
+- **Finding the server:** a table of the common providers (no network), the domain's autoconfig, Thunderbird's ISPDB, then
+  `imap.`/`mail.` + domain on 993. The SRV records of RFC 6186 are not asked (.NET has no SRV lookup; the others cover it).
+- **CLI:** `thixsync-cli restore <job> [path …] [--version <stamp>] [--to <connection>:<folder>] [--existing skip|copy|replace]
+  [--pair <n>] [--preview] [--json]` – the paths are arguments, `--pair` picks the folder pair.
+- **Restore** never deletes at the destination; "Ersetzen" moves the replaced file into the destination's `.thixsync/versions`
+  (a mailbox keeps it itself). The point in time (section 11, question 5) is not built, as decided.
+- **New policy `DisableMail`**, new run trigger `Restore` (5), the state of a job has the columns `SourceTags`/`TargetTags`
+  (schema 2; an older state gets them when it is opened).
+- **Not yet tried with real mailboxes.** The tests run against `FakeImapServer` (MailKit speaks real IMAP with it, Gmail's
+  extensions and XOAUTH2 included); a first run against Strato/Gmail/Microsoft 365 is the next thing to do. MailKit and MimeKit are
+  in the setup now (ThixSync.exe 57 MB, trimmed); the self test of the published program reads and names a message with them.

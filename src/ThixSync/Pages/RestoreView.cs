@@ -31,15 +31,15 @@ public sealed class RestoreView : UserControl
     private readonly Pager _pager = new();
     private readonly ProgressBar _busy = new() { IsIndeterminate = true, IsVisible = false, Margin = new Thickness(0, 0, 0, 12) };
     private readonly TextBlock _chosen = new() { VerticalAlignment = VerticalAlignment.Center };
-    private readonly RadioButton _original = new() { Content = "An den ursprünglichen Ort (die Quelle des Auftrags)", IsChecked = true, GroupName = "restore-to" };
+    private readonly RadioButton _original = new() { Content = "Ursprünglicher Ort (Quelle des Auftrags)", IsChecked = true, GroupName = "restore-to" };
     private readonly RadioButton _elsewhere = new() { Content = "Woanders hin", GroupName = "restore-to" };
     private readonly ConnectionPicker _target = new("Wiederherstellen nach");
     private readonly TextBox _folder = new() { Watermark = "Ordner" };
     private readonly ComboBox _existing = new()
     {
-        ItemsSource = new[] { "Überspringen (nichts wird überschrieben)", "Daneben ablegen („… (wiederhergestellt …)“)", "Ersetzen (das Vorhandene wird zur Version)" },
+        ItemsSource = new[] { "Überspringen", "Daneben ablegen („… (wiederhergestellt …)“)", "Ersetzen (das Vorhandene wird zur Version)" },
         SelectedIndex = 0,
-        MinWidth = 320,
+        MinWidth = 240,
     };
 
     private readonly Control _elsewhereFields;
@@ -76,17 +76,24 @@ public sealed class RestoreView : UserControl
         _elsewhereFields.IsVisible = false;
         _original.IsCheckedChanged += (_, _) => _elsewhereFields.IsVisible = _elsewhere.IsChecked == true;
 
+        // one line: where to (two choices) and what happens with what is there; the other place's fields below it when chosen
+        var where = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = 18,
+            Children = { new TextBlock { Text = "Wohin:", FontWeight = Avalonia.Media.FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center }, _original, _elsewhere },
+        };
+        var existingRow = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = 10,
+            Children = { new TextBlock { Text = "Wenn sie dort schon liegt:", VerticalAlignment = VerticalAlignment.Center }, _existing },
+        };
         var destination = new StackPanel
         {
-            Spacing = 8,
-            Children =
-            {
-                FormFields.Section("Wohin"),
-                _original,
-                _elsewhere,
-                _elsewhereFields,
-                new MatFormField { Label = "Wenn die Datei dort schon liegt", Content = _existing },
-            },
+            Spacing = 10,
+            Margin = new Thickness(0, 14, 0, 0),
+            Children = { new DockPanel { Children = { Ui.Docked(existingRow, Dock.Right), where } }, _elsewhereFields },
         };
         var top = new StackPanel { Children = { _busy, _toolbar } };
         var bottom = new StackPanel { Margin = new Thickness(0, 10, 0, 0), Children = { new DockPanel { Children = { Ui.Docked(_pager, Dock.Right), _chosen } }, destination } };

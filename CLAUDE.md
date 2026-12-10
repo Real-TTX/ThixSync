@@ -7,15 +7,17 @@ Guidance for working in this repository. Keep it in sync with the code: update i
 File **synchronisation and backup** for **Windows and macOS** (desktop app with a window, tray / menu bar icon, plus the command line
 `thixsync-cli`), functionally like GoodSync: **jobs** keep one or more folder pairs of a **source** and a **target** in step –
 two-way, as a mirror or as a backup with versions – with conflict detection, a preview of the changes, schedules, runs on changes,
-progress with speed (MB/s and files/s) and a protocol. Source and target are **connections** of 27 types (every type can be both):
+progress with speed (MB/s and files/s) and a protocol. Source and target are **connections** of 30 types (every type can be both):
 this computer, external drives, SMB, NFS, Synology, QNAP, SFTP, FTP/FTPS, WebDAV, rsync over SSH, Hetzner Storage Box, S3 and
 S3-compatible, Google Drive, OneDrive, SharePoint, Dropbox, Nextcloud/ownCloud, Backblaze B2, Wasabi, Azure Blob, Google Cloud
-Storage, MEGA, pCloud, Box, Seafile, **ThixSync Remote** (PC to PC) and **MatCloud** (ThixDrive). **MatCloud** (sibling repository
+Storage, MEGA, pCloud, Box, Seafile, **ThixSync Remote** (PC to PC), **MatCloud** (ThixDrive) and **mailboxes** (IMAP, Gmail,
+Microsoft 365 – docs/MAIL.md: a folder of the mailbox is a folder, a message an .eml file; backup, restore, migration). **MatCloud** (sibling repository
 `../MatCloud`, app id `sync`, the general sync) keeps jobs and connections (never their secrets) the same on every device.
 UI language German; code, comments and identifiers English.
 
 Stack: **.NET 10**, C#. Desktop: **Avalonia 11.3** with **MatDesktop** (the desktop toolkit of MatDesign), SQLite
-(Microsoft.Data.Sqlite). Packages: SSH.NET, FluentFTP, MegaApiClient (+ Newtonsoft.Json 13); everything else (S3 SigV4, Azure,
+(Microsoft.Data.Sqlite). Packages: SSH.NET, FluentFTP, MegaApiClient (+ Newtonsoft.Json 13), MailKit (IMAP; MimeKit reads the
+headers); everything else (S3 SigV4, Azure,
 WebDAV, Graph, Drive, Dropbox, Box, pCloud, Seafile, Remote) is own code on HttpClient / SslStream. The scaffolding (setup,
 updates, autostart, tray, self test, snapshots, CI) comes from ThixSpace / ThixClip; the app follows MatDesign's rules DESK, TRAY, SETUP.
 
@@ -27,14 +29,16 @@ updates, autostart, tray, self test, snapshots, CI) comes from ThixSpace / ThixC
   - `tests/ThixSync.Tests` (no UI): connections and jobs with every check, the engine against `MemoryStorage` and real folders
     (`EngineTests`, `EngineLocalTests`, `SchedulerTests`), every provider against in-process fakes (`FakeS3`, `FakeWebDavServer`,
     `FakeSeafileServer`, `FakeDrive`, `FakeHttp`, Remote over localhost), the sync of two computers against `FakeCloud`
-    (`SyncTests`), the CLI (`CliTests`, `CliSetupTests`), setup/autostart/updates (`PlatformTests`). No internet, no accounts.
+    (`SyncTests`), the CLI (`CliTests`, `CliSetupTests`), setup/autostart/updates (`PlatformTests`), mailboxes (`MailEngineTests` with
+    `MemoryMailbox`, `ImapStorageTests` and `MailCloudTests` against `FakeImapServer` – Gmail's manner, XOAUTH2 –, `MailServiceTests`),
+    restoring (`RestoreTests`). No internet, no accounts.
   - `tests/ThixSync.UiTests`: the UI rendered headless (every page light/dark, forms, toolbars, pagination, tray, the copies of
     MatCloud's contract and MatDesktop unchanged, no window writes a colour of its own; `THIXSYNC_SCREENSHOTS=<folder>` keeps screenshots).
   Tests never touch real data, the Keychain, the registry or LaunchAgents (`TestData`).
 - **Snapshots:** `dotnet run --project src/ThixSync -- --snapshot docs/images` draws every window headless (light, dark, 1x, natural
   size) from `SampleSync` (Core: connections of every group, the jobs "Dokumente & Fotos", "Projekte NAS", "Fotos Backup",
   "Server Spiegel", two weeks of runs, a running progress, a plan with conflicts) with pinned clock 12.11.2026 14:32, version 1.0.0,
-  computer ANNA-PC: `setup-*`, `main-{jobs,jobs-running,activity,overview,job-form-<tab>,job-details,job-history,connections,
+  computer ANNA-PC: `setup-*`, `main-{jobs,jobs-running,activity,overview,job-form-<tab>,job-details,job-history,job-restore,mail-migration,connections,
   connection-types,connection-form,schedules,protocol,run,settings-<tab>,about,folded}`, `toast`, `tray-icon-{windows,macos}[-running]`.
   ThixLauncher's store shows `main-jobs`, `main-activity`, `main-connections` from here. A new page: add it to `Snapshot.cs` (and `FileNames`).
 - `ThixSync.exe --self-test <report>` checks the published (trimmed) program; CI runs it after every Windows publish.
@@ -48,7 +52,8 @@ updates, autostart, tray, self test, snapshots, CI) comes from ThixSpace / ThixC
   (Einstellungen › Erweitert, `AppSettings.OAuthClients`).
 - `scripts/package-macos.sh` builds `ThixSync.app` (+ `Contents/MacOS/thixsync-cli`), the update zip, the dmg and the CLI tar.gz.
 - **CLI** `src/ThixSync.Cli` → `thixsync-cli` (never `thixsync`: it would clash with ThixSync.exe, names ignore case): `list`,
-  `run <job> [--preview [--all]] [--confirm-deletes] [--json] [--quiet]`, `status`, `runs`, `log <run>`, `connections`, `test`,
+  `run <job> [--preview [--all]] [--confirm-deletes] [--json] [--quiet]`, `restore <job> [path …] [--version <stamp>] [--to <connection>:<folder>]
+  [--existing skip|copy|replace] [--pair <n>] [--preview] [--json]`, `status`, `runs`, `log <run>`, `connections`, `test`,
   `pause`, `resume`, `export`, `import` (`ExportService`: no secrets, ids kept, existing skipped), `help`, `--version`. Same data
   folder as the app, only the business layer; it never starts the scheduler. Exit codes (`ExitCodes.cs`): 0 ok, 1 warnings/conflicts/
   needs confirmation, 2 failed, 3 usage, 4 not found, 5 business error, 130 Ctrl+C. `scripts/smoke-test-cli.sh <exe>` checks a
@@ -62,20 +67,23 @@ src/ThixSync.Core      (no UI) models, business layer (static classes), storages
   MatCloud/            COPY of MatCloud's contract 1.7.0 (CloudApps.Sync, general sync, Drive API, sign-in, CloudHandoff)
   Models/              Connection (+ ConnectionKind, ConnectionGroup, SyncState), SyncJob (FolderPair, SyncMode, JobFilter, JobOptions,
                        JobSchedule, ConflictPolicy), SyncRun (+ RunEntry, RunTrigger, RunOutcome), SyncPlan (PlanItem, PlanAction,
-                       ConflictChoice, RunProgress, ActiveTransfer), AppSettings (Remote, OAuthClients, Cloud; the main window WindowX / WindowY /
+                       ConflictChoice, RunProgress, ActiveTransfer), Restore (RestoreItem, RestoreRequest, RestoreExisting, RestoreResult), AppSettings (Remote, OAuthClients, Cloud; the main window WindowX / WindowY /
                        WindowWidth / WindowHeight / WindowMode – MatDesktop's MatWindowPlacement, only SettingsService.Remember writes it),
                        InstallerConfig, BusinessException
   Storage/             IStorage (THE contract of every provider: list, get, read, write atomically, folders, delete, move; StorageCapabilities,
                        StorageFeatures, StorageException + StorageErrorKind; ILocalStorage, IChangeFeed), StorageProvider (StorageContext,
                        IStorageProvider – found by reflection, IFolderBrowser, StorageProviders), StoragePath (relative '/' paths),
                        ConnectionCatalog (every type: group, icon, sign-in, the fields with FieldType/FieldTab/VisibleWhen – the UI draws
-                       the type picker and the form from it, the business layer validates against it)
+                       the type picker and the form from it, the business layer validates against it), ItemTags (the tags of a file: mail
+                       flags, Gmail labels; three-way merge), MailboxIndexStorage (the file side of a mailbox: flags and arrival in .mailbox.json)
     Providers/         Local (this computer, external drives by volume id, LocalStorage = base of every mounted share), Smb, Nfs, Nas
                        (Synology/QNAP → SMB/WebDAV/SFTP), Sftp (SFTP, rsync over SSH with `find -printf` listing, Hetzner), Ftp, WebDav
                        (WebDAV, Nextcloud with X-OC-Mtime), Seafile, S3 (own SigV4; S3, Wasabi, B2, GCS; multipart), Azure, Mega, PCloud,
                        OAuth (PKCE + loopback, token source, CloudApi), GoogleDrive, OneDrive (OneDrive + SharePoint via Graph, delta),
                        Dropbox, Box, Remote (client of ThixSync Remote), MatCloud (ThixDrive), Network (pool, folder walker, TLS trust on
-                       first use, HTTP client and error mapping)
+                       first use, HTTP client and error mapping), Mail (ImapStorage + .Gmail: IMAP with MailKit, MailFolders – the special
+                       folders under fixed names –, MessageNames, MailCache – names per UID –, MailErrors, MailDiscovery – the server of an
+                       address –; MailProvider for IMAP, Gmail, Microsoft 365)
   Business/            ConnectionService (CRUD + checks, secrets protected via TokenStore and never synced, Open, TestAsync, ListFoldersAsync,
                        learned values), JobService (CRUD + checks: pairs never overlap, schedule, options; NextRun, Describe*),
                        JobRunner (contract) + Engine/ (Scanner → PathFilter → Planner → Executor with two lanes (small files with full
@@ -87,7 +95,8 @@ src/ThixSync.Core      (no UI) models, business layer (static classes), storages
                        on change, pause all), ProtocolService (runs and lines: query, pages, overview, cleanup), Format (German numbers),
                        OAuthService (sign-in in the browser), CloudSyncService (MatCloud: sign-in, loop push → pull → long poll),
                        CloudSyncItems (collections "connections" and "jobs"), StoreWatcher (changes of other processes, e.g. the CLI),
-                       ExportService, SettingsService, AccessPolicy, AutostartService, InstallService, InstallerOptions, UpdateService
+                       MailService (is a mailbox, find the server, the migration job), RestoreService (list a backup with its versions, restore;
+                       RunTrigger.Restore), ExportService, SettingsService, AccessPolicy, AutostartService, InstallService, InstallerOptions, UpdateService
                        (the restart says "--tray"; asked for in the window or with the window open, the marker
                        "show-window-after-update" in the update folder brings the window back: ShowWindowAfterUpdate /
                        TakeShowWindowAfterUpdate), MacAppBundle
@@ -110,15 +119,16 @@ src/ThixSync           (Avalonia app)
   JobStatus            the state word/icon/tone of a job (Aktuell, Läuft …, Fehler, Konflikte, Pausiert, Nie synchronisiert, Bestätigung nötig)
   Pages/               JobsPage (header, tabs Synchronisationen | Aktivität | Übersicht: job cards with toolbar, ActivityView, OverviewView),
                        JobForm (tabs Allgemein | Quelle & Ziel | Filter | Zeitplan | Optionen), JobDetailsPage (Vorschau with the plan,
-                       conflicts per row | Verlauf | Einstellungen), ConnectionsPage + ConnectionForm (type picker, then the fields of the
+                       conflicts per row | Verlauf | Wiederherstellen – RestoreView – | Einstellungen), ConnectionsPage + ConnectionForm (type picker, then the fields of the
                        catalog in tabs Allgemein | Anmeldung | Erweitert), SchedulesPage, ProtocolPage + RunPage, SettingsPage (Allgemein |
-                       Übertragung | Remote | Cloud | Updates | Erweitert), AboutPage
+                       Übertragung | Remote | Cloud | Updates | Erweitert), AboutPage, MailMigrationPage (Postfach umziehen)
   Controls/            the reusable parts: ListToolbar (search, filters, sort), DataTable<T> (header + rows in a card), Pager, FormFields
                        (errors at fields across tabs), ChoiceCards, ConnectionPicker, FolderPairsEditor, WeekdayPicker, JobCard,
                        ActivityPanel, Sparkline, BarChart, SyncArrow, Spinner, StatePill/StatTile/EmptyState, Formats (de-DE numbers and
                        times), ActionBar, IconLabel, InfoBar, FormErrors
 src/ThixSync.Cli` → `thixsync-cli` (never `thixsync`: it would clash with ThixSync.exe, names ignore case): `list`,
-  `run <job> [--preview [--all]] [--confirm-deletes] [--json] [--quiet]`, `status`, `runs`, `log <run>`, `connections`, `test`,
+  `run <job> [--preview [--all]] [--confirm-deletes] [--json] [--quiet]`, `restore <job> [path …] [--version <stamp>] [--to <connection>:<folder>]
+  [--existing skip|copy|replace] [--pair <n>] [--preview] [--json]`, `status`, `runs`, `log <run>`, `connections`, `test`,
   `pause`, `resume`, `export`, `import` (`ExportService`: no secrets, ids kept, existing skipped), `help`, `--version`. Same data
   folder as the app, only the business layer; it never starts the scheduler. Exit codes (`ExitCodes.cs`): 0 ok, 1 warnings/conflicts/
   needs confirmation, 2 failed, 3 usage, 4 not found, 5 business error, 130 Ctrl+C. `scripts/smoke-test-cli.sh <exe>` checks a
@@ -132,20 +142,23 @@ src/ThixSync.Core      (no UI) models, business layer (static classes), storages
   MatCloud/            COPY of MatCloud's contract 1.7.0 (CloudApps.Sync, general sync, Drive API, sign-in, CloudHandoff)
   Models/              Connection (+ ConnectionKind, ConnectionGroup, SyncState), SyncJob (FolderPair, SyncMode, JobFilter, JobOptions,
                        JobSchedule, ConflictPolicy), SyncRun (+ RunEntry, RunTrigger, RunOutcome), SyncPlan (PlanItem, PlanAction,
-                       ConflictChoice, RunProgress, ActiveTransfer), AppSettings (Remote, OAuthClients, Cloud; the main window WindowX / WindowY /
+                       ConflictChoice, RunProgress, ActiveTransfer), Restore (RestoreItem, RestoreRequest, RestoreExisting, RestoreResult), AppSettings (Remote, OAuthClients, Cloud; the main window WindowX / WindowY /
                        WindowWidth / WindowHeight / WindowMode – MatDesktop's MatWindowPlacement, only SettingsService.Remember writes it),
                        InstallerConfig, BusinessException
   Storage/             IStorage (THE contract of every provider: list, get, read, write atomically, folders, delete, move; StorageCapabilities,
                        StorageFeatures, StorageException + StorageErrorKind; ILocalStorage, IChangeFeed), StorageProvider (StorageContext,
                        IStorageProvider – found by reflection, IFolderBrowser, StorageProviders), StoragePath (relative '/' paths),
                        ConnectionCatalog (every type: group, icon, sign-in, the fields with FieldType/FieldTab/VisibleWhen – the UI draws
-                       the type picker and the form from it, the business layer validates against it)
+                       the type picker and the form from it, the business layer validates against it), ItemTags (the tags of a file: mail
+                       flags, Gmail labels; three-way merge), MailboxIndexStorage (the file side of a mailbox: flags and arrival in .mailbox.json)
     Providers/         Local (this computer, external drives by volume id, LocalStorage = base of every mounted share), Smb, Nfs, Nas
                        (Synology/QNAP → SMB/WebDAV/SFTP), Sftp (SFTP, rsync over SSH with `find -printf` listing, Hetzner), Ftp, WebDav
                        (WebDAV, Nextcloud with X-OC-Mtime), Seafile, S3 (own SigV4; S3, Wasabi, B2, GCS; multipart), Azure, Mega, PCloud,
                        OAuth (PKCE + loopback, token source, CloudApi), GoogleDrive, OneDrive (OneDrive + SharePoint via Graph, delta),
                        Dropbox, Box, Remote (client of ThixSync Remote), MatCloud (ThixDrive), Network (pool, folder walker, TLS trust on
-                       first use, HTTP client and error mapping)
+                       first use, HTTP client and error mapping), Mail (ImapStorage + .Gmail: IMAP with MailKit, MailFolders – the special
+                       folders under fixed names –, MessageNames, MailCache – names per UID –, MailErrors, MailDiscovery – the server of an
+                       address –; MailProvider for IMAP, Gmail, Microsoft 365)
   Business/            ConnectionService (CRUD + checks, secrets protected via TokenStore and never synced, Open, TestAsync, ListFoldersAsync,
                        learned values), JobService (CRUD + checks: pairs never overlap, schedule, options; NextRun, Describe*),
                        JobRunner (contract) + Engine/ (Scanner → PathFilter → Planner → Executor with two lanes (small files with full
@@ -157,7 +170,8 @@ src/ThixSync.Core      (no UI) models, business layer (static classes), storages
                        on change, pause all), ProtocolService (runs and lines: query, pages, overview, cleanup), Format (German numbers),
                        OAuthService (sign-in in the browser), CloudSyncService (MatCloud: sign-in, loop push → pull → long poll),
                        CloudSyncItems (collections "connections" and "jobs"), StoreWatcher (changes of other processes, e.g. the CLI),
-                       ExportService, SettingsService, AccessPolicy, AutostartService, InstallService, InstallerOptions, UpdateService
+                       MailService (is a mailbox, find the server, the migration job), RestoreService (list a backup with its versions, restore;
+                       RunTrigger.Restore), ExportService, SettingsService, AccessPolicy, AutostartService, InstallService, InstallerOptions, UpdateService
                        (the restart says "--tray"; asked for in the window or with the window open, the marker
                        "show-window-after-update" in the update folder brings the window back: ShowWindowAfterUpdate /
                        TakeShowWindowAfterUpdate), MacAppBundle
@@ -179,13 +193,16 @@ tests/ThixSync.UiTests the UI headless
 
 - **Microsoft C# coding conventions**, file-scoped namespaces, `_camelCase` fields, human-readable names, early returns, no needless nesting.
 - **Business layer = static classes.** The UI and the CLI never touch SyncStore, files, registry or HTTP; validation **and permission
-  checks** (AccessPolicy: LockConfiguration, DisableCloud, DisableUpdates, DisableDelete, DisableCloudStorage, DisableRemote; "is this
+  checks** (AccessPolicy: LockConfiguration, DisableCloud, DisableUpdates, DisableDelete, DisableCloudStorage, DisableRemote, DisableMail; "is this
   connection usable on this computer") live in the business layer. Errors are `BusinessException(message, field)`; forms show them at
   the field.
 - **Storages:** a new type = an entry in `ConnectionCatalog` + a provider class in `Storage/Providers/<Name>` (public parameterless
   constructor; no list to edit). A storage must be safe for many concurrent calls, stream, write atomically where possible, map every
   error to a `StorageErrorKind`, return the stored entry from `WriteAsync` exactly. Storages without settable times are compared only
-  with their own state (the engine handles it). Never log secrets; paths only at debug level.
+  with their own state (the engine handles it). Never log secrets; paths only at debug level. A storage whose files never change
+  says `ImmutableFiles` (compared by name only), one with a trash of its own `OwnTrash` (no `.thixsync/versions` there), one with
+  tags beside the content implements `IItemTags` (`UpdateTags` keeps them in step; `KeepableTags` says what it can keep). Mailboxes
+  (docs/MAIL.md) are all three; their file side gets `MailboxIndexStorage`. Never log a subject or an address of a mail.
 - **Engine rules:** never delete what is not certain (an unreadable folder is no deletion; a safety limit stops mass deletions; Backup
   never deletes; DisableDelete); the state is written as items finish (cancel and resume work); versions before overwrite/delete.
 - **Relational rules** (SQLite): PascalCase tables/columns, key `Id` (64 bit), `CreateDate`, `CreateUserId`, `UpdateDate`, `UpdateUserId`,
