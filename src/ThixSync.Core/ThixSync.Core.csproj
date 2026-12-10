@@ -47,4 +47,10 @@
     <PackageReference Include="FluentFTP" Version="55.1.0" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Mailboxes (Storage/Providers/Mail, docs/MAIL.md): MailKit (MIT) for IMAP with SPECIAL-USE, UIDPLUS, MOVE, Gmail's
+         extensions and XOAUTH2; MimeKit (MIT, comes with it) reads the headers that name a message. -->
+    <PackageReference Include="MailKit" Version="4.18.2" />
+  </ItemGroup>
+
 </Project>

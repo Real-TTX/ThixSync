@@ -84,6 +84,12 @@ public interface IItemTags
 
     /// <summary>Replaces the tags of a file (the content stays). Returns the entry as the storage now has it.</summary>
     Task<StorageEntry> SetTagsAsync(string path, string? tags, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The part of <paramref name="tags"/> this storage can keep (a mailbox without keywords keeps the flags only, only Gmail keeps
+    /// labels), normalised: the engine compares only that, so a tag the other side cannot keep is no difference on every run.
+    /// </summary>
+    string KeepableTags(string? tags) => ItemTags.Normalize(tags);
 }
 
 /// <summary>The abilities and limits of an opened storage.</summary>

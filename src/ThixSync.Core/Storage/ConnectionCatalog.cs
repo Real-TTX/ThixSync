@@ -203,6 +203,8 @@ public static class ConnectionFields
     public const string RemoteShare = "remoteShare";
     public const string Fingerprint = "fingerprint";
     public const string RsyncPath = "rsyncPath";
+    public const string Email = "email";
+    public const string MailSecurity = "mailSecurity";
 }
 
 /// <summary>
@@ -276,6 +278,21 @@ public static class ConnectionCatalog
     private static ConnectionField KeyId(string label) => new(ConnectionFields.AccessKeyId, label, FieldType.Text) { Required = true, Tab = FieldTab.SignIn };
 
     private static readonly ConnectionField Prefix = BasePath with { Label = "Präfix (Ordner im Bucket)" };
+
+    private const string MailFolderHint = "/Posteingang";
+
+    // declared before All: static fields are set in the order of the text
+    private static readonly ConnectionField MailAddress = new(ConnectionFields.Email, "E-Mail-Adresse", FieldType.Text)
+    {
+        Required = true,
+        Placeholder = "anna@example.com",
+    };
+
+    private static readonly ConnectionField MailBasePath = BasePath with
+    {
+        Placeholder = "/",
+        Help = "Nur diesen Ordner des Postfachs und seine Unterordner (leer: das ganze Postfach).",
+    };
 
     public static IReadOnlyList<ConnectionType> All { get; } =
     [
@@ -615,6 +632,53 @@ public static class ConnectionCatalog
             Auth = AuthKind.MatCloud,
             Fields = [SignedInAs, BasePath],
         },
+
+        // ---- E-Mail (docs/MAIL.md) ------------------------------------------------------------------------------------
+        new(ConnectionKind.Imap, "IMAP-Postfach", ConnectionGroup.Mail, "mail", "Jedes Postfach mit IMAP: Strato, IONOS, GMX, web.de, T-Online, iCloud …")
+        {
+            Auth = AuthKind.Password,
+            SecretLabel = "Passwort / App-Passwort",
+            FolderHint = MailFolderHint,
+            Fields =
+            [
+                MailAddress,
+                Host("imap.example.com", "IMAP-Server") with { Help = "Wird aus der Adresse gefunden (Server finden)." },
+                new(ConnectionFields.MailSecurity, "Verschlüsselung", FieldType.Choice)
+                {
+                    Default = "ssl",
+                    Choices = [new("ssl", "SSL/TLS (Port 993, empfohlen)"), new("starttls", "STARTTLS (Port 143)"), new("none", "Keine (unsicher)")],
+                    Tab = FieldTab.Advanced,
+                },
+                new(ConnectionFields.Port, "Port", FieldType.Number) { Placeholder = "Standard der Verschlüsselung", Tab = FieldTab.Advanced },
+                UserName with { Required = false, Help = "Leer: die E-Mail-Adresse." },
+                new(ConnectionFields.CertificateHash, "Zertifikat", FieldType.ReadOnly)
+                {
+                    Help = "Ein selbst signiertes Zertifikat wird bei der ersten Verbindung bestätigt und gemerkt.",
+                    Tab = FieldTab.Advanced,
+                },
+                MailBasePath,
+            ],
+        },
+        new(ConnectionKind.Gmail, "Gmail / Google Workspace", ConnectionGroup.Mail, "mail", "Gmail mit App-Passwort – Labels bleiben erhalten")
+        {
+            Auth = AuthKind.Password,
+            SecretLabel = "App-Passwort",
+            FolderHint = MailFolderHint,
+            Fields =
+            [
+                MailAddress with
+                {
+                    Help = "Das App-Passwort gibt es unter myaccount.google.com › Sicherheit › App-Passwörter (dafür muss die Bestätigung in zwei Schritten an sein).",
+                },
+                MailBasePath,
+            ],
+        },
+        new(ConnectionKind.Microsoft365Mail, "Microsoft 365 / Outlook.com", ConnectionGroup.Mail, "mail", "Exchange Online, Outlook.com, Hotmail – Anmeldung im Browser")
+        {
+            Auth = AuthKind.OAuth,
+            FolderHint = MailFolderHint,
+            Fields = [SignedInAs, MailBasePath],
+        },
     ];
 
     public static ConnectionType Get(ConnectionKind kind) =>
@@ -626,6 +690,7 @@ public static class ConnectionCatalog
         ConnectionGroup.Servers => "Server & Protokolle",
         ConnectionGroup.Cloud => "Cloud-Speicher",
         ConnectionGroup.ThixApps => "ThixApps",
+        ConnectionGroup.Mail => "E-Mail",
         _ => group.ToString(),
     };
 

@@ -168,12 +168,13 @@ internal sealed class Planner
             return; // a copy carries the tags of its file
         }
 
-        var sourceTags = ItemTags.Normalize(source.Tags);
-        var targetTags = ItemTags.Normalize(target.Tags);
-        var merged = _settings.Mode == SyncMode.TwoWay
+        var sourceTags = Keepable(Side.Source, ItemTags.Normalize(source.Tags));
+        var targetTags = Keepable(Side.Target, ItemTags.Normalize(target.Tags));
+        var both = _settings.Mode == SyncMode.TwoWay
             ? ItemTags.Merge(source.Tags, row?.SourceTags, target.Tags, row?.TargetTags, row is not null)
-            : sourceTags;
-        var newSource = _settings.Mode == SyncMode.TwoWay ? merged : sourceTags;
+            : ItemTags.Normalize(source.Tags);
+        var newSource = _settings.Mode == SyncMode.TwoWay ? Keepable(Side.Source, both) : sourceTags;
+        var merged = Keepable(Side.Target, both);
         if (newSource == sourceTags && merged == targetTags)
         {
             if (planned is null && row is not null && (!ItemTags.AreEqual(row.SourceTags, sourceTags) || !ItemTags.AreEqual(row.TargetTags, targetTags)))
@@ -701,6 +702,10 @@ internal sealed class Planner
     }
 
     // ---- Items -----------------------------------------------------------------------------------------------------
+
+    /// <summary>The tags a side can keep (all of them on a storage without tags: they are compared only where one side has tags).</summary>
+    private string Keepable(Side side, string tags) =>
+        _pair.Storage(side) is IItemTags tagged ? tagged.KeepableTags(tags) : ItemTags.Normalize(tags);
 
     private bool IsBlocked(string key) =>
         _pair.Collisions.Contains(key) || _pair.SourceListing.IsInsideUnreadable(key) || _pair.TargetListing.IsInsideUnreadable(key);

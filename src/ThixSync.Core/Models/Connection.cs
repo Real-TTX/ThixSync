@@ -40,6 +40,11 @@ public enum ConnectionKind
     // ---- ThixApps ----
     ThixSyncRemote = 70,
     MatCloud = 71,
+
+    // ---- E-Mail (docs/MAIL.md) ----
+    Imap = 90,
+    Gmail = 91,
+    Microsoft365Mail = 92,
 }
 
 /// <summary>The groups of the connection types (the type picker shows them in this order).</summary>
@@ -49,6 +54,9 @@ public enum ConnectionGroup
     Servers = 1,
     Cloud = 2,
     ThixApps = 3,
+
+    /// <summary>Mailboxes: a folder of the mailbox is a folder, a message an .eml file (docs/MAIL.md).</summary>
+    Mail = 4,
 }
 
 /// <summary>Whether a row still has to go to the cloud.</summary>
