@@ -21,6 +21,7 @@ namespace ThixSync.Core.Business;
 ///   DisableDelete       jobs never delete a file anywhere (deletions are not carried over, Mirror keeps extra files)
 ///   DisableCloudStorage no third-party cloud storage (Google Drive, OneDrive, S3 …) as source or target
 ///   DisableRemote       this computer offers no folders to other computers (ThixSync Remote) and connects to none
+///   DisableMail         no mailboxes (IMAP, Gmail, Microsoft 365) as source or target (docs/MAIL.md)
 /// </summary>
 public static class AccessPolicy
 {
@@ -46,6 +47,8 @@ public static class AccessPolicy
 
     public static bool IsRemoteDisabled => _readPolicy("DisableRemote");
 
+    public static bool IsMailDisabled => _readPolicy("DisableMail");
+
     public static void EnsureDeleteAllowed()
     {
         if (IsDeleteDisabled)
@@ -59,7 +62,12 @@ public static class AccessPolicy
     {
         ConnectionKind.MatCloud => !IsCloudDisabled,
         ConnectionKind.ThixSyncRemote => !IsRemoteDisabled,
-        _ => Storage.ConnectionCatalog.Get(kind).Group != ConnectionGroup.Cloud || !IsCloudStorageDisabled,
+        _ => Storage.ConnectionCatalog.Get(kind).Group switch
+        {
+            ConnectionGroup.Cloud => !IsCloudStorageDisabled,
+            ConnectionGroup.Mail => !IsMailDisabled,
+            _ => true,
+        },
     };
 
     public static void EnsureConnectionKindAllowed(ConnectionKind kind)
@@ -73,6 +81,7 @@ public static class AccessPolicy
         {
             ConnectionKind.MatCloud => "DisableCloud",
             ConnectionKind.ThixSyncRemote => "DisableRemote",
+            _ when Storage.ConnectionCatalog.Get(kind).Group == ConnectionGroup.Mail => "DisableMail",
             _ => "DisableCloudStorage",
         };
         throw new BusinessException($"Dieser Verbindungstyp wurde von einem Administrator deaktiviert (Richtlinie {policy}).", "Kind");

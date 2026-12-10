@@ -34,6 +34,7 @@ public partial class MainWindow : MatWindow
     private readonly Lazy<JobDetailsPage> _jobDetails = new(() => new JobDetailsPage());
     private readonly Lazy<ConnectionForm> _connectionForm = new(() => new ConnectionForm());
     private readonly Lazy<RunPage> _run = new(() => new RunPage());
+    private readonly Lazy<MailMigrationPage> _mailMigration = new(() => new MailMigrationPage());
     private readonly Stack<(Control Page, MatNavItem? Nav)> _history = new();
     private readonly MatNavItem _navJobs;
     private readonly MatNavItem _navConnections;
@@ -234,6 +235,13 @@ public partial class MainWindow : MatWindow
     {
         _connectionForm.Value.Load(connectionId, kind, onSaved);
         Push(_connectionForm.Value);
+    }
+
+    /// <summary>"Postfach umziehen": an old and a new mailbox become a Backup job (docs/MAIL.md).</summary>
+    public void ShowMailMigration()
+    {
+        _mailMigration.Value.Load();
+        Push(_mailMigration.Value);
     }
 
     /// <summary>One run of the protocol.</summary>

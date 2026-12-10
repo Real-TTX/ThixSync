@@ -251,6 +251,11 @@ public sealed class ConnectionForm : UserControl
                 general.Children.Add(DiscoverPart());
             }
 
+            if (type.Kind == ConnectionKind.Imap)
+            {
+                general.Children.Add(MailServerPart());
+            }
+
             _generalTab.Content = Scroll(general);
             _signInTab.Content = Scroll(signIn);
             _advancedTab.Content = Scroll(advanced);
@@ -663,6 +668,86 @@ public sealed class ConnectionForm : UserControl
         go.Click += (_, _) => Ui.MainOf(this)?.ShowSettings(SettingsPage.CloudTab);
         return new StackPanel { Spacing = 4, Children = { note, new ActionBar { Children = { go } } } };
     }
+
+    /// <summary>
+    /// An IMAP mailbox: "Server finden" fills server, encryption, port and login name from the address (also by itself when the
+    /// address is left and no server is set); for Gmail and Microsoft 365 it offers their own type.
+    /// </summary>
+    private Control MailServerPart()
+    {
+        var status = new TextBlock { Text = "Der Server wird aus der E-Mail-Adresse gefunden.", TextWrapping = TextWrapping.Wrap }.Themed("MatText.Muted");
+        var better = new ActionBar { IsVisible = false };
+        var find = Ui.Button("search", "Server finden");
+        FindServerButton = find;
+        var address = Input(ConnectionFields.Email) as TextBox;
+
+        async Task FindAsync()
+        {
+            find.IsEnabled = false;
+            better.IsVisible = false;
+            better.Children.Clear();
+            status.Text = "Suche …";
+            try
+            {
+                using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+                var server = await MailService.FindServerAsync(address?.Text ?? "", timeout.Token);
+                if (server is null)
+                {
+                    status.Text = "Kein Server gefunden – bitte den IMAP-Server von Hand eintragen (steht in der Anleitung des Anbieters).";
+                    return;
+                }
+
+                _inputs.FirstOrDefault(input => input.Field.Key == ConnectionFields.Host)?.Write(server.Host);
+                _inputs.FirstOrDefault(input => input.Field.Key == ConnectionFields.MailSecurity)?.Write(server.Security);
+                _inputs.FirstOrDefault(input => input.Field.Key == ConnectionFields.Port)?.Write(server.Port.ToString(CultureInfo.InvariantCulture));
+                if (server.UserName.Length > 0)
+                {
+                    _inputs.FirstOrDefault(input => input.Field.Key == ConnectionFields.UserName)?.Write(server.UserName);
+                }
+
+                status.Text = $"Gefunden: {server.Host}, Port {server.Port} ({server.Source}).";
+                if (server.BetterKind is { } kind && _existing is null)
+                {
+                    var type = ConnectionCatalog.Get(kind);
+                    var change = Ui.Button(type.Icon, $"Stattdessen „{type.Name}“ verwenden");
+                    change.Click += (_, _) => ShowForm(type);
+                    better.Children.Add(change);
+                    better.IsVisible = true;
+                    status.Text += $" Für dieses Postfach gibt es den eigenen Typ „{type.Name}“ – er kann mehr.";
+                }
+            }
+            catch (BusinessException exception)
+            {
+                status.Text = exception.Message;
+            }
+            catch (OperationCanceledException)
+            {
+                status.Text = "Die Suche dauerte zu lange – bitte den IMAP-Server von Hand eintragen.";
+            }
+            finally
+            {
+                find.IsEnabled = true;
+            }
+        }
+
+        find.Click += async (_, _) => await FindAsync();
+        if (address is not null)
+        {
+            address.LostFocus += async (_, _) =>
+            {
+                var host = _inputs.FirstOrDefault(input => input.Field.Key == ConnectionFields.Host)?.Read() ?? "";
+                if (host.Length == 0 && (address.Text ?? "").Contains('@', StringComparison.Ordinal))
+                {
+                    await FindAsync();
+                }
+            };
+        }
+
+        return new StackPanel { Spacing = 8, Margin = new Thickness(0, 4, 0, 8), Children = { status, new ActionBar { Children = { find } }, better } };
+    }
+
+    /// <summary>"Server finden" of an IMAP mailbox (tests).</summary>
+    public Button? FindServerButton { get; private set; }
 
     /// <summary>ThixSync Remote: the computers with ThixSync in this network; a click takes its address.</summary>
     private Control DiscoverPart()

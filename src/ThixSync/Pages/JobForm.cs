@@ -37,6 +37,7 @@ public sealed class JobForm : UserControl
     private readonly TextBlock _title = new();
     private readonly TextBlock _subtitle = new();
     private readonly InfoBar _message = new();
+    private readonly InfoBar _mailHint = new() { Margin = new Thickness(0, 0, 0, 16) };
     private readonly TabControl _tabs = new();
     private readonly TabItem _generalTab = new() { Header = "Allgemein" };
     private readonly TabItem _pairsTab = new() { Header = "Quelle & Ziel" };
@@ -412,6 +413,7 @@ public sealed class JobForm : UserControl
                 sourceField,
                 targetField,
                 new Border { Child = _pairsHint, Margin = new Thickness(0, 0, 0, 16) },
+                _mailHint,
                 pairsField,
             },
         };
@@ -533,6 +535,19 @@ public sealed class JobForm : UserControl
         _pairsHint.Text = source is null || target is null
             ? "Wähle Quelle und Ziel – dann die Ordner, die gleich gehalten werden."
             : $"Ordner in „{source.Name}“ schreibst du wie {sourceHint}, in „{target.Name}“ wie {targetHint}. Leer heißt: der Basisordner der Verbindung.";
+
+        var mailboxes = new[] { source, target }.Where(connection => connection is not null && MailService.IsMailbox(connection.Kind)).ToList();
+        if (mailboxes.Count == 0)
+        {
+            _mailHint.Hide();
+            return;
+        }
+
+        _mailHint.Show(mailboxes.Count == 2
+                ? "Zwei Postfächer: jede Mail wird einmal übertragen, gelesen und markiert werden mitgenommen. Für einen Umzug „Backup“ wählen und so oft laufen lassen, bis am alten Postfach nichts Neues mehr ankommt."
+                : "Ein Postfach: jede Mail ist eine .eml-Datei, die Ordner des Postfachs sind Ordner (Posteingang, Gesendet …). Gelesen, markiert und Labels stehen in .mailbox.json je Ordner, "
+                  + "Gelöschtes kommt in den Papierkorb des Postfachs. Zum Sichern „Backup“ wählen – zum Zurückspielen denselben Auftrag umgekehrt oder „Wiederherstellen“.",
+            InfoSeverity.Info);
     }
 
     private void LoadConnections()

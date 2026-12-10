@@ -34,6 +34,7 @@ public sealed class JobsPage : UserControl
     private readonly TextBlock _count = new() { VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Right };
     private readonly Button _newButton;
     private readonly Button _createButton;
+    private readonly Button _migrateButton;
     private readonly TabControl _tabs = new();
     private readonly TabItem _jobsTab;
     private readonly TabItem _activityTab;
@@ -57,6 +58,8 @@ public sealed class JobsPage : UserControl
         _createButton.Click += (_, _) => Ui.MainOf(this)?.ShowJobForm(null);
         _newButton = Ui.Button("plus", "Neue Synchronisation", "MatButton.Primary");
         _newButton.Click += (_, _) => Ui.MainOf(this)?.ShowJobForm(null);
+        _migrateButton = Ui.Button("mail", "Postfach umziehen");
+        _migrateButton.Click += (_, _) => Ui.MainOf(this)?.ShowMailMigration();
 
         _scroller = new ScrollViewer { Content = _cards, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled, Padding = new Thickness(0, 0, 14, 0) };
         _jobsTab = new TabItem { Header = TabHeader("Synchronisationen"), Content = ListView() };
@@ -115,6 +118,8 @@ public sealed class JobsPage : UserControl
     {
         var locked = AccessPolicy.IsConfigurationLocked;
         _createButton.IsEnabled = _newButton.IsEnabled = !locked;
+        _migrateButton.IsEnabled = !locked && !AccessPolicy.IsMailDisabled;
+        _migrateButton.IsVisible = !AccessPolicy.IsMailDisabled;
         if (locked)
         {
             _policy.Show("Von deiner Organisation festgelegt: Synchronisationen lassen sich hier nicht anlegen oder ändern (Richtlinie LockConfiguration). Sie laufen weiter.", InfoSeverity.Info);
@@ -237,7 +242,7 @@ public sealed class JobsPage : UserControl
     private Control ListView()
     {
         var bottom = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*"), Margin = new Thickness(0, 14, 0, 0) };
-        bottom.Children.Add(new ActionBar { Children = { _newButton } });
+        bottom.Children.Add(new ActionBar { Children = { _newButton, _migrateButton } });
         bottom.Children.Add(Ui.Cell(_count, 0, 1));
         var top = new StackPanel { Children = { _toolbar, _policy, _message } };
         var view = new DockPanel();

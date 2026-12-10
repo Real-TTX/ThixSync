@@ -117,6 +117,7 @@ public static class ConnectionService
             ConnectionKind.SharePoint => WithBase(Value(ConnectionFields.SiteUrl)),
             ConnectionKind.ThixSyncRemote => $"{Value(ConnectionFields.Host)} · {Value(ConnectionFields.RemoteShare)}",
             ConnectionKind.MatCloud => WithBase(SettingsService.Get().Cloud.ServerUrl),
+            ConnectionKind.Imap or ConnectionKind.Gmail => WithBase(Value(ConnectionFields.Email)),
             _ => WithBase(Value(ConnectionFields.SignedInAs).Length > 0 ? Value(ConnectionFields.SignedInAs) : Value(ConnectionFields.UserName)),
         };
     }
