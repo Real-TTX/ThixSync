@@ -1,7 +1,7 @@
 # App-Registrierung (einmalig, durch den Herausgeber)
 
 **Nutzer von ThixSync müssen hiervon nichts wissen:** Sie legen unter *Geräte* eine Verbindung *Google Drive*, *Microsoft
-OneDrive*, *SharePoint*, *Dropbox* oder *Box* an, klicken *Anmelden*, melden sich im Browser bei ihrem Konto an und erlauben
+OneDrive*, *SharePoint*, *Microsoft 365 / Outlook.com* (Postfach), *Dropbox* oder *Box* an, klicken *Anmelden*, melden sich im Browser bei ihrem Konto an und erlauben
 den Zugriff. ThixSync bekommt dabei nie das Passwort zu sehen.
 
 Damit das geht, verlangen Google, Microsoft, Dropbox und Box, dass die **App selbst** einmal bei ihnen bekannt ist (so wie
@@ -50,6 +50,9 @@ private Outlook.com-/OneDrive-Konten).
    `Files.ReadWrite.All`, `Sites.ReadWrite.All`, `offline_access`, `User.Read`.
    OneDrive-Verbindungen fragen nur `Files.ReadWrite.All`, `offline_access` und `User.Read` an; SharePoint-Verbindungen
    zusätzlich `Sites.ReadWrite.All` (die Website wird über ihre Adresse gefunden).
+   Für Postfächer (*Microsoft 365 / Outlook.com*, docs/MAIL.md) zusätzlich: Berechtigung hinzufügen › *Von meiner Organisation
+   verwendete APIs* › **Office 365 Exchange Online** › *Delegierte Berechtigungen* › `IMAP.AccessAsUser.All`; dazu bei Microsoft
+   Graph `openid` und `email` (sie nennen ThixSync das angemeldete Konto). Postfach-Verbindungen fragen nur diese an.
    Optional: *Administratorzustimmung für <Organisation> erteilen* – dann fragt in der eigenen Firma niemand mehr.
 4. **Authentifizierung** › Erweiterte Einstellungen › *Öffentliche Clientflows zulassen*: **Ja** › Speichern.
 5. **Übersicht** › *Anwendungs-ID (Client-ID)* kopieren. Ein Geheimnis wird **nicht** gebraucht.

@@ -10,7 +10,40 @@ using ThixSync.Core.Models;
 namespace ThixSync.Core.Storage.Providers.OAuth;
 
 /// <summary>What a token endpoint handed out.</summary>
-internal sealed record OAuthTokens(string AccessToken, string? RefreshToken, DateTimeOffset ExpiresAt);
+internal sealed record OAuthTokens(string AccessToken, string? RefreshToken, DateTimeOffset ExpiresAt)
+{
+    /// <summary>The OpenID Connect id token, when the scopes asked for "openid" (Microsoft 365 mail: the account is read from it).</summary>
+    public string? IdToken { get; init; }
+
+    /// <summary>The signed-in account named in <see cref="IdToken"/> (preferred_username, else email), or "".</summary>
+    public string AccountFromIdToken()
+    {
+        var parts = IdToken?.Split('.') ?? [];
+        if (parts.Length < 2)
+        {
+            return "";
+        }
+
+        try
+        {
+            var payload = parts[1].Replace('-', '+').Replace('_', '/');
+            payload = payload.PadRight((payload.Length + 3) / 4 * 4, '=');
+            using var document = JsonDocument.Parse(Convert.FromBase64String(payload));
+            foreach (var claim in new[] { "preferred_username", "email", "upn" })
+            {
+                if (document.RootElement.TryGetProperty(claim, out var value) && value.GetString() is { Length: > 0 } account)
+                {
+                    return account;
+                }
+            }
+        }
+        catch (Exception exception) when (exception is FormatException or JsonException)
+        {
+        }
+
+        return "";
+    }
+}
 
 /// <summary>
 /// Signs in in the user's browser: a one-off listener on the loopback address receives the answer (no browser inside the app, the
@@ -193,7 +226,11 @@ internal static class OAuthFlow
         {
             var expiresIn = body["expires_in"] is JsonValue expires ? ReadSeconds(expires) : 3600;
             var refreshToken = Text(body, "refresh_token");
-            return new OAuthTokens(accessToken, refreshToken.Length > 0 ? refreshToken : null, DateTimeOffset.UtcNow.AddSeconds(Math.Max(60, expiresIn - 60)));
+            var idToken = Text(body, "id_token");
+            return new OAuthTokens(accessToken, refreshToken.Length > 0 ? refreshToken : null, DateTimeOffset.UtcNow.AddSeconds(Math.Max(60, expiresIn - 60)))
+            {
+                IdToken = idToken.Length > 0 ? idToken : null,
+            };
         }
 
         var error = Text(body, "error");

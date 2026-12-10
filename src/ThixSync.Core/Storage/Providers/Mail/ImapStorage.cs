@@ -50,7 +50,7 @@ internal sealed record MailSettings
 /// Message-ID) is not written twice. The names of the UIDs are kept in <see cref="MailCache"/>, so a later run reads the headers
 /// only of new messages. Connections are pooled (4: providers allow few per account).
 /// </summary>
-internal sealed class ImapStorage : IStorage, IItemTags, IChangeFeed
+internal sealed partial class ImapStorage : IStorage, IItemTags, IChangeFeed
 {
     private static readonly HeaderId[] NameHeaders = [HeaderId.MessageId, HeaderId.Date, HeaderId.Subject, HeaderId.From, HeaderId.To];
     private const int HeaderBatch = 500;
@@ -62,6 +62,7 @@ internal sealed class ImapStorage : IStorage, IItemTags, IChangeFeed
     private readonly SemaphoreSlim _folderGate = new(1, 1);
     private readonly ConcurrentDictionary<string, FolderIndex> _indexes = new(StringComparer.Ordinal);
     private MailFolders? _folders;
+    private string? _allMail;
     private volatile bool _keywordsAllowed = true;
 
     public ImapStorage(MailSettings settings, string root, string displayName, Func<string, string, CancellationToken, Task> saveSetting)
@@ -111,6 +112,16 @@ internal sealed class ImapStorage : IStorage, IItemTags, IChangeFeed
         [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         var start = Full(folder);
+        if (_settings.IsGmail)
+        {
+            foreach (var entry in await ListGmailAsync(start, onProblem, cancellationToken))
+            {
+                yield return entry;
+            }
+
+            yield break;
+        }
+
         var folders = FoldersBelow(start).ToList();
         var found = new ConcurrentQueue<StorageEntry>();
         foreach (var each in folders.Where(each => !string.Equals(each.Path, start, StringComparison.OrdinalIgnoreCase)))
@@ -190,7 +201,7 @@ internal sealed class ImapStorage : IStorage, IItemTags, IChangeFeed
         if (buffer.Length != message.Size)
         {
             // the server states another size than it sends (RFC822.SIZE of some servers): learn the real one, the copy starts again
-            index.SetRealSize(message.Name, buffer.Length);
+            index.SetRealSize(message.Key, buffer.Length);
             SaveCache(index);
             await buffer.DisposeAsync();
             throw new StorageException(StorageErrorKind.ChangedWhileReading, "Das Postfach nennt für die Nachricht eine andere Größe, als es sendet.");
@@ -230,6 +241,11 @@ internal sealed class ImapStorage : IStorage, IItemTags, IChangeFeed
         catch (FormatException)
         {
             throw new StorageException(StorageErrorKind.InvalidName, "Die Datei ist keine gültige E-Mail.");
+        }
+
+        if (_settings.IsGmail)
+        {
+            return await WriteGmailAsync(full, message, bytes.Length, modified, tags, cancellationToken);
         }
 
         var folder = await EnsureFolderAsync(folderPath, cancellationToken);
@@ -299,11 +315,11 @@ internal sealed class ImapStorage : IStorage, IItemTags, IChangeFeed
             await open.StoreAsync(uid, new StoreFlagsRequest(StoreAction.Set, flags, keywords) { Silent = true }, cancellationToken);
             if (_settings.IsGmail)
             {
-                await open.StoreAsync(uid, new StoreLabelsRequest(StoreAction.Set, Labels(tags)) { Silent = true }, cancellationToken);
+                await SetGmailLabelsAsync(open, uid, message.Folder, tags, cancellationToken);
             }
 
             var summaries = await open.FetchAsync([uid], new FetchRequest(SummaryItems), cancellationToken);
-            return summaries.FirstOrDefault() is { } summary ? ToMessage(message.Name, summary) with { Size = message.Size } : message with { Tags = KeepableTags(tags) };
+            return summaries.FirstOrDefault() is { } summary ? ToMessage(message.Name, summary) with { Size = message.Size, Folder = message.Folder } : message with { Tags = KeepableTags(tags) };
         }, cancellationToken);
 
         index.Put(updated);
@@ -347,7 +363,7 @@ internal sealed class ImapStorage : IStorage, IItemTags, IChangeFeed
             return true;
         }, cancellationToken);
 
-        index.Remove(message.Name);
+        index.Remove(message.Key);
         SaveCache(index);
     }
 
@@ -355,6 +371,12 @@ internal sealed class ImapStorage : IStorage, IItemTags, IChangeFeed
     {
         var from = Full(fromPath);
         var to = Full(toPath);
+        if (_settings.IsGmail && Folders.Find(from) is null)
+        {
+            await MoveGmailAsync(from, to, cancellationToken);
+            return;
+        }
+
         if (Folders.Find(from) is { FullName: not null } folder && !IsTrash(from))
         {
             await RenameFolderAsync(folder, to, cancellationToken);
@@ -368,7 +390,7 @@ internal sealed class ImapStorage : IStorage, IItemTags, IChangeFeed
         var newName = StoragePath.NameOf(to);
         if (string.Equals(source.FullName, target.FullName, StringComparison.Ordinal))
         {
-            sourceIndex.Rename(message.Name, newName); // a message has no name of its own on the server: only ours changes
+            sourceIndex.Rename(message.Key, newName); // a message has no name of its own on the server: only ours changes
             SaveCache(sourceIndex);
             return;
         }
@@ -381,7 +403,7 @@ internal sealed class ImapStorage : IStorage, IItemTags, IChangeFeed
                 cancellationToken);
         }, cancellationToken);
 
-        sourceIndex.Remove(message.Name);
+        sourceIndex.Remove(message.Key);
         SaveCache(sourceIndex);
         if (moved is { } uid && uid.Validity == targetIndex.UidValidity)
         {
@@ -432,7 +454,7 @@ internal sealed class ImapStorage : IStorage, IItemTags, IChangeFeed
     // ---- The folders of the mailbox --------------------------------------------------------------------------------
 
     private IEnumerable<MailFolderInfo> FoldersBelow(string start) => Folders.All.Where(folder =>
-        !IsTrash(folder.Path)
+        !IsTrash(folder.Path) && !(_settings.IsGmail && folder.Special == MailFolders.Junk)
         && (start.Length == 0 || string.Equals(folder.Path, start, StringComparison.OrdinalIgnoreCase)
             || StoragePath.IsInside(folder.Path, start, StringComparison.OrdinalIgnoreCase)));
 
@@ -446,6 +468,12 @@ internal sealed class ImapStorage : IStorage, IItemTags, IChangeFeed
         {
             var space = client.PersonalNamespaces.Count > 0 ? client.PersonalNamespaces[0] : new FolderNamespace('/', "");
             var list = await client.GetFoldersAsync(space, StatusItems.None, false, cancellationToken);
+            if (_settings.IsGmail)
+            {
+                _allMail = list.FirstOrDefault(folder => folder.Attributes.HasFlag(FolderAttributes.All))?.FullName
+                    ?? throw new StorageException(StorageErrorKind.Unknown, "Das Gmail-Postfach zeigt den Ordner „Alle Nachrichten“ nicht (IMAP-Einstellungen von Gmail).");
+            }
+
             return MailFolders.From(list, client.Inbox);
         }, cancellationToken);
     }
@@ -497,6 +525,12 @@ internal sealed class ImapStorage : IStorage, IItemTags, IChangeFeed
 
     private async Task DeleteFolderAsync(string path, CancellationToken cancellationToken)
     {
+        if (_settings.IsGmail)
+        {
+            await DeleteGmailFolderAsync(path, cancellationToken);
+            return;
+        }
+
         if (Folders.Find(path) is not { } top)
         {
             return;
@@ -564,6 +598,11 @@ internal sealed class ImapStorage : IStorage, IItemTags, IChangeFeed
     /// <summary>The folder and the message at a display path (the folder's messages read when not known yet), or null.</summary>
     private async Task<(MailFolderInfo Folder, MailMessage Message)?> LocateAsync(string full, CancellationToken cancellationToken)
     {
+        if (_settings.IsGmail)
+        {
+            return await LocateGmailAsync(full, cancellationToken);
+        }
+
         var folderPath = StoragePath.ParentOf(full);
         if (Folders.Find(folderPath) is not { FullName: not null, Selectable: true } folder || IsTrash(folderPath))
         {
@@ -611,7 +650,11 @@ internal sealed class ImapStorage : IStorage, IItemTags, IChangeFeed
                 var name = cache.Messages.TryGetValue(summary.UniqueId.Id, out var cached) ? cached.Name : names.GetValueOrDefault(summary.UniqueId.Id);
                 if (name is not null)
                 {
-                    result.Add(ToMessage(name, summary) with { Size = cached?.RealSize > 0 ? cached.RealSize : (long)(summary.Size ?? 0) });
+                    result.Add(ToMessage(name, summary) with
+                    {
+                        Size = cached?.RealSize > 0 ? cached.RealSize : (long)(summary.Size ?? 0),
+                        Folder = _settings.IsGmail ? GmailFolderOf(summary) : "",
+                    });
                 }
             }
 
@@ -737,7 +780,7 @@ internal sealed class ImapStorage : IStorage, IItemTags, IChangeFeed
     private StorageEntry FolderEntry(string full) => new(Relative(full), true, 0, default);
 
     private StorageEntry MessageEntry(string folder, MailMessage message) =>
-        new(Relative($"{folder}/{message.Name}"), false, message.Size, message.Received)
+        new(Relative($"{(message.Folder.Length > 0 ? message.Folder : folder)}/{message.Name}"), false, message.Size, message.Received)
         {
             Tags = message.Tags,
             NativeId = message.Uid.ToString(System.Globalization.CultureInfo.InvariantCulture),
@@ -840,7 +883,7 @@ internal sealed class ImapStorage : IStorage, IItemTags, IChangeFeed
     private static StorageException TrashRefused() =>
         new(StorageErrorKind.AccessDenied, "In den Papierkorb des Postfachs schreibt ThixSync nicht – er ist der Platz für Gelöschtes.");
 
-    /// <summary>The messages of one folder as far as this run knows them: by name, with UID, size, arrival and tags.</summary>
+    /// <summary>The messages of one folder as far as this run knows them: by key (<see cref="MailMessage.Key"/>), with UID, size, arrival and tags.</summary>
     private sealed class FolderIndex(string fullName, uint uidValidity, CachedFolder cache)
     {
         private readonly Lock _gate = new();
@@ -854,7 +897,7 @@ internal sealed class ImapStorage : IStorage, IItemTags, IChangeFeed
         {
             lock (_gate)
             {
-                if (!_byName.TryAdd(message.Name, message))
+                if (!_byName.TryAdd(message.Key, message))
                 {
                     Log.Info("A message is twice in one folder of a mailbox; it is copied once");
                 }
@@ -866,49 +909,50 @@ internal sealed class ImapStorage : IStorage, IItemTags, IChangeFeed
         {
             lock (_gate)
             {
-                foreach (var other in _byName.Values.Where(other => other.Uid == message.Uid && !string.Equals(other.Name, message.Name, StringComparison.OrdinalIgnoreCase)).ToList())
+                foreach (var other in _byName.Values.Where(other => other.Uid == message.Uid && !string.Equals(other.Key, message.Key, StringComparison.OrdinalIgnoreCase)).ToList())
                 {
-                    _byName.Remove(other.Name);
+                    _byName.Remove(other.Key);
                 }
 
-                _byName[message.Name] = message;
+                _byName[message.Key] = message;
             }
         }
 
-        public MailMessage? Find(string name)
+        public MailMessage? Find(string key)
         {
             lock (_gate)
             {
-                return _byName.GetValueOrDefault(name);
+                return _byName.GetValueOrDefault(key);
             }
         }
 
-        public void Remove(string name)
+        public void Remove(string key)
         {
             lock (_gate)
             {
-                _byName.Remove(name);
+                _byName.Remove(key);
             }
         }
 
-        public void Rename(string from, string to)
+        public void Rename(string fromKey, string toName, string? toFolder = null)
         {
             lock (_gate)
             {
-                if (_byName.Remove(from, out var message))
+                if (_byName.Remove(fromKey, out var message))
                 {
-                    _byName[to] = message with { Name = to };
+                    var renamed = message with { Name = toName, Folder = toFolder ?? message.Folder };
+                    _byName[renamed.Key] = renamed;
                 }
             }
         }
 
-        public void SetRealSize(string name, long size)
+        public void SetRealSize(string key, long size)
         {
             lock (_gate)
             {
-                if (_byName.TryGetValue(name, out var message))
+                if (_byName.TryGetValue(key, out var message))
                 {
-                    _byName[name] = message with { Size = size };
+                    _byName[key] = message with { Size = size };
                     _realSizes[message.Uid] = size;
                 }
             }
@@ -939,4 +983,9 @@ internal sealed class ImapStorage : IStorage, IItemTags, IChangeFeed
 }
 
 /// <summary>One message of a folder: its name, UID, size (the bytes the server sends), arrival and tags.</summary>
-internal sealed record MailMessage(string Name, uint Uid, long Size, DateTimeOffset Received, string Tags);
+/// <remarks>Gmail: <see cref="Folder"/> is the folder the labels put the message in (all messages come from "All Mail").</remarks>
+internal sealed record MailMessage(string Name, uint Uid, long Size, DateTimeOffset Received, string Tags, string Folder = "")
+{
+    /// <summary>The key of the message in its index: its name, with Gmail its folder too.</summary>
+    public string Key => Folder.Length == 0 ? Name : $"{Folder}/{Name}";
+}

@@ -97,6 +97,35 @@ internal sealed class FakeImapServer : IAsyncDisposable
         }
     }
 
+    /// <summary>A server like Gmail: INBOX, "[Gmail]" with All Mail, Sent Mail, Drafts, Spam and Trash, labels per message.</summary>
+    public static FakeImapServer CreateGmail(string user = "anna@gmail.com", string password = "app-passwort")
+    {
+        var server = new FakeImapServer(user, password) { Gmail = true };
+        server.AddFolder("[Gmail]", noSelect: true);
+        server.AddFolder("[Gmail]/All Mail", "\\All");
+        server.AddFolder("[Gmail]/Sent Mail", "\\Sent");
+        server.AddFolder("[Gmail]/Drafts", "\\Drafts");
+        server.AddFolder("[Gmail]/Spam", "\\Junk");
+        server.AddFolder("[Gmail]/Trash", "\\Trash");
+        return server;
+    }
+
+    /// <summary>Gmail: a message in All Mail with labels ("\\Inbox", "Rechnungen" …) and flags.</summary>
+    public FakeImapMessage PutGmail(string content, DateTimeOffset received, string[] labels, params string[] flags)
+    {
+        var message = Put("[Gmail]/All Mail", content, received, flags);
+        lock (_gate)
+        {
+            message.Labels.UnionWith(labels);
+            foreach (var label in labels.Where(label => !label.StartsWith('\\')))
+            {
+                AddFolder(label);
+            }
+        }
+
+        return message;
+    }
+
     /// <summary>Puts a message into a folder (made when missing).</summary>
     public FakeImapMessage Put(string folder, string content, DateTimeOffset received, params string[] flags)
     {
@@ -214,7 +243,7 @@ internal sealed class FakeImapServer : IAsyncDisposable
 
             lock (server._gate)
             {
-                server.Commands.Add((byUid ? "UID " : "") + name + (name == "FETCH" && args.Count > 1 ? " " + Describe(args[1]) : ""));
+                server.Commands.Add((byUid ? "UID " : "") + name + (name == "FETCH" && args.Count > 1 ? " " + Describe(args[1]) : name is "SELECT" or "EXAMINE" && args.Count > 0 ? " " + Utf7.Decode(Text(args[0])) : ""));
             }
 
             switch (name)
@@ -697,9 +726,31 @@ internal sealed class FakeImapServer : IAsyncDisposable
                     flags = [.. flags.Where(flag => flag.StartsWith('\\'))];
                 }
 
-                message = new FakeImapMessage(folder.NextUid++, content, received);
-                message.Flags.UnionWith(flags);
-                folder.Messages.Add(message);
+                // Gmail: every message lives in "All Mail"; appending to a folder gives it that folder's label (and a message Gmail has
+                // already, by its Message-ID, only gets the label)
+                string? label = null;
+                if (server.Gmail && folder.SpecialUse is not ("\\All" or "\\Trash" or "\\Junk"))
+                {
+                    label = folder.Name == "INBOX" ? "\\Inbox" : folder.SpecialUse == "\\Sent" ? "\\Sent" : folder.SpecialUse == "\\Drafts" ? "\\Draft" : folder.Name;
+                    folder = server._folders.Values.First(each => each.SpecialUse == "\\All");
+                }
+
+                var messageId = HeaderValue(content, "Message-ID");
+                message = server.Gmail && messageId is not null
+                    ? folder.Messages.FirstOrDefault(each => HeaderValue(each.Content, "Message-ID") == messageId) ?? Add()
+                    : Add();
+                if (label is not null)
+                {
+                    message.Labels.Add(label);
+                }
+
+                FakeImapMessage Add()
+                {
+                    var added = new FakeImapMessage(folder.NextUid++, content, received);
+                    added.Flags.UnionWith(flags);
+                    folder.Messages.Add(added);
+                    return added;
+                }
             }
 
             if (_selected == folder)

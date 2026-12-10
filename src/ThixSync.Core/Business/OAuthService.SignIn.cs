@@ -39,11 +39,18 @@ public static partial class OAuthService
         string account;
         try
         {
-            account = await ReadAccountAsync(connection.Kind, tokens.AccessToken, cancellationToken);
+            account = connection.Kind == ConnectionKind.Microsoft365Mail
+                ? tokens.AccountFromIdToken() is { Length: > 0 } named ? named : throw new StorageException(StorageErrorKind.Authentication, "Microsoft nennt das Konto nicht.")
+                : await ReadAccountAsync(connection.Kind, tokens.AccessToken, cancellationToken);
         }
         catch (StorageException exception)
         {
             throw new BusinessException($"Angemeldet, aber das Konto ließ sich nicht lesen: {exception.Message}");
+        }
+
+        if (connection.Kind == ConnectionKind.Microsoft365Mail)
+        {
+            Storage.Providers.Mail.MailCache.Forget(connectionId); // another mailbox, maybe: its names are read anew
         }
 
         ConnectionService.SaveSecret(connectionId, new OAuthSecret(refreshToken, app.ClientId, account).ToJson());

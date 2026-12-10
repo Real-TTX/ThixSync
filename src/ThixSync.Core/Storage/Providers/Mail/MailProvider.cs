@@ -1,6 +1,7 @@
 using MailKit.Security;
 using ThixSync.Core.Models;
 using ThixSync.Core.Storage.Providers.Network;
+using ThixSync.Core.Storage.Providers.OAuth;
 
 namespace ThixSync.Core.Storage.Providers.Mail;
 
@@ -10,7 +11,13 @@ namespace ThixSync.Core.Storage.Providers.Mail;
 /// </summary>
 public sealed class MailProvider : IStorageProvider, IFolderBrowser
 {
-    public IReadOnlyList<ConnectionKind> Kinds { get; } = [ConnectionKind.Imap, ConnectionKind.Gmail];
+    public IReadOnlyList<ConnectionKind> Kinds { get; } = [ConnectionKind.Imap, ConnectionKind.Gmail, ConnectionKind.Microsoft365Mail];
+
+    /// <summary>The IMAP server of Exchange Online (Microsoft 365, Outlook.com, Hotmail); tests point it elsewhere.</summary>
+    internal static (string Host, int Port, SecureSocketOptions Security) MicrosoftServer { get; set; } = ("outlook.office365.com", 993, SecureSocketOptions.SslOnConnect);
+
+    /// <summary>The IMAP server of Gmail; tests point it elsewhere.</summary>
+    internal static (string Host, int Port, SecureSocketOptions Security) GmailServer { get; set; } = ("imap.gmail.com", 993, SecureSocketOptions.SslOnConnect);
 
     public IStorage Open(StorageContext context) => OpenImap(context);
 
@@ -37,18 +44,42 @@ public sealed class MailProvider : IStorageProvider, IFolderBrowser
             {
                 Kind = ConnectionKind.Gmail,
                 ConnectionId = connection.Id,
-                Host = "imap.gmail.com",
-                Port = 993,
-                Security = SecureSocketOptions.SslOnConnect,
+                Host = GmailServer.Host,
+                Port = GmailServer.Port,
+                Security = GmailServer.Security,
                 UserName = email,
                 Password = context.Secret,
                 IsGmail = true,
             },
+            ConnectionKind.Microsoft365Mail => MicrosoftSettings(context),
             _ => ImapSettings(context, email),
         };
         var root = StoragePath.Normalize(ServerPaths.RootOf(context));
         var display = $"imap://{settings.UserName}@{settings.Host}/{root}".TrimEnd('/');
         return new ImapStorage(settings, root, display, context.SaveSettingAsync);
+    }
+
+    /// <summary>Exchange Online over IMAP with an OAuth token (XOAUTH2); the account is the one signed in.</summary>
+    private static MailSettings MicrosoftSettings(StorageContext context)
+    {
+        var connection = context.Connection;
+        var tokens = OAuthTokenSource.For(context, OAuthApp.Require(ConnectionKind.Microsoft365Mail));
+        var account = OAuthSecret.Parse(context.Secret)?.Account is { Length: > 0 } signedIn ? signedIn : connection.Get(ConnectionFields.SignedInAs);
+        if (account.Length == 0)
+        {
+            throw new StorageException(StorageErrorKind.Authentication, $"„{connection.Name}“ ist noch nicht bei Microsoft angemeldet – bitte anmelden.");
+        }
+
+        return new MailSettings
+        {
+            Kind = ConnectionKind.Microsoft365Mail,
+            ConnectionId = connection.Id,
+            Host = MicrosoftServer.Host,
+            Port = MicrosoftServer.Port,
+            Security = MicrosoftServer.Security,
+            UserName = account,
+            AccessToken = async token => await tokens.GetAccessTokenAsync(token),
+        };
     }
 
     private static MailSettings ImapSettings(StorageContext context, string email)

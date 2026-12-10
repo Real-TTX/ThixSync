@@ -34,6 +34,12 @@ internal sealed record OAuthApp(
     /// <summary>The scopes of SharePoint: also the sites (finding a site by its address needs them).</summary>
     public const string SharePointScope = "offline_access User.Read Files.ReadWrite.All Sites.ReadWrite.All";
 
+    /// <summary>
+    /// The scopes of a Microsoft 365 / Outlook.com mailbox: IMAP of Exchange Online (XOAUTH2); openid/email bring the id token that
+    /// names the account (an Outlook token cannot read Graph's /me).
+    /// </summary>
+    public const string MicrosoftMailScope = "offline_access openid email https://outlook.office.com/IMAP.AccessAsUser.All";
+
     /// <summary>The scopes of a Dropbox app (scoped access; must be enabled on the app's Permissions tab).</summary>
     public const string DropboxScope = "account_info.read files.metadata.read files.metadata.write files.content.read files.content.write";
 
@@ -71,6 +77,12 @@ internal sealed record OAuthApp(
             {
                 var id = Pick(own.MicrosoftClientId, "", AppInfo.BuiltInMicrosoftClientId, "").Id;
                 return id.Length == 0 ? null : Microsoft(id, withSites: kind == ConnectionKind.SharePoint);
+            }
+
+            case ConnectionKind.Microsoft365Mail:
+            {
+                var id = Pick(own.MicrosoftClientId, "", AppInfo.BuiltInMicrosoftClientId, "").Id;
+                return id.Length == 0 ? null : Microsoft(id, withSites: false) with { Scope = MicrosoftMailScope };
             }
 
             case ConnectionKind.Dropbox:
