@@ -73,6 +73,7 @@ public sealed record JobStatus(JobState State, string Text, string Icon, Tone To
         RunTrigger.Change => "Änderung erkannt",
         RunTrigger.Startup => "Beim Start",
         RunTrigger.Cli => "Kommandozeile",
+        RunTrigger.Restore => "Wiederherstellen",
         _ => trigger.ToString(),
     };
 

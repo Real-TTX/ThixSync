@@ -26,6 +26,26 @@ internal static class Commands
             ],
             JobCommands.Run),
 
+        new("restore", "thixsync-cli restore <auftrag> [pfad …] [--version <stempel>] [--to <verbindung>:<ordner>] [--existing skip|copy|replace] [--pair <n>] [--preview] [--json]",
+            "Aus der Sicherung wiederherstellen",
+            "Holt Dateien und Ordner aus der Sicherung eines Auftrags zurück (Backup, oder ein Auftrag, der Versionen behält): ohne Pfad " +
+            "alles, sonst die genannten Dateien und Ordner des Ordnerpaares (--pair, Standard 1). --version nimmt die Versionen eines " +
+            "Laufs (der Stempel yyyyMMdd-HHmmss aus .thixsync/versions), sonst den jetzigen Stand. Ziel ist der ursprüngliche Ort " +
+            "(die Quelle des Auftrags), mit --to eine andere Verbindung und ein Ordner. Was dort schon liegt, bleibt (--existing skip); " +
+            "copy legt die Datei daneben („name (wiederhergestellt …)“), replace ersetzt sie (die alte kommt in die Versionen). " +
+            "Mit --preview wird nur gezeigt, was geschähe. Ein Postfach bekommt seine Mails mit gelesen/markiert zurück. " +
+            "Jede Wiederherstellung steht im Protokoll.",
+            1, 1000,
+            [
+                new("version", "Die Versionen dieses Laufs (yyyyMMdd-HHmmss) statt des jetzigen Stands", "stempel"),
+                new("to", "Woanders hin: <verbindung>:<ordner>", "verbindung:ordner"),
+                new("existing", "Was mit vorhandenen Dateien geschieht: skip (Standard), copy, replace", "art"),
+                new("pair", "Das Ordnerpaar des Auftrags (1, 2 …)", "n"),
+                new("preview", "Nur zeigen, was wiederhergestellt würde", Short: "-p"),
+                Json,
+            ],
+            RestoreCommands.Restore),
+
         new("status", "thixsync-cli status [--json]", "Laufende Aufträge",
             "Zeigt die laufenden Aufträge mit ihrem Fortschritt – so weit die Engine sie diesem Programm meldet.",
             0, 0, [Json], ProtocolCommands.Status),

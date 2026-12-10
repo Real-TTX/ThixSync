@@ -8,6 +8,9 @@ public enum RunTrigger
     Change = 2,
     Startup = 3,
     Cli = 4,
+
+    /// <summary>Files put back from the backup (the page Wiederherstellen, thixsync-cli restore).</summary>
+    Restore = 5,
 }
 
 /// <summary>How a run ended (Running while it runs).</summary>

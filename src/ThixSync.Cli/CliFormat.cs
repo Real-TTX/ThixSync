@@ -114,6 +114,7 @@ internal static class CliFormat
         RunTrigger.Change => "Änderung",
         RunTrigger.Startup => "Start",
         RunTrigger.Cli => "Befehlszeile",
+        RunTrigger.Restore => "Wiederherstellen",
         _ => trigger.ToString(),
     };
 
