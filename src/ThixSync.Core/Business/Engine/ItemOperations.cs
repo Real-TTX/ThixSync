@@ -26,8 +26,47 @@ internal sealed class ItemOperations(RunContext run)
         PlanAction.DeleteOnTarget => DeleteAsync(work, Side.Target, lane),
         PlanAction.DeleteOnSource => DeleteAsync(work, Side.Source, lane),
         PlanAction.Conflict => ResolveAsync(work, lane),
+        PlanAction.UpdateTags => UpdateTagsAsync(work, lane),
         _ => Task.CompletedTask,
     };
+
+    /// <summary>A storage that keeps what it deletes or replaces in its own trash (a mailbox) gets no <c>.thixsync/versions</c>.</summary>
+    private bool KeepsVersionsOn(IStorage storage) => run.KeepVersions && !storage.Capabilities.Has(StorageFeatures.OwnTrash);
+
+    /// <summary>Sets the tags (mail flags) of a file both sides have, on the side(s) the plan names; nothing is copied.</summary>
+    private async Task UpdateTagsAsync(WorkItem work, AdaptiveLimiter lane)
+    {
+        var item = work.Item;
+        var pair = work.Pair;
+        if (!pair.SourceListing.TryGet(item.Path, out var source) || !pair.TargetListing.TryGet(item.Path, out var target))
+        {
+            throw new StorageException(StorageErrorKind.NotFound, "Die Datei ist nicht mehr da.");
+        }
+
+        async Task<StorageEntry> SetAsync(Side side, StorageEntry entry, string tags)
+        {
+            if (pair.Storage(side) is not IItemTags tagged)
+            {
+                return entry;
+            }
+
+            var updated = await run.Retry.RunAsync(lane, token => tagged.SetTagsAsync(entry.Path, tags, token), run.Token);
+            return updated with { Tags = ItemTags.Normalize(updated.Tags ?? tags) };
+        }
+
+        if (item.SourceTags is { } sourceTags)
+        {
+            source = await SetAsync(Side.Source, source, sourceTags);
+        }
+
+        if (item.TargetTags is { } targetTags)
+        {
+            target = await SetAsync(Side.Target, target, targetTags);
+        }
+
+        run.State.Set(RunContext.FileRow(pair.Index, item.Path, source, target));
+        run.Log.Info(item.Action, item.Path, 0, item.Reason);
+    }
 
     private async Task CreateFolderAsync(WorkItem work, Side side, AdaptiveLimiter lane)
     {
@@ -79,7 +118,7 @@ internal sealed class ItemOperations(RunContext run)
         StateRow? parked = null;
         try
         {
-            if (hasExisting && run.KeepVersions)
+            if (hasExisting && KeepsVersionsOn(toStorage))
             {
                 // two-way: the place must never look "deleted" – copy the old version on this computer, or note it in the state first
                 var twoWay = run.Settings.Mode == SyncMode.TwoWay;
@@ -133,7 +172,8 @@ internal sealed class ItemOperations(RunContext run)
         }
 
         var storage = pair.Storage(side);
-        if (run.KeepVersions)
+        var keepVersion = KeepsVersionsOn(storage);
+        if (keepVersion)
         {
             await run.Versions.KeepAsync(run, storage, entry, forDelete: true, preferCopy: false, lane);
             run.VersionsWritten[(pair.Index, side)] = true;
@@ -145,7 +185,7 @@ internal sealed class ItemOperations(RunContext run)
 
         run.State.Remove(pair.Index, item.Path);
         run.Counters.Deleted(1);
-        run.Log.Info(item.Action, item.Path, 0, $"{Capital(EngineText.InSide(side))} gelöscht{(run.KeepVersions ? " (als Version aufbewahrt)" : "")}");
+        run.Log.Info(item.Action, item.Path, 0, $"{Capital(EngineText.InSide(side))} gelöscht{KeptText(storage, keepVersion)}");
     }
 
     /// <summary>
@@ -193,7 +233,8 @@ internal sealed class ItemOperations(RunContext run)
             return;
         }
 
-        if (run.KeepVersions && storage.Capabilities.Has(StorageFeatures.Move))
+        var keepVersion = KeepsVersionsOn(storage) && storage.Capabilities.Has(StorageFeatures.Move);
+        if (keepVersion)
         {
             await run.Versions.KeepAsync(run, storage, entry, forDelete: true, preferCopy: false, lane);
             run.VersionsWritten[(pair.Index, side)] = true;
@@ -206,7 +247,7 @@ internal sealed class ItemOperations(RunContext run)
         Forget(pair, plan);
         run.Counters.Deleted(Math.Max(1, plan.Files));
         var what = plan.Files > 0 ? $"Ordner mit {Format.Files(plan.Files)}" : "Ordner";
-        run.Log.Info(item.Action, item.Path, 0, $"{what} {EngineText.InSide(side)} gelöscht{(run.KeepVersions ? " (als Version aufbewahrt)" : "")}");
+        run.Log.Info(item.Action, item.Path, 0, $"{what} {EngineText.InSide(side)} gelöscht{KeptText(storage, keepVersion || run.KeepVersions)}");
     }
 
     private async Task ResolveAsync(WorkItem work, AdaptiveLimiter lane)
@@ -304,4 +345,8 @@ internal sealed class ItemOperations(RunContext run)
     }
 
     private static string Capital(string text) => text.Length == 0 ? text : char.ToUpperInvariant(text[0]) + text[1..];
+
+    /// <summary>" (in den Papierkorb)" / " (als Version aufbewahrt)" / "".</summary>
+    private static string KeptText(IStorage storage, bool keptVersion) =>
+        storage.Capabilities.Has(StorageFeatures.OwnTrash) ? " (in den Papierkorb)" : keptVersion ? " (als Version aufbewahrt)" : "";
 }

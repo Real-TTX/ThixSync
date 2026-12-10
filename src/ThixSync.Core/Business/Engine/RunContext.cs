@@ -65,7 +65,7 @@ internal sealed class RunContext(CancellationTokenSource cancellation)
     }
 
     public static StateRow FileRow(int pairIndex, string path, in StorageEntry source, in StorageEntry target) =>
-        new(pairIndex, path, false, source.Size, source.Modified, source.Hash, target.Size, target.Modified, target.Hash);
+        new(pairIndex, path, false, source.Size, source.Modified, source.Hash, target.Size, target.Modified, target.Hash, source.Tags, target.Tags);
 
     public static StateRow FolderRow(int pairIndex, string path) => new(pairIndex, path, true, 0, default, null, 0, default, null);
 }

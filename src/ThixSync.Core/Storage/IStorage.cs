@@ -20,6 +20,12 @@ public readonly record struct StorageEntry(string Path, bool IsFolder, long Size
     /// <summary>A file of the operating system (Windows system attribute).</summary>
     public bool IsSystem { get; init; }
 
+    /// <summary>
+    /// The tags a storage keeps beside the content (<see cref="IItemTags"/>: mail flags, Gmail labels), normalised by
+    /// <see cref="ItemTags.Normalize"/> ("answered;flagged;label:Rechnungen;seen"); null when the storage has none.
+    /// </summary>
+    public string? Tags { get; init; }
+
     public string Name => StoragePath.NameOf(Path);
 }
 
@@ -52,6 +58,32 @@ public enum StorageFeatures
 
     /// <summary>Time stamps are rounded to whole seconds or worse (FTP, FAT, some clouds): the engine compares with tolerance.</summary>
     CoarseTime = 128,
+
+    /// <summary>
+    /// A file never changes: the same path is the same content (a message in a mailbox, whose name comes from the message itself).
+    /// The planner compares such files only by name – servers state different sizes for the same message.
+    /// </summary>
+    ImmutableFiles = 256,
+
+    /// <summary>
+    /// <see cref="IStorage.DeleteAsync"/> keeps a file in the storage's own trash (the trash of a mailbox), and a write over an
+    /// existing file puts the old one there: the engine keeps no <c>.thixsync/versions</c> on such a storage.
+    /// </summary>
+    OwnTrash = 512,
+}
+
+/// <summary>
+/// A storage whose files carry tags beside their content: the flags of a message (read, starred, answered …) and Gmail's labels.
+/// The tags travel with a copy and are kept in step by the engine without copying the content again.
+/// </summary>
+public interface IItemTags
+{
+    /// <summary>Writes a file with its tags (as <see cref="IStorage.WriteAsync"/>, the tags set in the same step where the storage can).</summary>
+    Task<StorageEntry> WriteAsync(string path, Stream content, long length, DateTimeOffset modified, string? tags, IProgress<long>? progress,
+        CancellationToken cancellationToken);
+
+    /// <summary>Replaces the tags of a file (the content stays). Returns the entry as the storage now has it.</summary>
+    Task<StorageEntry> SetTagsAsync(string path, string? tags, CancellationToken cancellationToken);
 }
 
 /// <summary>The abilities and limits of an opened storage.</summary>

@@ -323,6 +323,7 @@ public sealed class RunPage : UserControl
         PlanAction.MoveOnTarget or PlanAction.MoveOnSource => "Verschoben",
         PlanAction.Conflict => "Konflikt",
         PlanAction.InStep => "Gleich",
+        PlanAction.UpdateTags => "Markierungen",
         _ => "–",
     };
 }

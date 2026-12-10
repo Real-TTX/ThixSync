@@ -227,6 +227,16 @@ internal sealed class SyncSession
                 var targetStorage = ConnectionService.Open(target, pair.Pair.TargetPath);
                 pair.Target = targetStorage;
 
+                // a mailbox on one side: the file side keeps the flags of the messages in .mailbox.json
+                if (sourceStorage is IItemTags && targetStorage is not IItemTags)
+                {
+                    pair.Target = targetStorage = MailboxIndexStorage.Wrap(targetStorage);
+                }
+                else if (targetStorage is IItemTags && sourceStorage is not IItemTags)
+                {
+                    pair.Source = sourceStorage = MailboxIndexStorage.Wrap(sourceStorage);
+                }
+
                 // a missing root is only created where that can never look like "everything was deleted"
                 var hasState = !pair.IsReset;
                 var createSource = !hasState && _job.Mode == SyncMode.TwoWay;

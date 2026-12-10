@@ -100,7 +100,9 @@ internal sealed class Transfers(RunContext run)
         await using (var input = await from.OpenReadAsync(entry.Path, cancellationToken))
         {
             using var stream = new TransferStream(input, entry.Size, hash, slot.Add);
-            written = await to.WriteAsync(toPath, stream, entry.Size, modified, null, cancellationToken);
+            written = to is IItemTags tagged
+                ? await tagged.WriteAsync(toPath, stream, entry.Size, modified, entry.Tags, null, cancellationToken)
+                : await to.WriteAsync(toPath, stream, entry.Size, modified, null, cancellationToken);
             read = stream.BytesRead;
         }
 

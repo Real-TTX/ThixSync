@@ -18,7 +18,9 @@ internal sealed record StateRow(
     string? SourceHash,
     long TargetSize,
     DateTimeOffset TargetModified,
-    string? TargetHash);
+    string? TargetHash,
+    string? SourceTags = null,
+    string? TargetTags = null);
 
 /// <summary>
 /// What the state knows about a folder pair as a whole: the fingerprint of its folders and connections (another pair at the same
@@ -34,7 +36,7 @@ internal sealed record PairState(int PairIndex, string Fingerprint, string? Sour
 /// </summary>
 internal sealed class JobStateStore : IDisposable
 {
-    private const int SchemaVersion = 1;
+    private const int SchemaVersion = 2;
 
     private readonly Lock _gate = new();
     private readonly SqliteConnection _connection;
@@ -121,7 +123,7 @@ internal sealed class JobStateStore : IDisposable
         {
             using var command = _connection.CreateCommand();
             command.CommandText = """
-                SELECT Path, IsFolder, SourceSize, SourceModified, SourceHash, TargetSize, TargetModified, TargetHash
+                SELECT Path, IsFolder, SourceSize, SourceModified, SourceHash, TargetSize, TargetModified, TargetHash, SourceTags, TargetTags
                 FROM Entry WHERE PairIndex = $pair
                 """;
             command.Parameters.AddWithValue("$pair", pairIndex);
@@ -131,7 +133,8 @@ internal sealed class JobStateStore : IDisposable
             {
                 rows.Add(new StateRow(pairIndex, reader.GetString(0), reader.GetInt64(1) != 0,
                     reader.GetInt64(2), FromTicks(reader.GetInt64(3)), reader.IsDBNull(4) ? null : reader.GetString(4),
-                    reader.GetInt64(5), FromTicks(reader.GetInt64(6)), reader.IsDBNull(7) ? null : reader.GetString(7)));
+                    reader.GetInt64(5), FromTicks(reader.GetInt64(6)), reader.IsDBNull(7) ? null : reader.GetString(7),
+                    reader.IsDBNull(8) ? null : reader.GetString(8), reader.IsDBNull(9) ? null : reader.GetString(9)));
             }
 
             return rows;
@@ -170,11 +173,14 @@ internal sealed class JobStateStore : IDisposable
                 using var upsert = _connection.CreateCommand();
                 upsert.Transaction = transaction;
                 upsert.CommandText = """
-                    INSERT INTO Entry (PairIndex, Path, IsFolder, SourceSize, SourceModified, SourceHash, TargetSize, TargetModified, TargetHash)
-                    VALUES ($pair, $path, $folder, $sourceSize, $sourceModified, $sourceHash, $targetSize, $targetModified, $targetHash)
+                    INSERT INTO Entry (PairIndex, Path, IsFolder, SourceSize, SourceModified, SourceHash, TargetSize, TargetModified, TargetHash,
+                        SourceTags, TargetTags)
+                    VALUES ($pair, $path, $folder, $sourceSize, $sourceModified, $sourceHash, $targetSize, $targetModified, $targetHash,
+                        $sourceTags, $targetTags)
                     ON CONFLICT (PairIndex, Path) DO UPDATE SET IsFolder = excluded.IsFolder,
                         SourceSize = excluded.SourceSize, SourceModified = excluded.SourceModified, SourceHash = excluded.SourceHash,
-                        TargetSize = excluded.TargetSize, TargetModified = excluded.TargetModified, TargetHash = excluded.TargetHash
+                        TargetSize = excluded.TargetSize, TargetModified = excluded.TargetModified, TargetHash = excluded.TargetHash,
+                        SourceTags = excluded.SourceTags, TargetTags = excluded.TargetTags
                     """;
                 var pair = upsert.Parameters.Add("$pair", SqliteType.Integer);
                 var path = upsert.Parameters.Add("$path", SqliteType.Text);
@@ -185,6 +191,8 @@ internal sealed class JobStateStore : IDisposable
                 var targetSize = upsert.Parameters.Add("$targetSize", SqliteType.Integer);
                 var targetModified = upsert.Parameters.Add("$targetModified", SqliteType.Integer);
                 var targetHash = upsert.Parameters.Add("$targetHash", SqliteType.Text);
+                var sourceTags = upsert.Parameters.Add("$sourceTags", SqliteType.Text);
+                var targetTags = upsert.Parameters.Add("$targetTags", SqliteType.Text);
                 upsert.Prepare();
                 foreach (var row in upserts)
                 {
@@ -197,6 +205,8 @@ internal sealed class JobStateStore : IDisposable
                     targetSize.Value = row.TargetSize;
                     targetModified.Value = row.TargetModified.UtcTicks;
                     targetHash.Value = (object?)row.TargetHash ?? DBNull.Value;
+                    sourceTags.Value = (object?)row.SourceTags ?? DBNull.Value;
+                    targetTags.Value = (object?)row.TargetTags ?? DBNull.Value;
                     upsert.ExecuteNonQuery();
                 }
             }
@@ -284,16 +294,41 @@ internal sealed class JobStateStore : IDisposable
                     TargetSize INTEGER NOT NULL,
                     TargetModified INTEGER NOT NULL,
                     TargetHash TEXT,
+                    SourceTags TEXT,
+                    TargetTags TEXT,
                     UNIQUE (PairIndex, Path)
                 );
                 """;
             command.ExecuteNonQuery();
+            AddMissingColumns(connection);
             return new JobStateStore(connection);
         }
         catch
         {
             connection.Dispose();
             throw;
+        }
+    }
+
+    /// <summary>A state of schema 1 gets the columns of the tags (schema 2: mail flags); its rows keep their values.</summary>
+    private static void AddMissingColumns(SqliteConnection connection)
+    {
+        var columns = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        using (var info = connection.CreateCommand())
+        {
+            info.CommandText = "PRAGMA table_info(Entry)";
+            using var reader = info.ExecuteReader();
+            while (reader.Read())
+            {
+                columns.Add(reader.GetString(1));
+            }
+        }
+
+        foreach (var column in new[] { "SourceTags", "TargetTags" }.Where(column => !columns.Contains(column)))
+        {
+            using var alter = connection.CreateCommand();
+            alter.CommandText = $"ALTER TABLE Entry ADD COLUMN {column} TEXT";
+            alter.ExecuteNonQuery();
         }
     }
 

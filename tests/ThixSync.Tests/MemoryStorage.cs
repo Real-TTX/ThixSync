@@ -37,6 +37,15 @@ internal sealed class MemoryDrive
 
     public int MaxParallelism { get; set; } = 8;
 
+    /// <summary>The drive is a mailbox (<see cref="MemoryMailbox"/>): tags per file, a trash.</summary>
+    public bool IsMailbox { get; set; }
+
+    /// <summary>The tags of the files of a mailbox (full path → tags).</summary>
+    public ConcurrentDictionary<string, string> Tags { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>What a mailbox deleted or replaced (full paths, in order).</summary>
+    public ConcurrentQueue<string> Trash { get; } = new();
+
     /// <summary>Folders (full paths) whose content cannot be listed.</summary>
     public ConcurrentDictionary<string, bool> Unreadable { get; }
 
@@ -361,6 +370,93 @@ internal sealed class MemoryProvider : IStorageProvider
 
     public IReadOnlyList<ConnectionKind> Kinds { get; } = [ConnectionKind.S3];
 
-    public IStorage Open(StorageContext context) =>
-        new MemoryStorage(Drives.GetOrAdd(context.Connection.Get(ConnectionFields.Bucket), _ => new MemoryDrive()), StoragePath.Normalize(context.Folder));
+    public IStorage Open(StorageContext context)
+    {
+        var drive = Drives.GetOrAdd(context.Connection.Get(ConnectionFields.Bucket), _ => new MemoryDrive());
+        var root = StoragePath.Normalize(context.Folder);
+        return drive.IsMailbox ? new MemoryMailbox(drive, root) : new MemoryStorage(drive, root);
+    }
+}
+
+/// <summary>
+/// A mailbox in memory (a <see cref="MemoryDrive"/> with <see cref="MemoryDrive.IsMailbox"/>): messages never change, they carry
+/// tags (flags), what is deleted or replaced goes to the drive's trash – what the engine expects of a mail storage.
+/// </summary>
+internal sealed class MemoryMailbox(MemoryDrive drive, string root) : IStorage, IItemTags
+{
+    private readonly MemoryStorage _files = new(drive, root);
+
+    public ConnectionKind Kind => ConnectionKind.S3;
+
+    public StorageCapabilities Capabilities => _files.Capabilities;
+
+    public string DisplayName => $"mailbox://{root}";
+
+    public Task ConnectAsync(bool createRoot, CancellationToken cancellationToken) => _files.ConnectAsync(createRoot, cancellationToken);
+
+    public async IAsyncEnumerable<StorageEntry> ListAsync(string folder, Action<string, Exception>? onProblem, [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        await foreach (var entry in _files.ListAsync(folder, onProblem, cancellationToken))
+        {
+            yield return WithTags(entry);
+        }
+    }
+
+    public async Task<StorageEntry?> GetAsync(string path, CancellationToken cancellationToken) =>
+        await _files.GetAsync(path, cancellationToken) is { } entry ? WithTags(entry) : null;
+
+    public Task<Stream> OpenReadAsync(string path, CancellationToken cancellationToken) => _files.OpenReadAsync(path, cancellationToken);
+
+    public Task<StorageEntry> WriteAsync(string path, Stream content, long length, DateTimeOffset modified, IProgress<long>? progress, CancellationToken cancellationToken) =>
+        WriteAsync(path, content, length, modified, null, progress, cancellationToken);
+
+    public async Task<StorageEntry> WriteAsync(string path, Stream content, long length, DateTimeOffset modified, string? tags, IProgress<long>? progress,
+        CancellationToken cancellationToken)
+    {
+        if (drive.Get(Full(path)) is not null)
+        {
+            drive.Trash.Enqueue(Full(path)); // a message is never overwritten: the old one goes to the trash
+        }
+
+        var written = await _files.WriteAsync(path, content, length, modified, progress, cancellationToken);
+        drive.Tags[Full(path)] = ItemTags.Normalize(tags);
+        return WithTags(written);
+    }
+
+    public async Task<StorageEntry> SetTagsAsync(string path, string? tags, CancellationToken cancellationToken)
+    {
+        drive.Check("tags", Full(path));
+        var entry = await _files.GetAsync(path, cancellationToken) ?? throw new StorageException(StorageErrorKind.NotFound, "Nicht gefunden.");
+        drive.Tags[Full(path)] = ItemTags.Normalize(tags);
+        return WithTags(entry);
+    }
+
+    public Task CreateFolderAsync(string path, CancellationToken cancellationToken) => _files.CreateFolderAsync(path, cancellationToken);
+
+    public async Task DeleteAsync(string path, bool isFolder, CancellationToken cancellationToken)
+    {
+        if (!isFolder)
+        {
+            drive.Trash.Enqueue(Full(path));
+        }
+
+        await _files.DeleteAsync(path, isFolder, cancellationToken);
+        drive.Tags.TryRemove(Full(path), out _);
+    }
+
+    public async Task MoveAsync(string fromPath, string toPath, CancellationToken cancellationToken)
+    {
+        await _files.MoveAsync(fromPath, toPath, cancellationToken);
+        if (drive.Tags.TryRemove(Full(fromPath), out var tags))
+        {
+            drive.Tags[Full(toPath)] = tags;
+        }
+    }
+
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+
+    private string Full(string path) => StoragePath.Combine(root, StoragePath.Normalize(path));
+
+    private StorageEntry WithTags(StorageEntry entry) =>
+        entry.IsFolder ? entry : entry with { Tags = drive.Tags.GetValueOrDefault(Full(entry.Path), "") };
 }

@@ -32,6 +32,7 @@ internal sealed class Executor(RunContext run)
 
         await ForEachAsync(todo.Where(item => item.Item.Action is PlanAction.MoveOnTarget or PlanAction.MoveOnSource), run.SmallLane);
         await CopyAsync(todo.Where(item => item.Item.Action is PlanAction.CopyToTarget or PlanAction.CopyToSource or PlanAction.Conflict));
+        await ForEachAsync(todo.Where(item => item.Item.Action == PlanAction.UpdateTags), run.SmallLane);
 
         var deletes = todo.Where(item => item.Item.Action is PlanAction.DeleteOnTarget or PlanAction.DeleteOnSource).ToList();
         await ForEachAsync(deletes.Where(item => !item.Item.IsFolder), run.SmallLane);

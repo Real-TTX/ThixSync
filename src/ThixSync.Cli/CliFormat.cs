@@ -140,6 +140,7 @@ internal static class CliFormat
         PlanAction.MoveOnSource => "Verschieben in der Quelle",
         PlanAction.Conflict => "Konflikt",
         PlanAction.InStep => "Gleich",
+        PlanAction.UpdateTags => "Markierungen angleichen",
         _ => action.ToString(),
     };
 

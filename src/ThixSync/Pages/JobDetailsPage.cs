@@ -439,6 +439,7 @@ public sealed class JobDetailsPage : UserControl
             PlanAction.MoveOnTarget => ("Im Ziel verschieben", "route", Tone.Info),
             PlanAction.MoveOnSource => ("In der Quelle verschieben", "route", Tone.Info),
             PlanAction.Conflict => ("Konflikt", "alert", Tone.Warning),
+            PlanAction.UpdateTags => ("Markierungen", "tag", Tone.Info),
             _ => ("Gleich", "check", Tone.Success),
         };
         return new StackPanel

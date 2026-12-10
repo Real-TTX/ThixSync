@@ -27,6 +27,12 @@ public enum PlanAction
 
     /// <summary>Both sides have the same file: only the state is written (first run, same content).</summary>
     InStep = 9,
+
+    /// <summary>
+    /// The content is in step, only the tags differ (a message marked as read, starred, labelled): the tags are set on the side(s)
+    /// named by <see cref="PlanItem.SourceTags"/> / <see cref="PlanItem.TargetTags"/>, nothing is copied.
+    /// </summary>
+    UpdateTags = 10,
 }
 
 /// <summary>Which side of a conflict the user keeps.</summary>
@@ -69,6 +75,12 @@ public sealed record PlanItem
 
     /// <summary>For a conflict: what the user chose (null: still open).</summary>
     public ConflictChoice? Resolution { get; init; }
+
+    /// <summary>For <see cref="PlanAction.UpdateTags"/>: the new tags of the source (null: they stay).</summary>
+    public string? SourceTags { get; init; }
+
+    /// <summary>For <see cref="PlanAction.UpdateTags"/>: the new tags of the target (null: they stay).</summary>
+    public string? TargetTags { get; init; }
 }
 
 /// <summary>The result of an analysis: everything a run would do, with the totals for the preview.</summary>

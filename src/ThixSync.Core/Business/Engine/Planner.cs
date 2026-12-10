@@ -41,6 +41,9 @@ internal sealed class Planner
     private readonly TimeSpan _crossTolerance;
     private readonly bool _sourceKeepsTime;
     private readonly bool _targetKeepsTime;
+    private readonly bool _sourceImmutable;
+    private readonly bool _targetImmutable;
+    private readonly bool _hasTags;
 
     public Planner(PairContext pair, PlanSettings settings, Analysis analysis)
     {
@@ -53,6 +56,9 @@ internal sealed class Planner
         _crossTolerance = _sourceTolerance > _targetTolerance ? _sourceTolerance : _targetTolerance;
         _sourceKeepsTime = pair.Storage(Side.Source).Capabilities.Has(StorageFeatures.SetModifiedTime);
         _targetKeepsTime = pair.Storage(Side.Target).Capabilities.Has(StorageFeatures.SetModifiedTime);
+        _sourceImmutable = pair.Storage(Side.Source).Capabilities.Has(StorageFeatures.ImmutableFiles);
+        _targetImmutable = pair.Storage(Side.Target).Capabilities.Has(StorageFeatures.ImmutableFiles);
+        _hasTags = pair.Storage(Side.Source) is IItemTags || pair.Storage(Side.Target) is IItemTags;
     }
 
     /// <summary>
@@ -143,6 +149,54 @@ internal sealed class Planner
         {
             DecideOneWay(key, source, target, row);
         }
+
+        if (_hasTags && source is { } withTags && target is { } other)
+        {
+            DecideTags(key, withTags, other, row);
+        }
+    }
+
+    /// <summary>
+    /// The tags (mail flags) of a file both sides have and nothing copies: Two-way merges the changes of both sides since the last
+    /// run, Mirror and Backup give the target the source's tags. Only the tags are set; nothing is copied.
+    /// </summary>
+    private void DecideTags(string key, in StorageEntry source, in StorageEntry target, StateRow? row)
+    {
+        var planned = _items.GetValueOrDefault(key);
+        if (planned is not null && planned.Action != PlanAction.InStep)
+        {
+            return; // a copy carries the tags of its file
+        }
+
+        var sourceTags = ItemTags.Normalize(source.Tags);
+        var targetTags = ItemTags.Normalize(target.Tags);
+        var merged = _settings.Mode == SyncMode.TwoWay
+            ? ItemTags.Merge(source.Tags, row?.SourceTags, target.Tags, row?.TargetTags, row is not null)
+            : sourceTags;
+        var newSource = _settings.Mode == SyncMode.TwoWay ? merged : sourceTags;
+        if (newSource == sourceTags && merged == targetTags)
+        {
+            if (planned is null && row is not null && (!ItemTags.AreEqual(row.SourceTags, sourceTags) || !ItemTags.AreEqual(row.TargetTags, targetTags)))
+            {
+                _analysis.QuietRows.Add(RunContext.FileRow(_pair.Index, source.Path, source, target)); // both sides changed alike
+            }
+
+            return;
+        }
+
+        Add(key, new PlanItem
+        {
+            PairIndex = _pair.Index,
+            Action = PlanAction.UpdateTags,
+            Path = source.Path,
+            Source = EngineText.Facts(source),
+            Target = EngineText.Facts(target),
+            SourceTags = newSource == sourceTags ? null : newSource,
+            TargetTags = merged == targetTags ? null : merged,
+            Reason = newSource == sourceTags ? "Markierungen im Ziel angleichen"
+                : merged == targetTags ? "Markierungen in der Quelle angleichen"
+                : "Markierungen auf beiden Seiten angleichen",
+        });
     }
 
     private void DecideTwoWay(string key, StorageEntry? source, StorageEntry? target, StateRow? row)
@@ -315,6 +369,11 @@ internal sealed class Planner
     /// <summary>A side changed since the last run: compared with ITS OWN values in the state.</summary>
     private bool HasChanged(Side side, in StorageEntry entry, StateRow row)
     {
+        if (side == Side.Source ? _sourceImmutable : _targetImmutable)
+        {
+            return false; // a message never changes: the same name is the same message
+        }
+
         var (size, modified, hash) = side == Side.Source
             ? (row.SourceSize, row.SourceModified, row.SourceHash)
             : (row.TargetSize, row.TargetModified, row.TargetHash);
@@ -338,6 +397,11 @@ internal sealed class Planner
     /// </summary>
     private bool AreSame(in StorageEntry source, in StorageEntry target)
     {
+        if (_sourceImmutable || _targetImmutable)
+        {
+            return true; // the name comes from the message: servers state different sizes for the same one
+        }
+
         if (source.Size != target.Size)
         {
             return false;
