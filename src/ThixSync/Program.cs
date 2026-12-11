@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using MatDesktop;
 
 namespace ThixSync;
 
@@ -36,8 +37,10 @@ internal static class Program
     public static AppBuilder BuildAvaloniaApp() =>
         AppBuilder.Configure<App>()
             .UsePlatformDetect()
-            // A window app with a menu bar icon: in the Dock while it runs (a click on it shows the window again).
-            .With(new MacOSPlatformOptions { ShowInDock = true })
+            // A window app with a menu bar icon: in the Dock while it runs (a click on it shows the window again) - ShowInDock, true by default.
+            // macOS: the menu of the program in German, without "About Avalonia" (MatAppMenu). It sets the MacOSPlatformOptions itself
+            // (a later .With(new MacOSPlatformOptions …) would undo it).
+            .UseMatAppMenu()
             .With(new Win32PlatformOptions { OverlayPopups = true })
             .LogToTrace();
 }

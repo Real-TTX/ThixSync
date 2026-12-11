@@ -1,4 +1,4 @@
-// MatDesktop 0.4.0 – a copy from MatDesign, do not edit here
+// MatDesktop 0.5.0 – a copy from MatDesign, do not edit here
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using Avalonia;
@@ -17,6 +17,7 @@ public class MatWindow : Window
 {
     private MatWindowPlacement? _placement;
     private DispatcherTimer? _placementTimer;
+    private double _macBarHeight;
 
     /// <summary>A window in the colours of the theme, with <see cref="DefaultIcon"/> as its icon.</summary>
     public MatWindow()
@@ -46,7 +47,8 @@ public class MatWindow : Window
 
     /// <summary>
     /// Lets the content reach into the title bar so that <see cref="MatTitleBar"/> draws it (DESK-03): on Windows without the system's chrome (the bar draws the caption buttons), on macOS
-    /// with the traffic lights of the system, which the bar leaves room for. <paramref name="height"/> is the height of the bar.
+    /// with the traffic lights of the system, which the bar leaves room for. <paramref name="height"/> is the height of the bar. On macOS the traffic lights are moved into the middle of
+    /// the bar (AppKit puts them at the top of a title bar of 28): <see cref="MatTitleBar.MacTrafficLightsLeft"/> from the left edge, placed again whenever the window changes.
     /// </summary>
     public void UseOwnTitleBar(double height = MatTitleBar.DefaultHeight)
     {
@@ -55,6 +57,17 @@ public class MatWindow : Window
         {
             ExtendClientAreaChromeHints = ExtendClientAreaChromeHints.PreferSystemChrome;
             ExtendClientAreaTitleBarHeightHint = height;
+            if (_macBarHeight == 0)
+            {
+                Opened += (_, _) => PlaceTrafficLights();
+                Activated += (_, _) => PlaceTrafficLights();
+                Deactivated += (_, _) => PlaceTrafficLights();
+                Resized += (_, _) => PlaceTrafficLights();
+                ActualThemeVariantChanged += (_, _) => PlaceTrafficLights();
+            }
+
+            _macBarHeight = height;
+            PlaceTrafficLights();
         }
         else
         {
@@ -169,6 +182,23 @@ public class MatWindow : Window
         {
             PlacementMoved();
         }
+
+        if (_macBarHeight > 0 && (change.Property == WindowStateProperty || change.Property == ClientSizeProperty))
+        {
+            PlaceTrafficLights();
+        }
+    }
+
+    /// <summary>The traffic lights in the middle of the bar, now and once more after AppKit has laid out the title bar of the change that called it.</summary>
+    private void PlaceTrafficLights()
+    {
+        if (_macBarHeight <= 0 || !IsVisible)
+        {
+            return;
+        }
+
+        MacApp.PlaceTrafficLights(this, _macBarHeight, MatTitleBar.MacTrafficLightsLeft);
+        Dispatcher.UIThread.Post(() => MacApp.PlaceTrafficLights(this, _macBarHeight, MatTitleBar.MacTrafficLightsLeft), DispatcherPriority.Background);
     }
 
     private void TrackPlacement()
