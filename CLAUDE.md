@@ -44,7 +44,7 @@ updates, autostart, tray, self test, snapshots, CI) comes from ThixSpace / ThixC
 - `ThixSync.exe --self-test <report>` checks the published (trimmed) program; CI runs it after every Windows publish.
 - **The MatCloud contract** (`src/ThixSync.Core/MatCloud/`) is a COPY: never edit it here. Change it in MatCloud and copy it again
   with `node ../MatCloud/tools/contract-copy.js src/ThixSync.Core`.
-- **MatDesktop** (`src/ThixSync/MatDesktop/`) is a COPY from MatDesign (0.5.0): never edit it here.
+- **MatDesktop** (`src/ThixSync/MatDesktop/`) is a COPY from MatDesign (0.5.1): never edit it here.
 - **The menu of the program on macOS** (MatDesktop's `MatAppMenu`: `UseMatAppMenu()` in `Program.BuildAvaloniaApp`, `MatAppMenu.Install` in
   `App.Initialize`): "Über ThixSync" opens the About page, "Einstellungen …" (⌘,) the settings, both in the main window; "ThixSync beenden"
   (⌘Q) ends as "Beenden" of the menu bar does (`ShutdownRequested` → `ExitApplication`). No `.With(new MacOSPlatformOptions …)` after `UseMatAppMenu()`.
