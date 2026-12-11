@@ -1,8 +1,23 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 256 256">
-  <!-- ThixSync favicon / small icon (16-32 px): full-bleed tile, the two arrows thicker and larger. -->
-  <rect x="0" y="0" width="256" height="256" rx="60" fill="#1A5FD6"/>
-  <path d="M62.2 151.9A70 70 0 0 1 163 67.4" fill="none" stroke="#FFFFFF" stroke-width="30" stroke-linecap="round"/>
-  <path d="M196.9 86.9L179.2 39.4L146.8 95.4Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="7.5" stroke-linejoin="round"/>
-  <path d="M193.8 104.1A70 70 0 0 1 93 188.6" fill="none" stroke="#FFFFFF" stroke-width="30" stroke-linecap="round"/>
-  <path d="M59.1 169.1L76.9 216.6L109.2 160.6Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="7.5" stroke-linejoin="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- ThixSync: zwei Ordner hintereinander, auf dem vorderen zwei Pfeile im Kreis. Icon system (Matthix.Apps proposals/icon-system): main colour #0284C7. -->
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="0.55" y2="1">
+      <stop offset="0" stop-color="#44B0E9"/>
+      <stop offset="1" stop-color="#066FA8"/>
+    </linearGradient>
+    <linearGradient id="paper" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#E4F2FE"/>
+    </linearGradient>
+    <filter id="lift" x="-25%" y="-25%" width="150%" height="160%">
+      <feDropShadow dx="0" dy="6" stdDeviation="7" flood-color="#00314E" flood-opacity="0.4"/>
+    </filter>
+  </defs>
+  <rect x="16" y="16" width="224" height="224" rx="52" fill="url(#tile)"/>
+  <path d="M46 66Q46 52 60 52H86Q94 52 100 60L104 66H172Q186 66 186 80V150Q186 164 172 164H60Q46 164 46 150Z" fill="#FFFFFF" fill-opacity="0.4"/>
+  <path d="M70 98Q70 84 84 84H110Q118 84 124 92L128 98H196Q210 98 210 112V192Q210 206 196 206H84Q70 206 70 192Z" fill="url(#paper)" filter="url(#lift)"/>
+  <path d="M110 148A31 31 0 0 1 164 130" fill="none" stroke="#06527D" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M170 111V135H146" fill="none" stroke="#06527D" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M170 158A31 31 0 0 1 116 176" fill="none" stroke="#06527D" stroke-opacity="0.72" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M110 195V171H134" fill="none" stroke="#06527D" stroke-opacity="0.72" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

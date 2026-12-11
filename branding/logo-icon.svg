@@ -1,18 +1,23 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
-  <!--
-    ThixSync app icon, full detail (48 px and larger): two arrows chasing each other round a circle - files kept in step -
-    on a blue tile. Geometry on a 256 grid (generated);
-    tools/render-icons.js renders the PNG, ICO and ICNS files from it.
-  -->
+  <!-- ThixSync: zwei Ordner hintereinander, auf dem vorderen zwei Pfeile im Kreis. Icon system (Matthix.Apps proposals/icon-system): main colour #0284C7. -->
   <defs>
-    <linearGradient id="tile" x1="0" y1="0" x2="0.4" y2="1">
-      <stop offset="0" stop-color="#5AA9FF"/>
-      <stop offset="1" stop-color="#1A5FD6"/>
+    <linearGradient id="tile" x1="0" y1="0" x2="0.55" y2="1">
+      <stop offset="0" stop-color="#44B0E9"/>
+      <stop offset="1" stop-color="#066FA8"/>
     </linearGradient>
+    <linearGradient id="paper" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#E4F2FE"/>
+    </linearGradient>
+    <filter id="lift" x="-25%" y="-25%" width="150%" height="160%">
+      <feDropShadow dx="0" dy="6" stdDeviation="7" flood-color="#00314E" flood-opacity="0.4"/>
+    </filter>
   </defs>
   <rect x="16" y="16" width="224" height="224" rx="52" fill="url(#tile)"/>
-  <path d="M69.7 149.2A62 62 0 0 1 159 74.3" fill="none" stroke="#FFFFFF" stroke-width="22" stroke-linecap="round"/>
-  <path d="M184.9 89.3L171.3 52.9L146.7 95.7Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="5.5" stroke-linejoin="round"/>
-  <path d="M186.3 106.8A62 62 0 0 1 97 181.7" fill="none" stroke="#FFFFFF" stroke-width="22" stroke-linecap="round"/>
-  <path d="M71.1 166.7L84.7 203.1L109.4 160.3Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="5.5" stroke-linejoin="round"/>
+  <path d="M46 66Q46 52 60 52H86Q94 52 100 60L104 66H172Q186 66 186 80V150Q186 164 172 164H60Q46 164 46 150Z" fill="#FFFFFF" fill-opacity="0.4"/>
+  <path d="M70 98Q70 84 84 84H110Q118 84 124 92L128 98H196Q210 98 210 112V192Q210 206 196 206H84Q70 206 70 192Z" fill="url(#paper)" filter="url(#lift)"/>
+  <path d="M110 148A31 31 0 0 1 164 130" fill="none" stroke="#06527D" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M170 111V135H146" fill="none" stroke="#06527D" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M170 158A31 31 0 0 1 116 176" fill="none" stroke="#06527D" stroke-opacity="0.72" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M110 195V171H134" fill="none" stroke="#06527D" stroke-opacity="0.72" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
