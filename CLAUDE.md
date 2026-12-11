@@ -216,7 +216,7 @@ tests/ThixSync.UiTests the UI headless
   below, left-aligned, positive to negative, delete with a gap; pagination below the table; buttons in one row (Speichern, Zurück …
   Löschen); icons where they help; reusable controls in Controls/; hide what does not apply (the connection form shows only the
   fields of its type); tabs for areas of one item; cards keep their distance; About from the version bottom left. Chrome colours only
-  from MatDesktop's theme; ThixSync's accent is `#1A5FD6`.
+  from MatDesktop's theme; ThixSync's accent is `#066FA8`: the shade of its icon colour #0284C7 (Matthix.Apps docs/ICONS.md) that white text on it reads at ≥ 4.5 : 1 (MatDesktop puts white on the accent in light mode; on #0284C7 it is 4.1 : 1).
 - **Platforms:** one code base; differences behind `OperatingSystem.IsWindows()/IsMacOS()`. macOS cannot be checked from Windows:
   CI builds and tests it, the owner tries it on a Mac (mounting SMB/NFS, Keychain, folder permissions).
 - Edit text files with the editor tools (UTF-8): Windows PowerShell 5.1 `Get-Content`/`Set-Content` double-encode umlauts.

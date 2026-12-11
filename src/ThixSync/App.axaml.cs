@@ -27,7 +27,7 @@ public partial class App : Application
     public const string TrayArgument = "--tray";
 
     /// <summary>ThixSync's accent (IDENT-01): MatDesktop derives every accent token of light and dark from it.</summary>
-    public const string Accent = "#1A5FD6";
+    public const string Accent = "#066FA8";
 
     private IClassicDesktopStyleApplicationLifetime? _desktop;
     private MatSingleInstance? _instance;
