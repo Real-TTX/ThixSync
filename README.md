@@ -18,7 +18,7 @@ Jeder Typ kann Quelle **und** Ziel sein – in jeder Kombination.
 | **Lokal & Netzwerk** | Dieser Computer (Windows/macOS), externe Festplatten / USB-Laufwerke (erkannt an der Kennung, nicht am Buchstaben), SMB / CIFS, NFS, Synology NAS, QNAP NAS |
 | **Server & Protokolle** | SFTP / SSH, FTP / FTPS, WebDAV / HTTPS, rsync über SSH, Hetzner Storage Box |
 | **Cloud-Speicher** | Amazon S3 / S3-kompatibel, Google Drive, Microsoft OneDrive, SharePoint, Dropbox, Nextcloud / ownCloud, Backblaze B2, Wasabi, Azure Blob Storage, Google Cloud Storage, MEGA, pCloud, Box, Seafile |
-| **ThixApps** | ThixSync Remote (PC zu PC, verschlüsselt, mit Kopplungscode), MatCloud / ThixCloud (ThixDrive) |
+| **ThixApps** | ThixSync Remote (PC zu PC, verschlüsselt, mit Kopplungscode), MatCloud (ThixDrive) |
 | **E-Mail** | IMAP-Postfach (Strato, IONOS, GMX, web.de, T-Online, iCloud … – der Server wird aus der Adresse gefunden), Gmail / Google Workspace (App-Passwort, Labels bleiben erhalten), Microsoft 365 / Outlook.com (Anmeldung im Browser) |
 
 ## Funktionen
