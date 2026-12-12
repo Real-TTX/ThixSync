@@ -48,7 +48,7 @@ public static class UpdateService
 
     public static readonly TimeSpan CheckInterval = TimeSpan.FromHours(6);
 
-    private static readonly HttpClient Http = CreateHttpClient();
+    private static HttpClient Http = CreateHttpClient();
 
     public static DateTimeOffset? LastCheck { get; private set; }
 
@@ -128,6 +128,8 @@ public static class UpdateService
         CancellationToken cancellationToken = default, bool showWindowAfter = false)
     {
         AccessPolicy.EnsureUpdatesAllowed();
+        // every build replaces the package of the rolling channel: the manifest of an earlier check may name one that is gone
+        manifest = await FreshManifestAsync(manifest, cancellationToken);
         var package = PackageFor(manifest, PlatformKey);
         if (package is null || !IsSafeFileName(package.File))
         {
@@ -164,6 +166,13 @@ public static class UpdateService
         if (!string.Equals(hash, package.Sha256, StringComparison.OrdinalIgnoreCase))
         {
             File.Delete(packagePath);
+            // replaced by a newer build while it downloaded: that one (its build number is higher, so this ends)
+            if (await NewerManifestAsync(manifest, cancellationToken) is { } newer)
+            {
+                await DownloadAndStartInstallerAsync(newer, progress, cancellationToken, showWindowAfter);
+                return;
+            }
+
             throw new BusinessException("Das heruntergeladene Update ist beschädigt (Prüfsumme stimmt nicht).");
         }
 
@@ -229,6 +238,50 @@ public static class UpdateService
     }
 
     private static string ShowMarker => Path.Combine(AppPaths.UpdateDirectory, "show-window-after-update");
+
+    /// <summary>
+    /// The manifest of the channel as it is now when it names a newer build for this system than <paramref name="manifest"/>, else
+    /// <paramref name="manifest"/>. The rolling release puts every build under the same address and replaces the package there; the manifest
+    /// of the last check may be hours old, and its checksum no longer matches the package: every update then failed with "Prüfsumme stimmt
+    /// nicht" until the next check 6 hours later (the same as in the launcher, 6 December 2026). A manifest that cannot be read now leaves
+    /// <paramref name="manifest"/>.
+    /// </summary>
+    internal static async Task<UpdateManifest> FreshManifestAsync(UpdateManifest manifest, CancellationToken cancellationToken) =>
+        await NewerManifestAsync(manifest, cancellationToken) ?? manifest;
+
+    /// <summary>The manifest of the channel now when it names a newer build than <paramref name="manifest"/> with a package for this system; else null.</summary>
+    internal static async Task<UpdateManifest?> NewerManifestAsync(UpdateManifest manifest, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var now = await Http.GetFromJsonAsync<UpdateManifest>(ManifestUrl(manifest.Channel), cancellationToken);
+            if (now is not null && IsNewer(now, manifest.Channel, manifest.BuildNumber) && PackageFor(now, PlatformKey) is not null)
+            {
+                Log.Info($"Update {manifest.Version} was replaced by {now.Version} in the channel: downloading that one");
+                return now;
+            }
+        }
+        catch (Exception exception) when (exception is HttpRequestException or System.Text.Json.JsonException ||
+                                          exception is TaskCanceledException && !cancellationToken.IsCancellationRequested)
+        {
+            Log.Warning($"The update manifest could not be read again: {exception.Message}");
+        }
+
+        return null;
+    }
+
+    /// <summary>Tests answer the requests of the updater themselves (a rolling channel with a new build); disposing restores the client.</summary>
+    internal static IDisposable UseHttpHandlerForTests(HttpMessageHandler handler)
+    {
+        var before = Http;
+        Http = new HttpClient(handler);
+        return new HttpRestore(before);
+    }
+
+    private sealed class HttpRestore(HttpClient before) : IDisposable
+    {
+        public void Dispose() => Http = before;
+    }
 
     internal static bool IsSafeFileName(string fileName) =>
         fileName.Length > 0 &&
