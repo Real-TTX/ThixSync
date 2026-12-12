@@ -3,7 +3,7 @@ using ThixSync.Core.Models;
 namespace ThixSync.Core.Storage.Providers.MatCloud;
 
 /// <summary>
-/// "MatCloud / ThixCloud": ThixDrive of the MatCloud account this computer is signed in with (Einstellungen › Cloud; no secret of its
+/// "MatCloud": ThixDrive of the MatCloud account this computer is signed in with (Einstellungen › Cloud; no secret of its
 /// own). The folder of a pair lies below <see cref="ConnectionFields.BasePath"/>.
 /// </summary>
 public sealed class MatCloudProvider : IStorageProvider, IFolderBrowser
