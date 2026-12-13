@@ -10,7 +10,7 @@ two-way, as a mirror or as a backup with versions – with conflict detection, a
 progress with speed (MB/s and files/s) and a protocol. Source and target are **connections** of 30 types (every type can be both):
 this computer, external drives, SMB, NFS, Synology, QNAP, SFTP, FTP/FTPS, WebDAV, rsync over SSH, Hetzner Storage Box, S3 and
 S3-compatible, Google Drive, OneDrive, SharePoint, Dropbox, Nextcloud/ownCloud, Backblaze B2, Wasabi, Azure Blob, Google Cloud
-Storage, MEGA, pCloud, Box, Seafile, **ThixSync Remote** (PC to PC), **MatCloud** (ThixDrive) and **mailboxes** (IMAP, Gmail,
+Storage, MEGA, pCloud, Box, Seafile, **ThixSync Remote** (PC to PC), **MatCloud** (MatDrive) and **mailboxes** (IMAP, Gmail,
 Microsoft 365 – docs/MAIL.md: a folder of the mailbox is a folder, a message an .eml file; backup, restore, migration). **MatCloud** (sibling repository
 `../MatCloud`, app id `sync`, the general sync) keeps jobs and connections (never their secrets) the same on every device.
 UI language German; code, comments and identifiers English.
@@ -87,7 +87,7 @@ src/ThixSync.Core      (no UI) models, business layer (static classes), storages
                        (Synology/QNAP → SMB/WebDAV/SFTP), Sftp (SFTP, rsync over SSH with `find -printf` listing, Hetzner), Ftp, WebDav
                        (WebDAV, Nextcloud with X-OC-Mtime), Seafile, S3 (own SigV4; S3, Wasabi, B2, GCS; multipart), Azure, Mega, PCloud,
                        OAuth (PKCE + loopback, token source, CloudApi), GoogleDrive, OneDrive (OneDrive + SharePoint via Graph, delta),
-                       Dropbox, Box, Remote (client of ThixSync Remote), MatCloud (ThixDrive), Network (pool, folder walker, TLS trust on
+                       Dropbox, Box, Remote (client of ThixSync Remote), MatCloud (MatDrive), Network (pool, folder walker, TLS trust on
                        first use, HTTP client and error mapping), Mail (ImapStorage + .Gmail: IMAP with MailKit, MailFolders – the special
                        folders under fixed names –, MessageNames, MailCache – names per UID –, MailErrors, MailDiscovery – the server of an
                        address –; MailProvider for IMAP, Gmail, Microsoft 365)
@@ -120,7 +120,7 @@ src/ThixSync           (Avalonia app)
                        `--minimize-to-tray=yes|no`, Einstellungen › Allgemein): on – the tray icon, the X hides the window, a start in the
                        background stays hidden, macOS: in the Dock only while the window is open (NSApplication activation policy, objc) –; off –
                        no tray icon, closing ends ThixSync (MainWindow.ExitRequested → App.ExitApplication), every start shows the window, an
-                       ordinary Dock app; ApplyTrayIcon on SettingsService.Changed. The same option in every Thix app (ThixLauncher asks it).
+                       ordinary Dock app; ApplyTrayIcon on SettingsService.Changed. The same option in every Thix app (MatLauncher asks it).
   MainWindow           starts where it was (MatWindow.RestorePlacement: off the screens connected now centred in its default size, maximised
                        or full screen again on the screen where it was – else the primary one – with normal bounds that fit; PlacementChanged →
                        SettingsService.Remember); MatTitleBar (running jobs in the middle: "2 Aufträge · 48,2 MB/s" → Aktivität), MatNav: Synchronisationen, Geräte,
@@ -168,7 +168,7 @@ src/ThixSync.Core      (no UI) models, business layer (static classes), storages
                        (Synology/QNAP → SMB/WebDAV/SFTP), Sftp (SFTP, rsync over SSH with `find -printf` listing, Hetzner), Ftp, WebDav
                        (WebDAV, Nextcloud with X-OC-Mtime), Seafile, S3 (own SigV4; S3, Wasabi, B2, GCS; multipart), Azure, Mega, PCloud,
                        OAuth (PKCE + loopback, token source, CloudApi), GoogleDrive, OneDrive (OneDrive + SharePoint via Graph, delta),
-                       Dropbox, Box, Remote (client of ThixSync Remote), MatCloud (ThixDrive), Network (pool, folder walker, TLS trust on
+                       Dropbox, Box, Remote (client of ThixSync Remote), MatCloud (MatDrive), Network (pool, folder walker, TLS trust on
                        first use, HTTP client and error mapping), Mail (ImapStorage + .Gmail: IMAP with MailKit, MailFolders – the special
                        folders under fixed names –, MessageNames, MailCache – names per UID –, MailErrors, MailDiscovery – the server of an
                        address –; MailProvider for IMAP, Gmail, Microsoft 365)

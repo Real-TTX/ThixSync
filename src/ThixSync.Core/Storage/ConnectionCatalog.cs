@@ -627,7 +627,7 @@ public static class ConnectionCatalog
                 new(ConnectionFields.Fingerprint, "Fingerabdruck", FieldType.ReadOnly) { Tab = FieldTab.Advanced },
             ],
         },
-        new(ConnectionKind.MatCloud, "MatCloud", ConnectionGroup.ThixApps, "cloud", "ThixDrive deines MatCloud-Kontos (Anmeldung aus Einstellungen › Cloud)")
+        new(ConnectionKind.MatCloud, "MatCloud", ConnectionGroup.ThixApps, "cloud", "MatDrive deines MatCloud-Kontos (Anmeldung aus Einstellungen › Cloud)")
         {
             Auth = AuthKind.MatCloud,
             Fields = [SignedInAs, BasePath],
