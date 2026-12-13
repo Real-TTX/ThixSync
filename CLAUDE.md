@@ -40,7 +40,7 @@ updates, autostart, tray, self test, snapshots, CI) comes from ThixSpace / ThixC
   "Server Spiegel", two weeks of runs, a running progress, a plan with conflicts) with pinned clock 12.11.2026 14:32, version 1.0.0,
   computer ANNA-PC: `setup-*`, `main-{jobs,jobs-running,activity,overview,job-form-<tab>,job-details,job-history,job-restore,mail-migration,connections,
   connection-types,connection-form,schedules,protocol,run,settings-<tab>,about,folded}`, `toast`, `tray-icon-{windows,macos}[-running]`.
-  ThixLauncher's store shows `main-jobs`, `main-activity`, `main-connections` from here. A new page: add it to `Snapshot.cs` (and `FileNames`).
+  MatLauncher's store shows `main-jobs`, `main-activity`, `main-connections` from here. A new page: add it to `Snapshot.cs` (and `FileNames`).
 - `ThixSync.exe --self-test <report>` checks the published (trimmed) program; CI runs it after every Windows publish.
 - **The MatCloud contract** (`src/ThixSync.Core/MatCloud/`) is a COPY: never edit it here. Change it in MatCloud and copy it again
   with `node ../MatCloud/tools/contract-copy.js src/ThixSync.Core`.
@@ -231,5 +231,5 @@ tests/ThixSync.UiTests the UI headless
   win-x64 single file with the CLI embedded = `ThixSyncSetup.exe`, self test, `ThixSync-CLI-win-x64.zip`), macOS (test, CLI + app for
   osx-arm64 + osx-x64, `package-macos.sh` → dmg/zip/CLI tar.gz), publish (manifest `thixsync-update.json` with `installer`, rolling
   releases `release-channel` / `nightly-channel`, versioned release `v<version>` on main).
-- MatCloud knows the app id `sync` since contract 1.7.0 (general sync + the Drive as a guest); ThixLauncher lists ThixSync in its
+- MatCloud knows the app id `sync` since contract 1.7.0 (general sync + the Drive as a guest); MatLauncher lists ThixSync in its
   catalog (`thixsync`, CloudApp Sync, manifest `thixsync-update.json`, `ThixSyncSetup.exe --update`).

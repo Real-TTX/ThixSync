@@ -16,7 +16,7 @@ name: desktop
 #   every build      : workflow artifact "ThixSync-<version>" (all packages + update manifest)
 #   main (push or manual run) : rolling release "release-channel" (OTA feed of release builds) + versioned release "v<version>"
 #   dev  (push or manual run) : rolling pre-release "nightly-channel" (OTA feed of nightly builds)
-# The update manifest thixsync-update.json (UpdateService, ThixLauncher: catalog entry "thixsync") names ThixSyncSetup.exe for
+# The update manifest thixsync-update.json (UpdateService, MatLauncher: catalog entry "thixsync") names ThixSyncSetup.exe for
 # win-x64 and ThixSync-macOS-<arch>.zip for osx-<arch>, plus the install options ("installer", src/ThixSync.Core/installer.json).
 # The server is MatCloud (its own repository); src/ThixSync.Core/MatCloud is the copy of its contract.
 #
@@ -241,7 +241,7 @@ jobs:
     needs: [version, windows, macos]
     runs-on: ubuntu-latest
     steps:
-      # installer.json: the install options (SETUP-08) go into the manifest as "installer" (ThixLauncher, ThixInstall)
+      # installer.json: the install options (SETUP-08) go into the manifest as "installer" (MatLauncher, ThixInstall)
       - uses: actions/checkout@v4
         with:
           path: source
@@ -258,7 +258,7 @@ jobs:
           name: macos
           path: artifacts
 
-      # The manifest the installed application reads for its update check (UpdateService) and ThixLauncher for installing:
+      # The manifest the installed application reads for its update check (UpdateService) and MatLauncher for installing:
       # "setup"/"sha256" for Windows, "packages" for each platform, "installer" what the setup offers (installer.json, SETUP-08).
       - name: Write update manifest
         shell: bash
