@@ -237,7 +237,7 @@ public static class SampleSync
         Save(Make(MacBookRemoteId, "Annas MacBook", ConnectionKind.ThixSyncRemote, (ConnectionFields.Host, "annas-macbook.local"),
             (ConnectionFields.RemoteShare, "Dokumente"), (ConnectionFields.RemoteDevice, OtherComputer),
             (ConnectionFields.Fingerprint, "3F:9A:C2:71:0B:5E:D4:88:1A:6C:F0:27:93:BE:44:D1")), "kopplung");
-        Save(Make(MatCloudId, "ThixDrive", ConnectionKind.MatCloud), null);
+        Save(Make(MatCloudId, "MatDrive", ConnectionKind.MatCloud), null);
         Save(Make(MailboxId, "Postfach Atelier", ConnectionKind.Imap, (ConnectionFields.Email, "anna@atelier-berger.de"), (ConnectionFields.Host, "imap.strato.de")), "geheim");
 
         // a computer of the same account (from the cloud): its own folders, not reachable here

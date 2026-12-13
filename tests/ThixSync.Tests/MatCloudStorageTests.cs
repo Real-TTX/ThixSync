@@ -9,7 +9,7 @@ using ThixSync.Core.Storage.Providers.MatCloud;
 namespace ThixSync.Tests;
 
 /// <summary>
-/// The storage "MatCloud" (ThixDrive of the signed-in account) against <see cref="FakeDrive"/>: the root below the base folder, listing
+/// The storage "MatCloud" (MatDrive of the signed-in account) against <see cref="FakeDrive"/>: the root below the base folder, listing
 /// (pages, folders in parallel), reading, writing new files and new versions with If-Match, pieces for large files, changes of other
 /// devices in between, the trash, moving, and the errors (sign-in gone, Drive not granted, full, policy).
 /// </summary>
@@ -239,7 +239,7 @@ public sealed class MatCloudStorageTests : IDisposable
     {
         Connection = new Connection
         {
-            Name = "ThixDrive",
+            Name = "MatDrive",
             Kind = ConnectionKind.MatCloud,
             Settings = new Dictionary<string, string> { [ConnectionFields.BasePath] = "/Backup" },
         },

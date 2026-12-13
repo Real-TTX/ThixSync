@@ -13,7 +13,7 @@ using ThixSync.Core.Models;
 namespace ThixSync.Core.Storage.Providers.MatCloud;
 
 /// <summary>
-/// A folder of ThixDrive, the Drive of the MatCloud account this computer is signed in with (Einstellungen › Cloud; ThixSync is a guest
+/// A folder of MatDrive, the Drive of the MatCloud account this computer is signed in with (Einstellungen › Cloud; ThixSync is a guest
 /// app of the Drive since contract 1.7). Items of the Drive are reached by their stable id, never by a path: this class keeps the ids of
 /// the paths it saw (listed folders, written files) and lists a folder when it meets a path it does not know. Names are unique per folder
 /// whatever the case. A new version of a file is saved with If-Match (the ETag it knows); a file changed in between (412) or a name taken
@@ -621,8 +621,8 @@ internal sealed class MatCloudStorage : IStorage
         {
             401 => new StorageException(StorageErrorKind.Authentication, "Die MatCloud-Anmeldung ist abgelaufen – Einstellungen › Cloud", inner),
             403 => new StorageException(StorageErrorKind.AccessDenied,
-                "Die MatCloud gibt ThixSync keinen Zugriff auf ThixDrive – der Server muss ThixSync kennen (MatCloud mit Vertrag 1.7 oder neuer) und " +
-                "ThixDrive muss für das Konto eingeschaltet sein.", inner),
+                "Die MatCloud gibt ThixSync keinen Zugriff auf MatDrive – der Server muss ThixSync kennen (MatCloud mit Vertrag 1.7 oder neuer) und " +
+                "MatDrive muss für das Konto eingeschaltet sein.", inner),
             404 => new StorageException(StorageErrorKind.NotFound, $"Nicht gefunden{where}.", inner),
             413 => new StorageException(StorageErrorKind.QuotaExceeded, $"Die Datei ist zu groß für die MatCloud{where}.", inner),
             507 => new StorageException(StorageErrorKind.QuotaExceeded, "Der Speicherplatz in der MatCloud ist voll.", inner),

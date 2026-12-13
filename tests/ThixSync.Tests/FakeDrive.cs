@@ -9,7 +9,7 @@ using MatCloud.Contract.Drive;
 namespace ThixSync.Tests;
 
 /// <summary>
-/// ThixDrive of MatCloud in memory, after the rules of <see cref="DriveContract"/>: folders and files with stable ids, names unique per
+/// MatDrive of MatCloud in memory, after the rules of <see cref="DriveContract"/>: folders and files with stable ids, names unique per
 /// folder whatever the case, versions with ETags (PUT needs If-Match: 428 without, 412 with an old one), 409 for a taken name, uploads in
 /// pieces, the trash, the quota. Only a device with <see cref="Token"/> gets in (401 otherwise). Enough to test the storage "MatCloud".
 /// </summary>
@@ -121,7 +121,7 @@ internal sealed class FakeDrive : HttpMessageHandler
 
         if (IsForbidden)
         {
-            return Error(HttpStatusCode.Forbidden, "Diese App darf ThixDrive nicht verwenden.");
+            return Error(HttpStatusCode.Forbidden, "Diese App darf MatDrive nicht verwenden.");
         }
 
         var body = request.Content is null ? [] : await request.Content.ReadAsByteArrayAsync(cancellationToken);
