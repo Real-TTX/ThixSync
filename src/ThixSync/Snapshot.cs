@@ -14,7 +14,7 @@ namespace ThixSync;
 /// <summary>
 /// "ThixSync --snapshot &lt;folder&gt;": draws the windows of ThixSync into PNG files without a screen (Avalonia headless with Skia, the
 /// real windows, themes and fonts of the machine), in light and dark, at 1x and their natural size – the pictures of docs/images and of
-/// ThixLauncher's store, in MatDesktop's look. It works in a temporary data folder (Program sets it) filled with <see cref="SampleSync"/>
+/// MatLauncher's store, in MatDesktop's look. It works in a temporary data folder (Program sets it) filled with <see cref="SampleSync"/>
 /// (connections of every group, the four jobs of the mockup, two weeks of runs), with a pinned clock, version 1.0.0 on the release
 /// channel and a fixed computer name; the running state and the plan with conflicts are shown without an engine. No real drive, tray
 /// icon, registry value, network or update check is touched.

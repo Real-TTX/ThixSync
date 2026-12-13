@@ -41,7 +41,7 @@ Jeder Typ kann Quelle **und** Ziel sein – in jeder Kombination.
 - **MatCloud:** Aufträge und Verbindungen (ohne Passwörter) auf allen Computern gleich.
 - **Kommandozeile** `thixsync-cli` (list, run, restore, status, runs, log, connections, test, pause, resume, export, import).
 - **Setup, Autostart, Updates:** eigenes Setup, Start bei der Anmeldung, Updates über das Internet (auf Wunsch vollautomatisch);
-  installierbar und aktualisierbar über den **ThixLauncher**.
+  installierbar und aktualisierbar über den **MatLauncher**.
 
 ## Bilder
 
@@ -85,7 +85,7 @@ Die Version unten links („Version 1.0.0 · release“) öffnet „Über ThixSy
 
 ## Installation
 
-- **ThixLauncher** (empfohlen): ThixSync im Store installieren – Updates kommen von dort.
+- **MatLauncher** (empfohlen): ThixSync im Store installieren – Updates kommen von dort.
 - **Windows:** `ThixSyncSetup.exe` aus dem Release `release-channel` (Nightly: `nightly-channel`).
 - **macOS:** `ThixSync-macOS-arm64.dmg` / `-x64.dmg`.
 - **Nur die Kommandozeile:** `ThixSync-CLI-win-x64.zip`, `ThixSync-CLI-macOS-{arm64,x64}.tar.gz`.
