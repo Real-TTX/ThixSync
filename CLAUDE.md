@@ -15,6 +15,9 @@ Microsoft 365 – docs/MAIL.md: a folder of the mailbox is a folder, a message a
 `../MatCloud`, app id `sync`, the general sync) keeps jobs and connections (never their secrets) the same on every device.
 UI language German; code, comments and identifiers English.
 
+Tray-Standard (entschieden 13.12.2026): "Anwendung ins Tray minimieren" on and the autostart on (schedules and runs on changes
+need the process); a settings.json without the value keeps the default (no migration).
+
 Stack: **.NET 10**, C#. Desktop: **Avalonia 11.3** with **MatDesktop** (the desktop toolkit of MatDesign), SQLite
 (Microsoft.Data.Sqlite). Packages: SSH.NET, FluentFTP, MegaApiClient (+ Newtonsoft.Json 13), MailKit (IMAP; MimeKit reads the
 headers); everything else (S3 SigV4, Azure,
