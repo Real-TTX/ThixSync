@@ -19,7 +19,7 @@ internal sealed record S3ListPage(IReadOnlyList<S3Object> Objects, IReadOnlyList
 
 /// <summary>The bucket lives in another region than the request was signed for.</summary>
 internal sealed class S3WrongRegionException(string region, string bucket) : StorageException(StorageErrorKind.Authentication,
-    $"Der Bucket „{bucket}“ liegt in der Region „{region}“. Bitte diese Region in der Verbindung eintragen.")
+    F("Der Bucket „{0}“ liegt in der Region „{1}“. Bitte diese Region in der Verbindung eintragen.", "The bucket “{0}” is in the region “{1}”. Please enter this region in the connection.", bucket, region))
 {
     public string Region { get; } = region;
 }
@@ -236,7 +236,7 @@ internal sealed class S3Client : IDisposable
         using var response = await SendAsync(request, path, cancellationToken);
         var root = await ReadXmlAsync(response, path, cancellationToken);
         ThrowIfError(root, path);
-        return Value(root, "UploadId") ?? throw new StorageException(StorageErrorKind.Transient, $"Der Server nannte keine Upload-ID{CloudHttp.Where(path)}.");
+        return Value(root, "UploadId") ?? throw new StorageException(StorageErrorKind.Transient, F("Der Server nannte keine Upload-ID{0}.", "The server named no upload ID{0}.", CloudHttp.Where(path)));
     }
 
     /// <summary>UploadPart with a buffered body; returns the ETag (with its quotes, as CompleteMultipartUpload wants it).</summary>
@@ -251,7 +251,7 @@ internal sealed class S3Client : IDisposable
             LimitTime = false,
         };
         using var response = await SendAsync(request, path, cancellationToken);
-        return Header(response, "ETag") ?? throw new StorageException(StorageErrorKind.Transient, $"Der Server nannte kein ETag für Teil {partNumber}{CloudHttp.Where(path)}.");
+        return Header(response, "ETag") ?? throw new StorageException(StorageErrorKind.Transient, F("Der Server nannte kein ETag für Teil {0}{1}.", "The server named no ETag for part {0}{1}.", partNumber, CloudHttp.Where(path)));
     }
 
     /// <summary>UploadPartCopy of the bytes <paramref name="first"/>…<paramref name="last"/> of another object; returns the ETag.</summary>
@@ -273,7 +273,7 @@ internal sealed class S3Client : IDisposable
         using var response = await SendAsync(request, path, cancellationToken);
         var root = await ReadXmlAsync(response, path, cancellationToken);
         ThrowIfError(root, path);
-        return Value(root, "ETag") ?? throw new StorageException(StorageErrorKind.Transient, $"Der Server nannte kein ETag für Teil {partNumber}{CloudHttp.Where(path)}.");
+        return Value(root, "ETag") ?? throw new StorageException(StorageErrorKind.Transient, F("Der Server nannte kein ETag für Teil {0}{1}.", "The server named no ETag for part {0}{1}.", partNumber, CloudHttp.Where(path)));
     }
 
     /// <summary>CompleteMultipartUpload (the parts in order); returns the ETag of the object.</summary>
@@ -360,11 +360,11 @@ internal sealed class S3Client : IDisposable
 
         var text = code switch
         {
-            "RequestTimeTooSkewed" => "Die Uhr dieses Computers geht falsch – bitte die Uhrzeit stellen",
-            "NoSuchBucket" => $"Den Bucket „{bucket}“ gibt es nicht",
-            "NoSuchUpload" => "Der Upload ist abgelaufen",
-            "EntityTooLarge" => "Die Datei ist zu groß für diesen Speicher",
-            _ when kind == StorageErrorKind.Authentication => "Die Anmeldung wurde abgelehnt: Schlüssel-ID oder geheimer Schlüssel stimmt nicht",
+            "RequestTimeTooSkewed" => T("Die Uhr dieses Computers geht falsch – bitte die Uhrzeit stellen", "This computer’s clock is wrong – please set the time"),
+            "NoSuchBucket" => F("Den Bucket „{0}“ gibt es nicht", "The bucket “{0}” does not exist", bucket),
+            "NoSuchUpload" => T("Der Upload ist abgelaufen", "The upload has expired"),
+            "EntityTooLarge" => T("Die Datei ist zu groß für diesen Speicher", "The file is too large for this storage"),
+            _ when kind == StorageErrorKind.Authentication => T("Die Anmeldung wurde abgelehnt: Schlüssel-ID oder geheimer Schlüssel stimmt nicht", "The sign-in was rejected: the key ID or secret key is wrong"),
             _ => CloudHttp.Describe(kind),
         };
         var detail = code is { Length: > 0 } ? code : $"HTTP {(int)status}";
@@ -470,7 +470,7 @@ internal sealed class S3Client : IDisposable
         if (status is 301 or 307)
         {
             return new StorageException(StorageErrorKind.Authentication,
-                $"Der Bucket „{settings.Bucket}“ liegt in einer anderen Region oder unter einer anderen Adresse. Bitte Region und Endpunkt prüfen.");
+                F("Der Bucket „{0}“ liegt in einer anderen Region oder unter einer anderen Adresse. Bitte Region und Endpunkt prüfen.", "The bucket “{0}” is in another region or at another address. Please check the region and endpoint.", settings.Bucket));
         }
 
         return Map(response.StatusCode, code, serverMessage, CloudHttp.RetryAfter(response), path, settings.Bucket);
@@ -503,7 +503,7 @@ internal sealed class S3Client : IDisposable
             await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
             using var reader = XmlReader.Create(stream, XmlSettings);
             var document = await XDocument.LoadAsync(reader, LoadOptions.None, cancellationToken);
-            return document.Root ?? throw new XmlException("Leere Antwort.");
+            return document.Root ?? throw new XmlException(T("Leere Antwort.", "Empty answer."));
         }
         catch (Exception exception) when (exception is HttpRequestException or IOException)
         {

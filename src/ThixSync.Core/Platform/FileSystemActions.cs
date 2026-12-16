@@ -120,7 +120,7 @@ internal static class FileSystemActions
         var result = SHFileOperation(ref operation);
         if (result != 0 || operation.AnyOperationsAborted)
         {
-            throw new IOException($"Löschen ist fehlgeschlagen (Fehler {result}). Ist die Datei geöffnet oder schreibgeschützt?");
+            throw new IOException(F("Löschen ist fehlgeschlagen (Fehler {0}). Ist die Datei geöffnet oder schreibgeschützt?", "Deleting failed (error {0}). Is the file open or read-only?", result));
         }
     }
 

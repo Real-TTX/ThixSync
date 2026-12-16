@@ -25,7 +25,7 @@ public sealed class SeafileProvider : IStorageProvider, IFolderBrowser
         var library = connection.Get(ConnectionFields.Library).Trim();
         if (library.Length == 0)
         {
-            throw new StorageException(StorageErrorKind.NotFound, "Bitte die Bibliothek der Verbindung angeben.");
+            throw new StorageException(StorageErrorKind.NotFound, T("Bitte die Bibliothek der Verbindung angeben.", "Please give the connection’s library."));
         }
 
         return new SeafileStorage(new SeafileOptions(server, connection.Get(ConnectionFields.UserName), context.Secret, library, ServerPaths.RootOf(context))

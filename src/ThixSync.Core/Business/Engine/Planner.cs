@@ -127,8 +127,8 @@ internal sealed class Planner
                 Level = RunEntryLevel.Warning,
                 Path = s.Path,
                 Message = s.IsFolder
-                    ? "In der Quelle ein Ordner, im Ziel eine Datei – übersprungen"
-                    : "In der Quelle eine Datei, im Ziel ein Ordner – übersprungen",
+                    ? T("In der Quelle ein Ordner, im Ziel eine Datei – übersprungen", "A folder in the source, a file in the target – skipped")
+                    : T("In der Quelle eine Datei, im Ziel ein Ordner – übersprungen", "A file in the source, a folder in the target – skipped"),
             });
             return;
         }
@@ -194,9 +194,9 @@ internal sealed class Planner
             Target = EngineText.Facts(target),
             SourceTags = newSource == sourceTags ? null : newSource,
             TargetTags = merged == targetTags ? null : merged,
-            Reason = newSource == sourceTags ? "Markierungen im Ziel angleichen"
-                : merged == targetTags ? "Markierungen in der Quelle angleichen"
-                : "Markierungen auf beiden Seiten angleichen",
+            Reason = newSource == sourceTags ? T("Markierungen im Ziel angleichen", "Match the tags in the target")
+                : merged == targetTags ? T("Markierungen in der Quelle angleichen", "Match the tags in the source")
+                : T("Markierungen auf beiden Seiten angleichen", "Match the tags on both sides"),
         });
     }
 
@@ -208,7 +208,7 @@ internal sealed class Planner
             {
                 if (AreSame(s, t))
                 {
-                    InStep(key, s, t, "Auf beiden Seiten gleich");
+                    InStep(key, s, t, T("Auf beiden Seiten gleich", "The same on both sides"));
                 }
                 else if (_settings.Options.CompareContent && s.Size == t.Size)
                 {
@@ -216,7 +216,7 @@ internal sealed class Planner
                 }
                 else
                 {
-                    Conflict(key, s, t, "Auf beiden Seiten vorhanden, aber verschieden");
+                    Conflict(key, s, t, T("Auf beiden Seiten vorhanden, aber verschieden", "On both sides, but different"));
                 }
 
                 return;
@@ -231,19 +231,19 @@ internal sealed class Planner
 
             if (sourceChanged && !targetChanged)
             {
-                Copy(key, Side.Source, s, t, "In der Quelle geändert");
+                Copy(key, Side.Source, s, t, T("In der Quelle geändert", "Changed in the source"));
             }
             else if (targetChanged && !sourceChanged)
             {
-                Copy(key, Side.Target, t, s, "Im Ziel geändert");
+                Copy(key, Side.Target, t, s, T("Im Ziel geändert", "Changed in the target"));
             }
             else if (AreSame(s, t))
             {
-                InStep(key, s, t, "Auf beiden Seiten gleich geändert");
+                InStep(key, s, t, T("Auf beiden Seiten gleich geändert", "Changed the same way on both sides"));
             }
             else
             {
-                Conflict(key, s, t, "Auf beiden Seiten geändert");
+                Conflict(key, s, t, T("Auf beiden Seiten geändert", "Changed on both sides"));
             }
 
             return;
@@ -254,22 +254,22 @@ internal sealed class Planner
         var other = PairContext.Other(side);
         if (row is null)
         {
-            Copy(key, side, entry, null, side == Side.Source ? "Neu in der Quelle" : "Neu im Ziel");
+            Copy(key, side, entry, null, side == Side.Source ? T("Neu in der Quelle", "New in the source") : T("Neu im Ziel", "New in the target"));
             return;
         }
 
         // both had it after the last run: the other side deleted it
         if (HasChanged(side, entry, row))
         {
-            Copy(key, side, entry, null, $"{Capital(EngineText.InSide(other))} gelöscht, {EngineText.InSide(side)} geändert");
+            Copy(key, side, entry, null, F("{0} gelöscht, {1} geändert", "Deleted {2}, changed {1}", Capital(EngineText.InSide(other)), EngineText.InSide(side), EngineText.InSide(other)));
         }
         else if (_settings.PropagateDeletes)
         {
-            Delete(key, side, entry, $"{Capital(EngineText.InSide(other))} gelöscht");
+            Delete(key, side, entry, F("{0} gelöscht", "Deleted {1}", Capital(EngineText.InSide(other)), EngineText.InSide(other)));
         }
         else
         {
-            Copy(key, side, entry, null, $"{Capital(EngineText.InSide(other))} gelöscht – wird wiederhergestellt");
+            Copy(key, side, entry, null, F("{0} gelöscht – wird wiederhergestellt", "Deleted {1} – will be restored", Capital(EngineText.InSide(other)), EngineText.InSide(other)));
         }
     }
 
@@ -287,14 +287,14 @@ internal sealed class Planner
 
             if (row is not null && !targetChanged)
             {
-                Copy(key, Side.Source, s, t, "In der Quelle geändert");
+                Copy(key, Side.Source, s, t, T("In der Quelle geändert", "Changed in the source"));
                 return;
             }
 
             // no state, or the target was changed: compare both sides directly
             if (AreSame(s, t))
             {
-                InStep(key, s, t, "Auf beiden Seiten gleich");
+                InStep(key, s, t, T("Auf beiden Seiten gleich", "The same on both sides"));
             }
             else if (_settings.Options.CompareContent && s.Size == t.Size)
             {
@@ -302,7 +302,7 @@ internal sealed class Planner
             }
             else
             {
-                Copy(key, Side.Source, s, t, row is null ? "Im Ziel anders als in der Quelle" : "Im Ziel geändert – wird ersetzt");
+                Copy(key, Side.Source, s, t, row is null ? T("Im Ziel anders als in der Quelle", "Different in the target than in the source") : T("Im Ziel geändert – wird ersetzt", "Changed in the target – will be replaced"));
             }
 
             return;
@@ -310,13 +310,13 @@ internal sealed class Planner
 
         if (source is { } onlySource)
         {
-            Copy(key, Side.Source, onlySource, null, row is null ? "Neu in der Quelle" : "Im Ziel gelöscht – wird wiederhergestellt");
+            Copy(key, Side.Source, onlySource, null, row is null ? T("Neu in der Quelle", "New in the source") : T("Im Ziel gelöscht – wird wiederhergestellt", "Deleted in the target – will be restored"));
             return;
         }
 
         if (_settings.Mode == SyncMode.Mirror && _settings.PropagateDeletes)
         {
-            Delete(key, Side.Target, target!.Value, row is null ? "Nicht in der Quelle" : "In der Quelle gelöscht");
+            Delete(key, Side.Target, target!.Value, row is null ? T("Nicht in der Quelle", "Not in the source") : T("In der Quelle gelöscht", "Deleted in the source"));
         }
     }
 
@@ -339,7 +339,7 @@ internal sealed class Planner
         {
             if (_settings.Mode == SyncMode.Mirror && _settings.PropagateDeletes)
             {
-                Delete(key, Side.Target, entry, row is null ? "Nicht in der Quelle" : "In der Quelle gelöscht");
+                Delete(key, Side.Target, entry, row is null ? T("Nicht in der Quelle", "Not in the source") : T("In der Quelle gelöscht", "Deleted in the source"));
             }
 
             return;
@@ -349,11 +349,11 @@ internal sealed class Planner
         {
             if (_settings.PropagateDeletes)
             {
-                Delete(key, side, entry, $"{Capital(EngineText.InSide(other))} gelöscht");
+                Delete(key, side, entry, F("{0} gelöscht", "Deleted {1}", Capital(EngineText.InSide(other)), EngineText.InSide(other)));
             }
             else if (_settings.Options.CopyEmptyFolders)
             {
-                CreateFolder(key, other, entry, $"{Capital(EngineText.InSide(other))} gelöscht – wird wiederhergestellt");
+                CreateFolder(key, other, entry, F("{0} gelöscht – wird wiederhergestellt", "Deleted {1} – will be restored", Capital(EngineText.InSide(other)), EngineText.InSide(other)));
             }
 
             return;
@@ -361,7 +361,7 @@ internal sealed class Planner
 
         if (_settings.Options.CopyEmptyFolders)
         {
-            CreateFolder(key, other, entry, side == Side.Source ? "Neu in der Quelle" : "Neu im Ziel");
+            CreateFolder(key, other, entry, side == Side.Source ? T("Neu in der Quelle", "New in the source") : T("Neu im Ziel", "New in the target"));
         }
     }
 
@@ -439,15 +439,15 @@ internal sealed class Planner
             var (key, source, target, hasState) = _contentChecks[index];
             if (results[index])
             {
-                InStep(key, source, target, "Gleicher Inhalt auf beiden Seiten");
+                InStep(key, source, target, T("Gleicher Inhalt auf beiden Seiten", "Same content on both sides"));
             }
             else if (_settings.Mode == SyncMode.TwoWay)
             {
-                Conflict(key, source, target, "Auf beiden Seiten vorhanden, aber verschieden");
+                Conflict(key, source, target, T("Auf beiden Seiten vorhanden, aber verschieden", "On both sides, but different"));
             }
             else
             {
-                Copy(key, Side.Source, source, target, hasState ? "Im Ziel geändert – wird ersetzt" : "Im Ziel anders als in der Quelle");
+                Copy(key, Side.Source, source, target, hasState ? T("Im Ziel geändert – wird ersetzt", "Changed in the target – will be replaced") : T("Im Ziel anders als in der Quelle", "Different in the target than in the source"));
             }
         }
     }
@@ -564,7 +564,7 @@ internal sealed class Planner
                 Action = other == Side.Target ? PlanAction.MoveOnTarget : PlanAction.MoveOnSource,
                 FromPath = otherListing.PathOf(from),
                 Bytes = 0,
-                Reason = side == Side.Source ? "In der Quelle umbenannt oder verschoben" : "Im Ziel umbenannt oder verschoben",
+                Reason = side == Side.Source ? T("In der Quelle umbenannt oder verschoben", "Renamed or moved in the source") : T("Im Ziel umbenannt oder verschoben", "Renamed or moved in the target"),
             };
         }
     }
@@ -684,7 +684,7 @@ internal sealed class Planner
             }
 
             _pair.FolderDeletes[folder.Path] = new FolderDelete(side, recursive, recursive ? stat.Deletable : new HashSet<string>(_pair.Comparer), covered, stat.Files);
-            _items[folder.Path] = folder with { Reason = stat.Files > 0 ? $"{folder.Reason} (mit {Format.Files(stat.Files)})" : folder.Reason };
+            _items[folder.Path] = folder with { Reason = stat.Files > 0 ? F("{0} (mit {1})", "{0} (with {1})", folder.Reason, Format.Files(stat.Files)) : folder.Reason };
         }
     }
 

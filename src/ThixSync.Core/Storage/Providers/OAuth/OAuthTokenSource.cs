@@ -40,11 +40,11 @@ internal sealed class OAuthTokenSource
     public static OAuthTokenSource For(StorageContext context, OAuthApp app)
     {
         var secret = OAuthSecret.Parse(context.Secret)
-            ?? throw new StorageException(StorageErrorKind.Authentication, $"„{context.Connection.Name}“ ist noch nicht bei {app.ProviderName} angemeldet – bitte anmelden.");
+            ?? throw new StorageException(StorageErrorKind.Authentication, F("„{0}“ ist noch nicht bei {1} angemeldet – bitte anmelden.", "“{0}” is not signed in to {1} yet – please sign in.", context.Connection.Name, app.ProviderName));
         if (secret.ClientId.Length > 0 && !string.Equals(secret.ClientId, app.ClientId, StringComparison.Ordinal))
         {
             throw new StorageException(StorageErrorKind.Authentication,
-                $"Die App-Registrierung für {app.ProviderName} wurde geändert – bitte „{context.Connection.Name}“ neu anmelden.");
+                F("Die App-Registrierung für {0} wurde geändert – bitte „{1}“ neu anmelden.", "The app registration for {0} was changed – please sign in to “{1}” again.", app.ProviderName, context.Connection.Name));
         }
 
         lock (CreateGate)
@@ -104,7 +104,7 @@ internal sealed class OAuthTokenSource
     {
         if (_app is null)
         {
-            throw new StorageException(StorageErrorKind.Authentication, "Die Anmeldung wurde abgelehnt.");
+            throw new StorageException(StorageErrorKind.Authentication, T("Die Anmeldung wurde abgelehnt.", "The sign-in was rejected."));
         }
 
         await _refreshGate.WaitAsync(cancellationToken);

@@ -32,25 +32,25 @@ public sealed class ConnectionForm : UserControl
     private const string SecretField = "Secret";
 
     private readonly Control _picker;
-    private readonly ListToolbar _pickerToolbar = new("Typ suchen");
+    private readonly ListToolbar _pickerToolbar = new(T("Typ suchen", "Search types"));
     private readonly StackPanel _pickerGroups = new();
     private readonly DockPanel _formView = new() { Margin = new Thickness(36, 28, 36, 24) };
     private readonly ContentControl _typeTile = new() { Margin = new Thickness(0, 2, 16, 0), VerticalAlignment = VerticalAlignment.Top };
     private readonly TextBlock _title = new();
     private readonly TextBlock _subtitle = new();
-    private readonly Button _changeType = new() { Content = "Anderen Typ wählen" };
+    private readonly Button _changeType = new() { Content = T("Anderen Typ wählen", "Choose another type") };
     private readonly InfoBar _message = new();
     private readonly InfoBar _note = new();
     private readonly TabControl _tabs = new();
-    private readonly TabItem _generalTab = new() { Header = "Allgemein" };
-    private readonly TabItem _signInTab = new() { Header = "Anmeldung" };
-    private readonly TabItem _advancedTab = new() { Header = "Erweitert" };
+    private readonly TabItem _generalTab = new() { Header = T("Allgemein", "General") };
+    private readonly TabItem _signInTab = new() { Header = T("Anmeldung", "Sign-in") };
+    private readonly TabItem _advancedTab = new() { Header = T("Erweitert", "Advanced") };
     private readonly TextBox _name = new();
     private readonly TextBox _secret = new() { PasswordChar = '●' };
-    private readonly Button _save = Ui.Button("save", "Speichern", "MatButton.Primary");
-    private readonly Button _test = Ui.Button("plug", "Verbindung testen");
-    private readonly Button _back = Ui.Button("back", "Zurück");
-    private readonly Button _delete = Ui.Button("trash", "Löschen", "MatButton.Danger");
+    private readonly Button _save = Ui.Button("save", T("Speichern", "Save"), "MatButton.Primary");
+    private readonly Button _test = Ui.Button("plug", T("Verbindung testen", "Test connection"));
+    private readonly Button _back = Ui.Button("back", T("Zurück", "Back"));
+    private readonly Button _delete = Ui.Button("trash", T("Löschen", "Delete"), "MatButton.Danger");
     private readonly List<FieldInput> _inputs = [];
     private FormFields _fields = new();
     private MatFormField? _secretField;
@@ -67,7 +67,7 @@ public sealed class ConnectionForm : UserControl
         _subtitle.Themed("MatText.Muted");
         _changeType.Themed("MatButton.Link");
         _changeType.Click += (_, _) => ShowPicker();
-        AutomationProperties.SetName(_name, "Name");
+        AutomationProperties.SetName(_name, T("Name", "Name"));
         _picker = BuildPicker();
 
         _tabs.Items.Add(_generalTab);
@@ -82,7 +82,7 @@ public sealed class ConnectionForm : UserControl
         {
             if (_existing is { } connection && await DeleteAsync(this, connection, _message.Show))
             {
-                Leave($"„{connection.Name}“ wurde gelöscht.");
+                Leave(F("„{0}“ wurde gelöscht.", "“{0}” was deleted.", connection.Name));
             }
         };
 
@@ -200,7 +200,7 @@ public sealed class ConnectionForm : UserControl
             var tile = Ui.IconTile(type.Icon, 52, 26);
             tile.CornerRadius = new CornerRadius(14);
             _typeTile.Content = tile;
-            _title.Text = _existing?.Name ?? $"Neue Verbindung: {type.Name}";
+            _title.Text = _existing?.Name ?? F("Neue Verbindung: {0}", "New connection: {0}", type.Name);
             _subtitle.Text = _existing is null ? type.Description : $"{type.Name} · {type.Description}";
             _changeType.IsVisible = _existing is null;
             _delete.IsVisible = _existing is not null;
@@ -209,7 +209,7 @@ public sealed class ConnectionForm : UserControl
             _name.Text = _existing?.Name ?? (ConnectionService.List().Any(other => string.Equals(other.Name, type.Name, StringComparison.CurrentCultureIgnoreCase)) ? "" : type.Name);
             _name.Watermark = type.Name;
             var general = new StackPanel();
-            general.Children.Add(_fields.Add(NameField, "Name", _name, "So erscheint die Verbindung in den Listen und Aufträgen.", _generalTab));
+            general.Children.Add(_fields.Add(NameField, T("Name", "Name"), _name, T("So erscheint die Verbindung in den Listen und Aufträgen.", "This is how the connection appears in lists and jobs."), _generalTab));
             var signIn = new StackPanel();
             var advanced = new StackPanel();
             foreach (var field in type.Fields)
@@ -226,11 +226,11 @@ public sealed class ConnectionForm : UserControl
             if (type.SecretLabel is { } secretLabel)
             {
                 _secret.Text = "";
-                _secret.Watermark = connection.HasSecret ? "unverändert" : type.SecretOptional ? "optional" : "";
+                _secret.Watermark = connection.HasSecret ? T("unverändert", "unchanged") : type.SecretOptional ? T("optional", "optional") : "";
                 AutomationProperties.SetName(_secret, secretLabel);
                 var hint = type.Auth == AuthKind.Pairing
-                    ? "Auf dem anderen Computer: Einstellungen › Remote › „Kopplungscode anzeigen“. Der Code gilt einige Minuten; danach bleibt ein Schlüssel geschützt auf diesem Computer."
-                    : OperatingSystem.IsMacOS() ? "Bleibt im Schlüsselbund dieses Macs und geht nie in die Cloud." : "Bleibt geschützt auf diesem Computer und geht nie in die Cloud.";
+                    ? T("Auf dem anderen Computer: Einstellungen › Remote › „Kopplungscode anzeigen“. Der Code gilt einige Minuten; danach bleibt ein Schlüssel geschützt auf diesem Computer.", "On the other computer: Settings › Remote › “Show pairing code”. The code is valid for a few minutes; after that a key stays protected on this computer.")
+                    : OperatingSystem.IsMacOS() ? T("Bleibt im Schlüsselbund dieses Macs und geht nie in die Cloud.", "Stays in this Mac’s keychain and never goes to the cloud.") : T("Bleibt geschützt auf diesem Computer und geht nie in die Cloud.", "Stays protected on this computer and never goes to the cloud.");
                 _secretField = _fields.Add(SecretField, secretLabel, _secret, hint, _signInTab);
                 signIn.Children.Add(_secretField);
             }
@@ -262,19 +262,19 @@ public sealed class ConnectionForm : UserControl
 
             if (type.IsBoundToDevice && _existing is not null && !string.Equals(_existing.DeviceName, AppInfo.MachineName, StringComparison.OrdinalIgnoreCase))
             {
-                _note.Show($"Diese Verbindung gehört zu {_existing.DeviceName}: ihre Ordner gibt es nur dort. Hier kannst du den Namen ändern.", InfoSeverity.Info);
+                _note.Show(F("Diese Verbindung gehört zu {0}: ihre Ordner gibt es nur dort. Hier kannst du den Namen ändern.", "This connection belongs to {0}: its folders exist only there. Here you can change the name.", _existing.DeviceName), InfoSeverity.Info);
             }
             else if (!AccessPolicy.IsConnectionKindAllowed(type.Kind))
             {
-                _note.Show("Von deiner Organisation festgelegt: dieser Verbindungstyp ist auf diesem Computer gesperrt.", InfoSeverity.Warning);
+                _note.Show(T("Von deiner Organisation festgelegt: dieser Verbindungstyp ist auf diesem Computer gesperrt.", "Set by your organization: this connection type is blocked on this computer."), InfoSeverity.Warning);
             }
             else if (!StorageProviders.IsSupported(type.Kind))
             {
-                _note.Show("Dieser Verbindungstyp ist in dieser Version noch nicht verfügbar. Du kannst ihn schon anlegen – er wird nutzbar, sobald ThixSync ihn kann.", InfoSeverity.Info);
+                _note.Show(T("Dieser Verbindungstyp ist in dieser Version noch nicht verfügbar. Du kannst ihn schon anlegen – er wird nutzbar, sobald ThixSync ihn kann.", "This connection type is not available in this version yet. You can already create it – it becomes usable as soon as ThixSync supports it."), InfoSeverity.Info);
             }
             else if (locked)
             {
-                _note.Show("Von deiner Organisation festgelegt: Verbindungen lassen sich hier nicht ändern (Richtlinie LockConfiguration).", InfoSeverity.Info);
+                _note.Show(T("Von deiner Organisation festgelegt: Verbindungen lassen sich hier nicht ändern (Richtlinie LockConfiguration).", "Set by your organization: connections can’t be changed here (policy LockConfiguration)."), InfoSeverity.Info);
             }
         }
         finally
@@ -318,20 +318,20 @@ public sealed class ConnectionForm : UserControl
         }
         catch (OperationCanceledException)
         {
-            return new ConnectionTestResult(false, "Keine Antwort nach 30 Sekunden.");
+            return new ConnectionTestResult(false, T("Keine Antwort nach 30 Sekunden.", "No answer after 30 seconds."));
         }
         catch (NotImplementedException)
         {
-            return new ConnectionTestResult(false, "Dieser Verbindungstyp ist in dieser Version noch nicht verfügbar.");
+            return new ConnectionTestResult(false, T("Dieser Verbindungstyp ist in dieser Version noch nicht verfügbar.", "This connection type is not available in this version yet."));
         }
     }
 
     /// <summary>Asks first; true when the connection was deleted.</summary>
     internal static async Task<bool> DeleteAsync(Control owner, Connection connection, Action<string, InfoSeverity> tell)
     {
-        if (!await ConfirmDialog.AskAsync(Ui.WindowOf(owner), "Verbindung löschen?",
-                $"„{connection.Name}“ wird gelöscht – mit der Cloud auf all deinen Geräten, das Passwort auf diesem Computer auch. Die Dateien dort bleiben, wie sie sind.",
-                "Löschen", isDestructive: true))
+        if (!await ConfirmDialog.AskAsync(Ui.WindowOf(owner), T("Verbindung löschen?", "Delete connection?"),
+                F("„{0}“ wird gelöscht – mit der Cloud auf all deinen Geräten, das Passwort auf diesem Computer auch. Die Dateien dort bleiben, wie sie sind.", "“{0}” will be deleted – with the cloud on all your devices, and the password on this computer too. The files there stay as they are.", connection.Name),
+                T("Löschen", "Delete"), isDestructive: true))
         {
             return false;
         }
@@ -339,7 +339,7 @@ public sealed class ConnectionForm : UserControl
         try
         {
             ConnectionService.Delete(connection.Id);
-            tell($"„{connection.Name}“ wurde gelöscht.", InfoSeverity.Success);
+            tell(F("„{0}“ wurde gelöscht.", "“{0}” was deleted.", connection.Name), InfoSeverity.Success);
             return true;
         }
         catch (BusinessException exception)
@@ -363,7 +363,7 @@ public sealed class ConnectionForm : UserControl
             return;
         }
 
-        Leave($"„{saved.Name}“ wurde gespeichert.");
+        Leave(F("„{0}“ wurde gespeichert.", "“{0}” was saved.", saved.Name));
     }
 
     /// <summary>Saves (the checks of the business layer); errors show at their field. Null when it did not save.</summary>
@@ -376,7 +376,7 @@ public sealed class ConnectionForm : UserControl
             var saved = ConnectionService.Save(Collect(), SecretInput());
             _existing = saved;
             _secret.Text = "";
-            _secret.Watermark = saved.HasSecret ? "unverändert" : _secret.Watermark;
+            _secret.Watermark = saved.HasSecret ? T("unverändert", "unchanged") : _secret.Watermark;
             return saved;
         }
         catch (BusinessException exception)
@@ -411,13 +411,13 @@ public sealed class ConnectionForm : UserControl
         }
 
         _test.IsEnabled = false;
-        _message.Show("Teste die Verbindung …", InfoSeverity.Info);
+        _message.Show(T("Teste die Verbindung …", "Testing the connection …"), InfoSeverity.Info);
         var result = await TestAsync(connection, secret);
         _test.IsEnabled = true;
-        if (isRemote && !result.Success && result.Message.Contains("Fingerabdruck", StringComparison.OrdinalIgnoreCase))
+        if (isRemote && !result.Success && result.Message.Contains(T("Fingerabdruck", "fingerprint"), StringComparison.OrdinalIgnoreCase))
         {
             _inputs.FirstOrDefault(input => input.Field.Key == ConnectionFields.Fingerprint)?.Write("");
-            _message.Show($"{result.Message} Bitte neu koppeln: auf dem anderen Computer einen neuen Kopplungscode anzeigen, hier eingeben und speichern.", InfoSeverity.Error);
+            _message.Show(F("{0} Bitte neu koppeln: auf dem anderen Computer einen neuen Kopplungscode anzeigen, hier eingeben und speichern.", "{0} Please pair again: show a new pairing code on the other computer, enter it here and save.", result.Message), InfoSeverity.Error);
             return;
         }
 
@@ -515,7 +515,7 @@ public sealed class ConnectionForm : UserControl
             {
                 var box = new TextBox { Text = value, Watermark = field.Placeholder };
                 AutomationProperties.SetName(box, field.Label);
-                var browse = new Button { Content = new IconLabel { Icon = "folder-open", Text = "Durchsuchen …" }, Margin = new Thickness(8, 0, 0, 0) };
+                var browse = new Button { Content = new IconLabel { Icon = "folder-open", Text = T("Durchsuchen …", "Browse …") }, Margin = new Thickness(8, 0, 0, 0) };
                 browse.Click += async (_, _) =>
                 {
                     if (await PickLocalAsync(field.Type == FieldType.LocalFolder, field.Label) is { } path)
@@ -540,17 +540,17 @@ public sealed class ConnectionForm : UserControl
     private FieldInput DriveInput(ConnectionField field, string value)
     {
         var volumes = Volumes.List().ToList();
-        var labels = volumes.Select(volume => $"{volume.Label} ({volume.RootPath.TrimEnd('\\', '/')}) · {Formats.Bytes(volume.TotalBytes)}{(volume.IsRemovable ? " · wechselbar" : "")}").ToList();
+        var labels = volumes.Select(volume => $"{volume.Label} ({volume.RootPath.TrimEnd('\\', '/')}) · {Formats.Bytes(volume.TotalBytes)}{(volume.IsRemovable ? T(" · wechselbar", " · removable") : "")}").ToList();
         var currentId = _existing?.Get(ConnectionFields.VolumeId) ?? "";
         var index = volumes.FindIndex(volume => currentId.Length > 0 ? string.Equals(volume.Id, currentId, StringComparison.OrdinalIgnoreCase) : volume.Label == value);
         if (index < 0 && value.Length > 0)
         {
             volumes.Insert(0, new VolumeInfo(currentId, value, "", "", 0, 0, true));
-            labels.Insert(0, $"{value} (nicht angeschlossen)");
+            labels.Insert(0, F("{0} (nicht angeschlossen)", "{0} (not connected)", value));
             index = 0;
         }
 
-        var combo = new ComboBox { MinWidth = 380, ItemsSource = labels, SelectedIndex = index, PlaceholderText = volumes.Count == 0 ? "Kein Laufwerk angeschlossen" : "Laufwerk wählen …" };
+        var combo = new ComboBox { MinWidth = 380, ItemsSource = labels, SelectedIndex = index, PlaceholderText = volumes.Count == 0 ? T("Kein Laufwerk angeschlossen", "No drive connected") : T("Laufwerk wählen …", "Choose a drive …") };
         AutomationProperties.SetName(combo, field.Label);
         combo.SelectionChanged += (_, _) =>
         {
@@ -593,9 +593,9 @@ public sealed class ConnectionForm : UserControl
     {
         var status = new TextBlock { TextWrapping = TextWrapping.Wrap }.Themed("MatText.Muted");
         status.Text = _existing?.Get(ConnectionFields.SignedInAs) is { Length: > 0 } account
-            ? $"Angemeldet als {account}."
-            : "Noch nicht angemeldet: ThixSync öffnet die Anmeldung im Browser, du meldest dich dort an und erlaubst den Zugriff.";
-        var signIn = Ui.Button("login", "Im Browser anmelden", "MatButton.Primary");
+            ? F("Angemeldet als {0}.", "Signed in as {0}.", account)
+            : T("Noch nicht angemeldet: ThixSync öffnet die Anmeldung im Browser, du meldest dich dort an und erlaubst den Zugriff.", "Not signed in yet: ThixSync opens the sign-in in the browser, you sign in there and allow access.");
+        var signIn = Ui.Button("login", T("Im Browser anmelden", "Sign in in the browser"), "MatButton.Primary");
         signIn.Click += async (_, _) =>
         {
             if (TrySave() is not { } saved)
@@ -604,15 +604,15 @@ public sealed class ConnectionForm : UserControl
             }
 
             signIn.IsEnabled = false;
-            _message.Show("Die Anmeldung ist im Browser geöffnet – melde dich dort an und erlaube den Zugriff.", InfoSeverity.Info);
+            _message.Show(T("Die Anmeldung ist im Browser geöffnet – melde dich dort an und erlaube den Zugriff.", "The sign-in is open in the browser – sign in there and allow access."), InfoSeverity.Info);
             try
             {
                 using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(5));
                 var account = await OAuthService.SignInAsync(saved.Id, timeout.Token);
                 _existing = ConnectionService.Find(saved.Id) ?? saved;
                 _inputs.FirstOrDefault(input => input.Field.Key == ConnectionFields.SignedInAs)?.Write(account);
-                status.Text = $"Angemeldet als {account}.";
-                _message.Show($"Angemeldet als {account}.", InfoSeverity.Success);
+                status.Text = F("Angemeldet als {0}.", "Signed in as {0}.", account);
+                _message.Show(F("Angemeldet als {0}.", "Signed in as {0}.", account), InfoSeverity.Success);
             }
             catch (BusinessException exception)
             {
@@ -620,11 +620,11 @@ public sealed class ConnectionForm : UserControl
             }
             catch (OperationCanceledException)
             {
-                _message.Show("Die Anmeldung wurde nicht abgeschlossen.", InfoSeverity.Warning);
+                _message.Show(T("Die Anmeldung wurde nicht abgeschlossen.", "The sign-in was not completed."), InfoSeverity.Warning);
             }
             catch (NotImplementedException)
             {
-                _message.Show("Die Anmeldung bei Cloud-Speichern ist in dieser Version noch nicht verfügbar.", InfoSeverity.Warning);
+                _message.Show(T("Die Anmeldung bei Cloud-Speichern ist in dieser Version noch nicht verfügbar.", "Signing in to cloud storage is not available in this version yet."), InfoSeverity.Warning);
             }
             finally
             {
@@ -635,7 +635,7 @@ public sealed class ConnectionForm : UserControl
         if (!IsOAuthConfigured(type.Kind))
         {
             var note = new InfoBar();
-            note.Show("Für diesen Dienst ist in dieser Version noch keine App-Registrierung eingebaut. Du kannst eine eigene unter Einstellungen › Erweitert eintragen.", InfoSeverity.Warning);
+            note.Show(T("Für diesen Dienst ist in dieser Version noch keine App-Registrierung eingebaut. Du kannst eine eigene unter Einstellungen › Erweitert eintragen.", "This version has no app registration built in for this service yet. You can enter your own under Settings › Advanced."), InfoSeverity.Warning);
             part.Children.Insert(0, note);
         }
 
@@ -661,10 +661,10 @@ public sealed class ConnectionForm : UserControl
         var cloud = SettingsService.Get().Cloud;
         var note = new InfoBar();
         note.Show(connected
-                ? $"Diese Verbindung nutzt die Anmeldung dieses Computers bei der MatCloud ({cloud.UserName} auf {cloud.ServerUrl}) – kein eigenes Passwort nötig."
-                : "Diese Verbindung nutzt die Anmeldung dieses Computers bei der MatCloud. Verbinde ThixSync zuerst unter Einstellungen › Cloud.",
+                ? F("Diese Verbindung nutzt die Anmeldung dieses Computers bei der MatCloud ({0} auf {1}) – kein eigenes Passwort nötig.", "This connection uses this computer’s sign-in to MatCloud ({0} on {1}) – no password of its own needed.", cloud.UserName, cloud.ServerUrl)
+                : T("Diese Verbindung nutzt die Anmeldung dieses Computers bei der MatCloud. Verbinde ThixSync zuerst unter Einstellungen › Cloud.", "This connection uses this computer’s sign-in to MatCloud. Connect ThixSync first under Settings › Cloud."),
             connected ? InfoSeverity.Success : InfoSeverity.Warning);
-        var go = Ui.Button("cloud", "Einstellungen › Cloud");
+        var go = Ui.Button("cloud", T("Einstellungen › Cloud", "Settings › Cloud"));
         go.Click += (_, _) => Ui.MainOf(this)?.ShowSettings(SettingsPage.CloudTab);
         return new StackPanel { Spacing = 4, Children = { note, new ActionBar { Children = { go } } } };
     }
@@ -675,9 +675,9 @@ public sealed class ConnectionForm : UserControl
     /// </summary>
     private Control MailServerPart()
     {
-        var status = new TextBlock { Text = "Der Server wird aus der E-Mail-Adresse gefunden.", TextWrapping = TextWrapping.Wrap }.Themed("MatText.Muted");
+        var status = new TextBlock { Text = T("Der Server wird aus der E-Mail-Adresse gefunden.", "The server is found from the email address."), TextWrapping = TextWrapping.Wrap }.Themed("MatText.Muted");
         var better = new ActionBar { IsVisible = false };
-        var find = Ui.Button("search", "Server finden");
+        var find = Ui.Button("search", T("Server finden", "Find server"));
         FindServerButton = find;
         var address = Input(ConnectionFields.Email) as TextBox;
 
@@ -686,14 +686,14 @@ public sealed class ConnectionForm : UserControl
             find.IsEnabled = false;
             better.IsVisible = false;
             better.Children.Clear();
-            status.Text = "Suche …";
+            status.Text = T("Suche …", "Searching …");
             try
             {
                 using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
                 var server = await MailService.FindServerAsync(address?.Text ?? "", timeout.Token);
                 if (server is null)
                 {
-                    status.Text = "Kein Server gefunden – bitte den IMAP-Server von Hand eintragen (steht in der Anleitung des Anbieters).";
+                    status.Text = T("Kein Server gefunden – bitte den IMAP-Server von Hand eintragen (steht in der Anleitung des Anbieters).", "No server found – please enter the IMAP server by hand (it is in the provider’s instructions).");
                     return;
                 }
 
@@ -705,15 +705,15 @@ public sealed class ConnectionForm : UserControl
                     _inputs.FirstOrDefault(input => input.Field.Key == ConnectionFields.UserName)?.Write(server.UserName);
                 }
 
-                status.Text = $"Gefunden: {server.Host}, Port {server.Port} ({server.Source}).";
+                status.Text = F("Gefunden: {0}, Port {1} ({2}).", "Found: {0}, port {1} ({2}).", server.Host, server.Port, server.Source);
                 if (server.BetterKind is { } kind && _existing is null)
                 {
                     var type = ConnectionCatalog.Get(kind);
-                    var change = Ui.Button(type.Icon, $"Stattdessen „{type.Name}“ verwenden");
+                    var change = Ui.Button(type.Icon, F("Stattdessen „{0}“ verwenden", "Use “{0}” instead", type.Name));
                     change.Click += (_, _) => ShowForm(type);
                     better.Children.Add(change);
                     better.IsVisible = true;
-                    status.Text += $" Für dieses Postfach gibt es den eigenen Typ „{type.Name}“ – er kann mehr.";
+                    status.Text += F(" Für dieses Postfach gibt es den eigenen Typ „{0}“ – er kann mehr.", " This mailbox has its own type “{0}” – it can do more.", type.Name);
                 }
             }
             catch (BusinessException exception)
@@ -722,7 +722,7 @@ public sealed class ConnectionForm : UserControl
             }
             catch (OperationCanceledException)
             {
-                status.Text = "Die Suche dauerte zu lange – bitte den IMAP-Server von Hand eintragen.";
+                status.Text = T("Die Suche dauerte zu lange – bitte den IMAP-Server von Hand eintragen.", "The search took too long – please enter the IMAP server by hand.");
             }
             finally
             {
@@ -753,17 +753,17 @@ public sealed class ConnectionForm : UserControl
     private Control DiscoverPart()
     {
         var found = new WrapPanel { Orientation = Orientation.Horizontal };
-        var status = new TextBlock { Text = "ThixSync sucht andere Computer, auf denen „Andere Computer dürfen sich verbinden“ an ist (Einstellungen › Remote).", TextWrapping = TextWrapping.Wrap }.Themed("MatText.Muted");
-        var search = Ui.Button("search", "Computer im Netzwerk suchen");
+        var status = new TextBlock { Text = T("ThixSync sucht andere Computer, auf denen „Andere Computer dürfen sich verbinden“ an ist (Einstellungen › Remote).", "ThixSync looks for other computers on which “Other computers may connect” is on (Settings › Remote)."), TextWrapping = TextWrapping.Wrap }.Themed("MatText.Muted");
+        var search = Ui.Button("search", T("Computer im Netzwerk suchen", "Search the network for computers"));
         search.Click += async (_, _) =>
         {
             search.IsEnabled = false;
             found.Children.Clear();
-            status.Text = "Suche …";
+            status.Text = T("Suche …", "Searching …");
             try
             {
                 var computers = await RemoteServer.DiscoverAsync(TimeSpan.FromSeconds(2), CancellationToken.None);
-                status.Text = computers.Count == 0 ? "Kein Computer gefunden. Gib die Adresse von Hand ein." : "Gefunden – ein Klick übernimmt die Adresse:";
+                status.Text = computers.Count == 0 ? T("Kein Computer gefunden. Gib die Adresse von Hand ein.", "No computer found. Enter the address by hand.") : T("Gefunden – ein Klick übernimmt die Adresse:", "Found – a click takes over the address:");
                 foreach (var computer in computers)
                 {
                     var pick = Ui.Button("monitor", $"{computer.DeviceName} ({computer.Host})");
@@ -782,7 +782,7 @@ public sealed class ConnectionForm : UserControl
             }
             catch (Exception exception) when (exception is BusinessException or NotImplementedException or IOException or System.Net.Sockets.SocketException)
             {
-                status.Text = exception is NotImplementedException ? "Die Suche ist in dieser Version noch nicht verfügbar." : exception.Message;
+                status.Text = exception is NotImplementedException ? T("Die Suche ist in dieser Version noch nicht verfügbar.", "The search is not available in this version yet.") : exception.Message;
             }
             finally
             {
@@ -793,7 +793,7 @@ public sealed class ConnectionForm : UserControl
         {
             Spacing = 10,
             Margin = new Thickness(0, 6, 0, 0),
-            Children = { FormFields.Section("Im Netzwerk", isFirst: true), status, new ActionBar { Children = { search } }, found },
+            Children = { FormFields.Section(T("Im Netzwerk", "In the network"), isFirst: true), status, new ActionBar { Children = { search } }, found },
         };
     }
 
@@ -802,16 +802,16 @@ public sealed class ConnectionForm : UserControl
     private Control BuildPicker()
     {
         _pickerToolbar.Changed += (_, _) => FillPicker();
-        var back = Ui.Button("back", "Zurück");
+        var back = Ui.Button("back", T("Zurück", "Back"));
         back.Click += (_, _) => Ui.MainOf(this)?.GoBack();
         var intro = new TextBlock
         {
-            Text = "Wohin soll ThixSync verbinden? Jede Verbindung kann Quelle und Ziel einer Synchronisation sein – in jeder Kombination.",
+            Text = T("Wohin soll ThixSync verbinden? Jede Verbindung kann Quelle und Ziel einer Synchronisation sein – in jeder Kombination.", "Where should ThixSync connect to? Every connection can be the source and the target of a sync – in any combination."),
             TextWrapping = TextWrapping.Wrap,
             Margin = new Thickness(0, 4, 0, 18),
         }.Themed("MatText.Muted");
         var page = new DockPanel { Margin = new Thickness(36, 28, 36, 24) };
-        page.Children.Add(Ui.Docked(new TextBlock { Text = "Neue Verbindung" }.Themed("MatText.PageTitle"), Dock.Top));
+        page.Children.Add(Ui.Docked(new TextBlock { Text = T("Neue Verbindung", "New connection") }.Themed("MatText.PageTitle"), Dock.Top));
         page.Children.Add(Ui.Docked(intro, Dock.Top));
         page.Children.Add(Ui.Docked(_pickerToolbar, Dock.Top));
         page.Children.Add(Ui.Docked(new ActionBar { Margin = new Thickness(0, 16, 0, 0), Children = { back } }, Dock.Bottom));
@@ -875,7 +875,7 @@ public sealed class ConnectionForm : UserControl
         };
         button.CornerRadius = new CornerRadius(MatTokens.Size.RadiusLg);
         AutomationProperties.SetName(button, type.Name);
-        ToolTip.SetTip(button, allowed ? type.Description : "Auf diesem Computer nicht verfügbar");
+        ToolTip.SetTip(button, allowed ? type.Description : T("Auf diesem Computer nicht verfügbar", "Not available on this computer"));
         button.Click += (_, _) => ShowForm(type);
         return button;
     }

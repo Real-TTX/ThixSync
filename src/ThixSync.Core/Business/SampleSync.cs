@@ -37,8 +37,6 @@ public static class SampleSync
 
     private const string OtherComputer = "ANNAS-MACBOOK";
 
-    private static readonly CultureInfo German = CultureInfo.GetCultureInfo("de-DE");
-
     private static Random _idSource = new(3);
 
     /// <summary>Fills the data folder with the sample connections, jobs, runs and Remote settings.</summary>
@@ -82,7 +80,7 @@ public static class SampleSync
             Elapsed = TimeSpan.FromSeconds(74),
             Remaining = TimeSpan.FromSeconds(98),
             Fraction = 0.41,
-            Text = "Kopiere 3.204 von 8.311 Dateien",
+            Text = F("Kopiere {0} von {1} Dateien", "Copying {0} of {1} files", Format.Count(3_204), Format.Count(8_311)),
             Active =
             [
                 new ActiveTransfer("Website/assets/video/intro-4k.mp4", (long)(412 * mega), (long)(286 * mega), PlanAction.CopyToTarget),
@@ -109,7 +107,7 @@ public static class SampleSync
             Elapsed = TimeSpan.FromSeconds(35),
             Remaining = TimeSpan.FromMinutes(2.6),
             Fraction = 0.17,
-            Text = "Kopiere 92 von 560 Dateien",
+            Text = F("Kopiere {0} von {1} Dateien", "Copying {0} of {1} files", 92, 560),
             Active =
             [
                 new ActiveTransfer("2026/11/IMG_4821.CR3", (long)(28 * mega), (long)(17 * mega), PlanAction.CopyToTarget),
@@ -165,36 +163,36 @@ public static class SampleSync
         foreach (var path in toTarget)
         {
             var size = (long)(random.NextDouble() * random.NextDouble() * 60 * 1024 * 1024) + 2_000;
-            items.Add(new PlanItem { Action = PlanAction.CopyToTarget, Path = path, Bytes = size, Source = Facts(size, random.Next(1, 40)), Reason = random.Next(3) == 0 ? "Neu in der Quelle" : "In der Quelle geändert" });
+            items.Add(new PlanItem { Action = PlanAction.CopyToTarget, Path = path, Bytes = size, Source = Facts(size, random.Next(1, 40)), Reason = random.Next(3) == 0 ? T("Neu in der Quelle", "New in the source") : T("In der Quelle geändert", "Changed in the source") });
         }
 
         string[] toSource = ["Kunden/Berger/Feedback.pdf", "Kunden/Schulz/Unterschrift.pdf", "Website/assets/img/team.jpg", "Texte/Korrektur Lektorat.docx", "Scans/Ausweis.pdf", "Scans/Mietvertrag.pdf"];
         foreach (var path in toSource)
         {
             var size = (long)(random.NextDouble() * 8 * 1024 * 1024) + 20_000;
-            items.Add(new PlanItem { Action = PlanAction.CopyToSource, Path = path, Bytes = size, Target = Facts(size, random.Next(1, 30)), Reason = "Im Ziel geändert" });
+            items.Add(new PlanItem { Action = PlanAction.CopyToSource, Path = path, Bytes = size, Target = Facts(size, random.Next(1, 30)), Reason = T("Im Ziel geändert", "Changed in the target") });
         }
 
-        items.Add(new PlanItem { Action = PlanAction.DeleteOnTarget, Path = "Website/alt/index-alt.html", Target = Facts(18_400, 300), Reason = "In der Quelle gelöscht" });
-        items.Add(new PlanItem { Action = PlanAction.DeleteOnTarget, Path = "Website/alt/style-alt.css", Target = Facts(6_100, 300), Reason = "In der Quelle gelöscht" });
-        items.Add(new PlanItem { Action = PlanAction.DeleteOnSource, Path = "Scans/Entwurf alt.pdf", Source = Facts(220_000, 500), Reason = "Im Ziel gelöscht" });
-        items.Add(new PlanItem { Action = PlanAction.MoveOnTarget, Path = "Archiv/2025/Jahresabschluss.pdf", FromPath = "Buchhaltung/2025/Jahresabschluss.pdf", Reason = "In der Quelle verschoben" });
-        items.Add(new PlanItem { Action = PlanAction.MoveOnTarget, Path = "Archiv/2025/Steuer.pdf", FromPath = "Buchhaltung/2025/Steuer.pdf", Reason = "In der Quelle verschoben" });
-        items.Add(new PlanItem { Action = PlanAction.CreateFolderOnTarget, Path = "Archiv/2025", IsFolder = true, Reason = "Neu in der Quelle" });
+        items.Add(new PlanItem { Action = PlanAction.DeleteOnTarget, Path = "Website/alt/index-alt.html", Target = Facts(18_400, 300), Reason = T("In der Quelle gelöscht", "Deleted in the source") });
+        items.Add(new PlanItem { Action = PlanAction.DeleteOnTarget, Path = "Website/alt/style-alt.css", Target = Facts(6_100, 300), Reason = T("In der Quelle gelöscht", "Deleted in the source") });
+        items.Add(new PlanItem { Action = PlanAction.DeleteOnSource, Path = "Scans/Entwurf alt.pdf", Source = Facts(220_000, 500), Reason = T("Im Ziel gelöscht", "Deleted in the target") });
+        items.Add(new PlanItem { Action = PlanAction.MoveOnTarget, Path = "Archiv/2025/Jahresabschluss.pdf", FromPath = "Buchhaltung/2025/Jahresabschluss.pdf", Reason = T("In der Quelle verschoben", "Moved in the source") });
+        items.Add(new PlanItem { Action = PlanAction.MoveOnTarget, Path = "Archiv/2025/Steuer.pdf", FromPath = "Buchhaltung/2025/Steuer.pdf", Reason = T("In der Quelle verschoben", "Moved in the source") });
+        items.Add(new PlanItem { Action = PlanAction.CreateFolderOnTarget, Path = "Archiv/2025", IsFolder = true, Reason = T("Neu in der Quelle", "New in the source") });
         items.Add(new PlanItem
         {
             Action = PlanAction.Conflict, Path = "Kunden/Berger/Angebot final.docx", Bytes = 182_000,
-            Source = Facts(182_000, 2), Target = Facts(176_500, 3), Reason = "Auf beiden Seiten geändert",
+            Source = Facts(182_000, 2), Target = Facts(176_500, 3), Reason = T("Auf beiden Seiten geändert", "Changed on both sides"),
         });
         items.Add(new PlanItem
         {
             Action = PlanAction.Conflict, Path = "Buchhaltung/2026/Kassenbuch.xlsx", Bytes = 94_300,
-            Source = Facts(94_300, 5), Target = Facts(95_100, 4), Reason = "Auf beiden Seiten geändert",
+            Source = Facts(94_300, 5), Target = Facts(95_100, 4), Reason = T("Auf beiden Seiten geändert", "Changed on both sides"),
         });
         items.Add(new PlanItem
         {
             Action = PlanAction.Conflict, Path = "Texte/Blog/entwurf.md", Bytes = 8_200,
-            Source = Facts(8_200, 26), Reason = "In der Quelle geändert, im Ziel gelöscht", Resolution = ConflictChoice.KeepSource,
+            Source = Facts(8_200, 26), Reason = T("In der Quelle geändert, im Ziel gelöscht", "Changed in the source, deleted in the target"), Resolution = ConflictChoice.KeepSource,
         });
 
         return new SyncPlan
@@ -405,23 +403,23 @@ public static class SampleSync
 
     private static string Summary(RunOutcome outcome, long copied, long deleted, long bytes, long conflicts) => outcome switch
     {
-        RunOutcome.Failed => "Ziel nicht erreichbar: der Bucket antwortet nicht (Zeitüberschreitung).",
-        RunOutcome.NeedsConfirmation => "Angehalten: 1.240 Dateien würden im Ziel gelöscht (mehr als 50 %).",
-        RunOutcome.Analysed => $"Analyse: 41 Dateien zu kopieren, {conflicts} Konflikte.",
-        RunOutcome.Warnings => $"{copied.ToString("N0", German)} Dateien kopiert ({Size(bytes)}), {conflicts} Konflikte warten auf dich.",
-        _ when copied == 0 && deleted == 0 => "Alles aktuell, nichts zu tun.",
+        RunOutcome.Failed => T("Ziel nicht erreichbar: der Bucket antwortet nicht (Zeitüberschreitung).", "Target not reachable: the bucket does not answer (timed out)."),
+        RunOutcome.NeedsConfirmation => F("Angehalten: {0} Dateien würden im Ziel gelöscht (mehr als 50 %).", "Stopped: {0} files would be deleted in the target (more than 50%).", Format.Count(1_240)),
+        RunOutcome.Analysed => F("Analyse: 41 Dateien zu kopieren, {0} Konflikte.", "Analysis: 41 files to copy, {0} conflicts.", conflicts),
+        RunOutcome.Warnings => F("{0} Dateien kopiert ({1}), {2} Konflikte warten auf dich.", "{0} files copied ({1}), {2} conflicts are waiting for you.", Format.Count(copied), Size(bytes), conflicts),
+        _ when copied == 0 && deleted == 0 => T("Alles aktuell, nichts zu tun.", "Everything up to date, nothing to do."),
         _ => deleted > 0
-            ? $"{copied.ToString("N0", German)} Dateien kopiert ({Size(bytes)}), {deleted} gelöscht."
-            : $"{copied.ToString("N0", German)} Dateien kopiert ({Size(bytes)}).",
+            ? F("{0} Dateien kopiert ({1}), {2} gelöscht.", "{0} files copied ({1}), {2} deleted.", Format.Count(copied), Size(bytes), deleted)
+            : F("{0} Dateien kopiert ({1}).", "{0} files copied ({1}).", Format.Count(copied), Size(bytes)),
     };
 
     private static List<RunEntry> Entries(SyncRun run)
     {
-        var entries = new List<RunEntry> { new() { At = run.StartedAt, Message = $"Lauf gestartet auf {run.DeviceName}." } };
+        var entries = new List<RunEntry> { new() { At = run.StartedAt, Message = F("Lauf gestartet auf {0}.", "Run started on {0}.", run.DeviceName) } };
         if (run.Outcome == RunOutcome.Failed)
         {
-            entries.Add(new RunEntry { At = run.StartedAt.AddSeconds(3), Level = RunEntryLevel.Warning, Message = "Ziel antwortet nicht, neuer Versuch (1 von 3)." });
-            entries.Add(new RunEntry { At = run.StartedAt.AddSeconds(8), Level = RunEntryLevel.Error, Message = "Ziel nicht erreichbar: Zeitüberschreitung nach 3 Versuchen." });
+            entries.Add(new RunEntry { At = run.StartedAt.AddSeconds(3), Level = RunEntryLevel.Warning, Message = T("Ziel antwortet nicht, neuer Versuch (1 von 3).", "Target does not answer, trying again (1 of 3).") });
+            entries.Add(new RunEntry { At = run.StartedAt.AddSeconds(8), Level = RunEntryLevel.Error, Message = T("Ziel nicht erreichbar: Zeitüberschreitung nach 3 Versuchen.", "Target not reachable: timed out after 3 attempts.") });
             return entries;
         }
 
@@ -439,19 +437,19 @@ public static class SampleSync
                 Action = random.Next(5) == 0 ? PlanAction.CopyToSource : PlanAction.CopyToTarget,
                 Path = path,
                 Bytes = (long)(each * (0.5 + random.NextDouble())),
-                Message = "Kopiert",
+                Message = T("Kopiert", "Copied"),
             });
         }
 
         if (run.Conflicts > 0)
         {
-            entries.Add(new RunEntry { At = run.FinishedAt ?? run.StartedAt, Level = RunEntryLevel.Warning, Action = PlanAction.Conflict, Path = "Kunden/Berger/Angebot final.docx", Message = "Auf beiden Seiten geändert – wartet auf deine Entscheidung." });
-            entries.Add(new RunEntry { At = run.FinishedAt ?? run.StartedAt, Level = RunEntryLevel.Warning, Action = PlanAction.Conflict, Path = "Buchhaltung/2026/Kassenbuch.xlsx", Message = "Auf beiden Seiten geändert – wartet auf deine Entscheidung." });
+            entries.Add(new RunEntry { At = run.FinishedAt ?? run.StartedAt, Level = RunEntryLevel.Warning, Action = PlanAction.Conflict, Path = "Kunden/Berger/Angebot final.docx", Message = T("Auf beiden Seiten geändert – wartet auf deine Entscheidung.", "Changed on both sides – waiting for your decision.") });
+            entries.Add(new RunEntry { At = run.FinishedAt ?? run.StartedAt, Level = RunEntryLevel.Warning, Action = PlanAction.Conflict, Path = "Buchhaltung/2026/Kassenbuch.xlsx", Message = T("Auf beiden Seiten geändert – wartet auf deine Entscheidung.", "Changed on both sides – waiting for your decision.") });
         }
 
         if (run.Outcome == RunOutcome.Success && lines > 100)
         {
-            entries.Add(new RunEntry { At = run.StartedAt.AddSeconds(20), Level = RunEntryLevel.Warning, Path = "Fotos/Urlaub Juni/IMG_2231.HEIC", Message = "Datei war in Benutzung, beim zweiten Versuch kopiert." });
+            entries.Add(new RunEntry { At = run.StartedAt.AddSeconds(20), Level = RunEntryLevel.Warning, Path = "Fotos/Urlaub Juni/IMG_2231.HEIC", Message = T("Datei war in Benutzung, beim zweiten Versuch kopiert.", "File was in use, copied on the second attempt.") });
         }
 
         entries.Add(new RunEntry { At = run.FinishedAt ?? run.StartedAt, Message = run.Summary });
@@ -479,8 +477,8 @@ public static class SampleSync
     {
         var gigabytes = bytes / (1024.0 * 1024 * 1024);
         return gigabytes >= 1
-            ? gigabytes.ToString("0.0", German) + " GB"
-            : (bytes / (1024.0 * 1024)).ToString("0", German) + " MB";
+            ? gigabytes.ToString("0.0", CultureInfo.CurrentCulture) + " GB"
+            : (bytes / (1024.0 * 1024)).ToString("0", CultureInfo.CurrentCulture) + " MB";
     }
 
     private static Connection Make(Guid id, string name, ConnectionKind kind, params (string Key, string Value)[] settings) => new()

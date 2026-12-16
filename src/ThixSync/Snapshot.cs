@@ -185,10 +185,10 @@ internal static class Snapshot
                 return;
             }
 
-            run.Progress.Report(new MatSetupReport($"Installiere ThixSync nach {ProgramFolder}", MatSetupStepState.Done));
-            run.Progress.Report(new MatSetupReport("Programmdatei kopiert", MatSetupStepState.Done));
-            run.Progress.Report(new MatSetupReport("Startmenü-Eintrag angelegt", MatSetupStepState.Done));
-            run.Progress.Report(new MatSetupReport("Autostart bei der Windows-Anmeldung eingerichtet", MatSetupStepState.Running, 65));
+            run.Progress.Report(new MatSetupReport(F("Installiere ThixSync nach {0}", "Installing ThixSync to {0}", ProgramFolder), MatSetupStepState.Done));
+            run.Progress.Report(new MatSetupReport(T("Programmdatei kopiert", "Program file copied"), MatSetupStepState.Done));
+            run.Progress.Report(new MatSetupReport(T("Startmenü-Eintrag angelegt", "Start menu entry created"), MatSetupStepState.Done));
+            run.Progress.Report(new MatSetupReport(T("Autostart bei der Windows-Anmeldung eingerichtet", "Autostart at the Windows sign-in set up"), MatSetupStepState.Running, 65));
             await hold.Task;
         });
         window.Show();
@@ -340,7 +340,7 @@ internal static class Snapshot
 
     private static void RenderToast(string folder, string theme, SnapshotReport report)
     {
-        var toast = MatNotification.Show("Fotos Backup: Fehlgeschlagen", "Ziel nicht erreichbar: der Bucket antwortet nicht (Zeitüberschreitung).", isWarning: true);
+        var toast = MatNotification.Show(F("Fotos Backup: {0}", "Fotos Backup: {0}", T("Fehlgeschlagen", "Failed")), T("Ziel nicht erreichbar: der Bucket antwortet nicht (Zeitüberschreitung).", "Target not reachable: the bucket does not answer (timed out)."), isWarning: true);
         Settle(toast);
         Save(toast, folder, $"toast-{theme}.png", report);
         toast.Close();
@@ -358,7 +358,7 @@ internal static class Snapshot
             foreach (var running in new[] { false, true })
             {
                 var name = running ? $"tray-icon-{platform}-running.png" : $"tray-icon-{platform}.png";
-                var state = running ? MatState.Custom("Synchronisiert 2 Aufträge …", "--mat-accent", MatStateMark.Dot) : MatState.Running;
+                var state = running ? MatState.Custom(F("Synchronisiert {0} Aufträge …", "Syncing {0} jobs …", 2), "--mat-accent", MatStateMark.Dot) : MatState.Running;
                 using var mark = Tray.TrayIcon.Mark(template);
                 File.WriteAllBytes(Path.Combine(folder, name), MatTrayIcons.Png(mark, state, template));
                 report.Written.Add(name);

@@ -21,7 +21,7 @@ public sealed class HetznerProvider : IStorageProvider, IFolderBrowser
         var host = ConnectionService.HetznerHost(connection).Trim();
         if (host.Length == 0)
         {
-            throw new StorageException(StorageErrorKind.Unreachable, "Bitte den Benutzernamen der Storage Box angeben (u123456).");
+            throw new StorageException(StorageErrorKind.Unreachable, T("Bitte den Benutzernamen der Storage Box angeben (u123456).", "Please give the user name of the Storage Box (u123456)."));
         }
 
         return string.Equals(ConnectionCatalog.Value(connection, ConnectionFields.Protocol), "webdav", StringComparison.OrdinalIgnoreCase)

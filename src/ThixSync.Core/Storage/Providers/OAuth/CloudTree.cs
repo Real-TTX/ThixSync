@@ -71,7 +71,7 @@ internal static class CloudTree
                 if (candidates.Count > 1)
                 {
                     onProblem?.Invoke(path, new StorageException(StorageErrorKind.Unknown,
-                        $"{serviceName}: „{path}“ gibt es {candidates.Count}-mal im selben Ordner – nur das neueste wird synchronisiert."));
+                        F("{0}: „{1}“ gibt es {2}-mal im selben Ordner – nur das neueste wird synchronisiert.", "{0}: “{1}” exists {2} times in the same folder – only the newest is synced.", serviceName, path, candidates.Count)));
                 }
 
                 if (chosen.IsFolder && !visited.Add(chosen.Id))
@@ -95,7 +95,7 @@ internal static class CloudTree
         if (skipped > 0)
         {
             onProblem?.Invoke(firstSkipped!, new StorageException(StorageErrorKind.Unknown,
-                $"{serviceName}: {skipped} Online-Dokument(e) übersprungen (z. B. „{firstSkipped}“) – sie sind keine Dateien und lassen sich nicht synchronisieren."));
+                F("{0}: {1} Online-Dokument(e) übersprungen (z. B. „{2}“) – sie sind keine Dateien und lassen sich nicht synchronisieren.", "{0}: {1} online document(s) skipped (e.g. “{2}”) – they are not files and cannot be synced.", serviceName, skipped, firstSkipped)));
         }
 
         return entries;

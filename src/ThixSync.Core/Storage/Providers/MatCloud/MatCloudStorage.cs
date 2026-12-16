@@ -53,7 +53,7 @@ internal sealed class MatCloudStorage : IStorage
     {
         EnsureAllowed();
         _drive ??= CloudSyncService.OpenDrive()
-            ?? throw new StorageException(StorageErrorKind.Authentication, "Diesen Computer zuerst mit der MatCloud verbinden (Einstellungen › Cloud).");
+            ?? throw new StorageException(StorageErrorKind.Authentication, T("Diesen Computer zuerst mit der MatCloud verbinden (Einstellungen › Cloud).", "Connect this computer to MatCloud first (Settings › Cloud)."));
         DisplayName = $"MatCloud ({_drive.UserName})" + (_root.Length > 0 ? $"/{_root}" : "");
         var quota = await CallAsync(token => _drive.Client.GetDriveQuotaAsync(token), "", cancellationToken);
         Capabilities = Capabilities with { MaxFileSize = quota.MaxFileBytes };
@@ -66,12 +66,12 @@ internal sealed class MatCloudStorage : IStorage
             var match = children.FirstOrDefault(child => string.Equals(child.Name, name, StringComparison.OrdinalIgnoreCase));
             if (match is { Kind: DriveItemKind.File })
             {
-                throw new StorageException(StorageErrorKind.NotFound, $"{DisplayName}: „{name}“ ist eine Datei, kein Ordner.");
+                throw new StorageException(StorageErrorKind.NotFound, F("{0}: „{1}“ ist eine Datei, kein Ordner.", "{0}: “{1}” is a file, not a folder.", DisplayName, name));
             }
 
             if (match is null && !createRoot)
             {
-                throw new StorageException(StorageErrorKind.NotFound, $"Den Ordner {DisplayName} gibt es nicht.");
+                throw new StorageException(StorageErrorKind.NotFound, F("Den Ordner {0} gibt es nicht.", "The folder {0} does not exist.", DisplayName));
             }
 
             folder = match ?? (await CreateFolderInAsync(folderId, name, "", cancellationToken)).Item;
@@ -91,7 +91,7 @@ internal sealed class MatCloudStorage : IStorage
             var item = await FindAsync(start, cancellationToken);
             if (item is not { Kind: DriveItemKind.Folder })
             {
-                throw new StorageException(StorageErrorKind.NotFound, $"Den Ordner gibt es nicht ({start}).");
+                throw new StorageException(StorageErrorKind.NotFound, F("Den Ordner gibt es nicht ({0}).", "The folder does not exist ({0}).", start));
             }
 
             startId = item.Id;
@@ -196,7 +196,7 @@ internal sealed class MatCloudStorage : IStorage
         var item = await FindAsync(normalized, cancellationToken);
         if (item is not { Kind: DriveItemKind.File })
         {
-            throw new StorageException(StorageErrorKind.NotFound, $"Nicht gefunden ({normalized}).");
+            throw new StorageException(StorageErrorKind.NotFound, F("Nicht gefunden ({0}).", "Not found ({0}).", normalized));
         }
 
         var drive = Drive();
@@ -235,19 +235,19 @@ internal sealed class MatCloudStorage : IStorage
         var name = StoragePath.NameOf(normalized);
         if (normalized.Length == 0)
         {
-            throw new StorageException(StorageErrorKind.InvalidName, "Eine Datei braucht einen Namen.");
+            throw new StorageException(StorageErrorKind.InvalidName, T("Eine Datei braucht einen Namen.", "A file needs a name."));
         }
 
         if (Capabilities.MaxFileSize > 0 && length > Capabilities.MaxFileSize)
         {
-            throw new StorageException(StorageErrorKind.QuotaExceeded, $"Die Datei ist zu groß für die MatCloud ({normalized}).");
+            throw new StorageException(StorageErrorKind.QuotaExceeded, F("Die Datei ist zu groß für die MatCloud ({0}).", "The file is too large for MatCloud ({0}).", normalized));
         }
 
         var parentId = await EnsureFolderAsync(StoragePath.ParentOf(normalized), cancellationToken);
         var existing = await FindAsync(normalized, cancellationToken);
         if (existing is { Kind: DriveItemKind.Folder })
         {
-            throw new StorageException(StorageErrorKind.AccessDenied, $"Dort liegt ein Ordner mit diesem Namen ({normalized}).");
+            throw new StorageException(StorageErrorKind.AccessDenied, F("Dort liegt ein Ordner mit diesem Namen ({0}).", "There is a folder with this name there ({0}).", normalized));
         }
 
         var source = new UploadSource(content, length, progress);
@@ -291,7 +291,7 @@ internal sealed class MatCloudStorage : IStorage
         var normalized = StoragePath.Normalize(path);
         if (normalized.Length == 0)
         {
-            throw new StorageException(StorageErrorKind.AccessDenied, "Der Wurzelordner eines Auftrags wird nie gelöscht.");
+            throw new StorageException(StorageErrorKind.AccessDenied, T("Der Wurzelordner eines Auftrags wird nie gelöscht.", "The root folder of a job is never deleted."));
         }
 
         var item = await FindAsync(normalized, cancellationToken);
@@ -318,10 +318,10 @@ internal sealed class MatCloudStorage : IStorage
         var to = StoragePath.Normalize(toPath);
         if (from.Length == 0 || to.Length == 0)
         {
-            throw new StorageException(StorageErrorKind.AccessDenied, "Der Wurzelordner eines Auftrags wird nicht verschoben.");
+            throw new StorageException(StorageErrorKind.AccessDenied, T("Der Wurzelordner eines Auftrags wird nicht verschoben.", "The root folder of a job is not moved."));
         }
 
-        var item = await FindAsync(from, cancellationToken) ?? throw new StorageException(StorageErrorKind.NotFound, $"Nicht gefunden ({from}).");
+        var item = await FindAsync(from, cancellationToken) ?? throw new StorageException(StorageErrorKind.NotFound, F("Nicht gefunden ({0}).", "Not found ({0}).", from));
         var targetParentId = await EnsureFolderAsync(StoragePath.ParentOf(to), cancellationToken);
         var targetName = StoragePath.NameOf(to);
 
@@ -330,7 +330,7 @@ internal sealed class MatCloudStorage : IStorage
         {
             if (inTheWay.Kind == DriveItemKind.Folder || item.Kind == DriveItemKind.Folder)
             {
-                throw new StorageException(StorageErrorKind.AccessDenied, $"Am Ziel gibt es schon „{targetName}“ ({to}).");
+                throw new StorageException(StorageErrorKind.AccessDenied, F("Am Ziel gibt es schon „{0}“ ({1}).", "There is already “{0}” at the target ({1}).", targetName, to));
             }
 
             await DeleteAsync(to, false, cancellationToken);
@@ -374,7 +374,7 @@ internal sealed class MatCloudStorage : IStorage
     {
         var normalized = StoragePath.Normalize(folder);
         var parent = await FolderIdAsync(normalized, cancellationToken)
-            ?? throw new StorageException(StorageErrorKind.NotFound, $"Den Ordner gibt es nicht ({normalized}).");
+            ?? throw new StorageException(StorageErrorKind.NotFound, F("Den Ordner gibt es nicht ({0}).", "The folder does not exist ({0}).", normalized));
         var children = await ListChildrenAsync(parent.Id, normalized, cancellationToken);
         return [.. children.Where(child => child.Kind == DriveItemKind.Folder).Select(child => child.Name).Order(StringComparer.CurrentCultureIgnoreCase)];
     }
@@ -448,7 +448,7 @@ internal sealed class MatCloudStorage : IStorage
 
         if (existing is not null)
         {
-            throw new StorageException(StorageErrorKind.AccessDenied, $"Dort liegt eine Datei mit dem Namen des Ordners ({folder}).");
+            throw new StorageException(StorageErrorKind.AccessDenied, F("Dort liegt eine Datei mit dem Namen des Ordners ({0}).", "There is a file with the folder’s name there ({0}).", folder));
         }
 
         var parentId = await EnsureFolderAsync(StoragePath.ParentOf(folder), cancellationToken);
@@ -578,7 +578,7 @@ internal sealed class MatCloudStorage : IStorage
     {
         if (AccessPolicy.IsCloudDisabled)
         {
-            throw new StorageException(StorageErrorKind.AccessDenied, "Die MatCloud wurde von einem Administrator deaktiviert (Richtlinie DisableCloud).");
+            throw new StorageException(StorageErrorKind.AccessDenied, T("Die MatCloud wurde von einem Administrator deaktiviert (Richtlinie DisableCloud).", "MatCloud was turned off by an administrator (policy DisableCloud)."));
         }
     }
 
@@ -602,14 +602,14 @@ internal sealed class MatCloudStorage : IStorage
         {
             StorageException storage => storage,
             DriveConflictException conflict => new StorageException(StorageErrorKind.Transient,
-                $"In der MatCloud wurde gleichzeitig etwas geändert{where} – wird erneut versucht.", conflict),
+                F("In der MatCloud wurde gleichzeitig etwas geändert{0} – wird erneut versucht.", "Something was changed in MatCloud at the same time{0} – trying again.", where), conflict),
             CloudException cloud => MapStatus(cloud.StatusCode, cloud.Message, path, cloud),
             HttpRequestException { InnerException: StorageException inner } => inner,
-            HttpRequestException => new StorageException(StorageErrorKind.Unreachable, "Die MatCloud ist nicht erreichbar.", exception),
-            OperationCanceledException => new StorageException(StorageErrorKind.Transient, "Die MatCloud antwortet nicht rechtzeitig.", exception),
-            NotSupportedException => new StorageException(StorageErrorKind.Transient, $"Die Übertragung brach ab und lässt sich nicht fortsetzen{where}.", exception),
-            JsonException => new StorageException(StorageErrorKind.Transient, "Die MatCloud hat eine unverständliche Antwort geschickt.", exception),
-            IOException => new StorageException(StorageErrorKind.Transient, $"Die Verbindung zur MatCloud wurde unterbrochen{where}.", exception),
+            HttpRequestException => new StorageException(StorageErrorKind.Unreachable, T("Die MatCloud ist nicht erreichbar.", "MatCloud cannot be reached."), exception),
+            OperationCanceledException => new StorageException(StorageErrorKind.Transient, T("Die MatCloud antwortet nicht rechtzeitig.", "MatCloud does not answer in time."), exception),
+            NotSupportedException => new StorageException(StorageErrorKind.Transient, F("Die Übertragung brach ab und lässt sich nicht fortsetzen{0}.", "The transfer broke off and cannot be resumed{0}.", where), exception),
+            JsonException => new StorageException(StorageErrorKind.Transient, T("Die MatCloud hat eine unverständliche Antwort geschickt.", "MatCloud sent an answer that cannot be understood."), exception),
+            IOException => new StorageException(StorageErrorKind.Transient, F("Die Verbindung zur MatCloud wurde unterbrochen{0}.", "The connection to MatCloud was interrupted{0}.", where), exception),
             _ => new StorageException(StorageErrorKind.Unknown, $"{exception.Message}{where}", exception),
         };
     }
@@ -619,17 +619,19 @@ internal sealed class MatCloudStorage : IStorage
         var where = path.Length == 0 ? "" : $" ({path})";
         return (int)status switch
         {
-            401 => new StorageException(StorageErrorKind.Authentication, "Die MatCloud-Anmeldung ist abgelaufen – Einstellungen › Cloud", inner),
+            401 => new StorageException(StorageErrorKind.Authentication, T("Die MatCloud-Anmeldung ist abgelaufen – Einstellungen › Cloud", "The MatCloud sign-in has expired – Settings › Cloud"), inner),
             403 => new StorageException(StorageErrorKind.AccessDenied,
-                "Die MatCloud gibt ThixSync keinen Zugriff auf MatDrive – der Server muss ThixSync kennen (MatCloud mit Vertrag 1.7 oder neuer) und " +
-                "MatDrive muss für das Konto eingeschaltet sein.", inner),
-            404 => new StorageException(StorageErrorKind.NotFound, $"Nicht gefunden{where}.", inner),
-            413 => new StorageException(StorageErrorKind.QuotaExceeded, $"Die Datei ist zu groß für die MatCloud{where}.", inner),
-            507 => new StorageException(StorageErrorKind.QuotaExceeded, "Der Speicherplatz in der MatCloud ist voll.", inner),
-            429 => new StorageException(StorageErrorKind.RateLimited, "Die MatCloud bittet, kurz zu warten.", inner) { RetryAfter = TimeSpan.FromSeconds(10) },
-            400 => new StorageException(StorageErrorKind.InvalidName, $"{message ?? "Die MatCloud nimmt diesen Namen nicht an."}{where}", inner),
-            408 or >= 500 => new StorageException(StorageErrorKind.Transient, $"Die MatCloud hat gerade ein Problem (Fehler {(int)status}).", inner),
-            _ => new StorageException(StorageErrorKind.Unknown, $"{message ?? $"Die MatCloud antwortet mit Fehler {(int)status}."}{where}", inner),
+                T("Die MatCloud gibt ThixSync keinen Zugriff auf MatDrive – der Server muss ThixSync kennen (MatCloud mit Vertrag 1.7 oder neuer) und " +
+                "MatDrive muss für das Konto eingeschaltet sein.",
+                "MatCloud gives ThixSync no access to MatDrive – the server must know ThixSync (MatCloud with contract 1.7 or newer) and " +
+                "MatDrive must be turned on for the account."), inner),
+            404 => new StorageException(StorageErrorKind.NotFound, F("Nicht gefunden{0}.", "Not found{0}.", where), inner),
+            413 => new StorageException(StorageErrorKind.QuotaExceeded, F("Die Datei ist zu groß für die MatCloud{0}.", "The file is too large for MatCloud{0}.", where), inner),
+            507 => new StorageException(StorageErrorKind.QuotaExceeded, T("Der Speicherplatz in der MatCloud ist voll.", "The storage space in MatCloud is full."), inner),
+            429 => new StorageException(StorageErrorKind.RateLimited, T("Die MatCloud bittet, kurz zu warten.", "MatCloud asks to wait a moment."), inner) { RetryAfter = TimeSpan.FromSeconds(10) },
+            400 => new StorageException(StorageErrorKind.InvalidName, $"{message ?? T("Die MatCloud nimmt diesen Namen nicht an.", "MatCloud does not accept this name.")}{where}", inner),
+            408 or >= 500 => new StorageException(StorageErrorKind.Transient, F("Die MatCloud hat gerade ein Problem (Fehler {0}).", "MatCloud has a problem right now (error {0}).", (int)status), inner),
+            _ => new StorageException(StorageErrorKind.Unknown, $"{message ?? F("Die MatCloud antwortet mit Fehler {0}.", "MatCloud answers with error {0}.", (int)status)}{where}", inner),
         };
     }
 

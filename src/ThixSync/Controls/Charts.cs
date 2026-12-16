@@ -110,7 +110,7 @@ public sealed class BarChart : ThemedDrawing
     }
 
     /// <summary>How the highest value is written ("2,3 GB").</summary>
-    public Func<double, string> FormatValue { get; set; } = value => value.ToString("0", Formats.German);
+    public Func<double, string> FormatValue { get; set; } = value => value.ToString("0", Formats.Culture);
 
     public IReadOnlyList<(string Label, double Value)> Bars
     {
@@ -148,7 +148,7 @@ public sealed class BarChart : ThemedDrawing
             }
         }
 
-        var top = new FormattedText(FormatValue(highest), Formats.German, FlowDirection.LeftToRight, Typeface.Default, 11, muted);
+        var top = new FormattedText(FormatValue(highest), Formats.Culture, FlowDirection.LeftToRight, Typeface.Default, 11, muted);
         context.DrawText(top, new Point(0, 2));
 
         for (var index = 0; index < _bars.Count; index++)
@@ -163,7 +163,7 @@ public sealed class BarChart : ThemedDrawing
                 context.DrawRectangle(fill, null, new RoundedRect(new Rect(x, topSpace + chartHeight - barHeight, barWidth, barHeight), 4, 4, 0, 0));
             }
 
-            var text = new FormattedText(label, Formats.German, FlowDirection.LeftToRight, Typeface.Default, 11, muted);
+            var text = new FormattedText(label, Formats.Culture, FlowDirection.LeftToRight, Typeface.Default, 11, muted);
             context.DrawText(text, new Point(slot * index + (slot - text.Width) / 2, height - labelHeight + 6));
         }
     }

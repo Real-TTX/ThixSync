@@ -67,7 +67,7 @@ public sealed class MailProvider : IStorageProvider, IFolderBrowser
         var account = OAuthSecret.Parse(context.Secret)?.Account is { Length: > 0 } signedIn ? signedIn : connection.Get(ConnectionFields.SignedInAs);
         if (account.Length == 0)
         {
-            throw new StorageException(StorageErrorKind.Authentication, $"„{connection.Name}“ ist noch nicht bei Microsoft angemeldet – bitte anmelden.");
+            throw new StorageException(StorageErrorKind.Authentication, F("„{0}“ ist noch nicht bei Microsoft angemeldet – bitte anmelden.", "“{0}” is not signed in to Microsoft yet – please sign in.", connection.Name));
         }
 
         return new MailSettings
@@ -88,7 +88,7 @@ public sealed class MailProvider : IStorageProvider, IFolderBrowser
         var host = connection.Get(ConnectionFields.Host).Trim();
         if (host.Length == 0)
         {
-            throw new StorageException(StorageErrorKind.Unreachable, "Der IMAP-Server der Verbindung fehlt.");
+            throw new StorageException(StorageErrorKind.Unreachable, T("Der IMAP-Server der Verbindung fehlt.", "The IMAP server of the connection is missing."));
         }
 
         var security = ConnectionCatalog.Value(connection, ConnectionFields.MailSecurity) switch

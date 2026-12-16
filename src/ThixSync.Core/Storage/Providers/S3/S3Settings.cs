@@ -53,13 +53,13 @@ internal sealed record S3Settings
         var bucket = Value(ConnectionFields.Bucket);
         if (bucket.Length == 0)
         {
-            throw new StorageException(StorageErrorKind.Unknown, "Es ist kein Bucket angegeben.");
+            throw new StorageException(StorageErrorKind.Unknown, T("Es ist kein Bucket angegeben.", "No bucket is given."));
         }
 
         var keyId = Value(ConnectionFields.AccessKeyId);
         if (keyId.Length == 0 || string.IsNullOrEmpty(context.Secret))
         {
-            throw new StorageException(StorageErrorKind.Authentication, "Schlüssel-ID oder geheimer Schlüssel fehlen.");
+            throw new StorageException(StorageErrorKind.Authentication, T("Schlüssel-ID oder geheimer Schlüssel fehlen.", "The key ID or the secret key is missing."));
         }
 
         var root = StoragePath.Combine(Value(ConnectionFields.BasePath), folder);
@@ -134,7 +134,7 @@ internal sealed record S3Settings
 
         if (!Uri.TryCreate(endpoint, UriKind.Absolute, out var serviceUri) || (serviceUri.Scheme != Uri.UriSchemeHttps && serviceUri.Scheme != Uri.UriSchemeHttp))
         {
-            throw new StorageException(StorageErrorKind.Unknown, "Der Endpunkt ist keine gültige Adresse (https://…).");
+            throw new StorageException(StorageErrorKind.Unknown, T("Der Endpunkt ist keine gültige Adresse (https://…).", "The endpoint is not a valid address (https://…)."));
         }
 
         return new S3Settings

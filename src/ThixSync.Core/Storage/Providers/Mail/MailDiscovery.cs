@@ -44,7 +44,7 @@ internal static class MailDiscovery
         var localPart = address.Trim()[..at];
         if (Known.TryGetValue(domain, out var known))
         {
-            return known;
+            return known with { Source = T("bekannt", "known") }; // the source in the language in force (Known is built once)
         }
 
         using var http = HandlerForTests is { } handler ? new HttpClient(handler, disposeHandler: false) : new HttpClient();
@@ -77,7 +77,7 @@ internal static class MailDiscovery
         {
             if (await AnswersAsync(host, 993, cancellationToken))
             {
-                return new MailServer(host, 993, "ssl", "", "geraten");
+                return new MailServer(host, 993, "ssl", "", T("geraten", "guessed"));
             }
         }
 
@@ -155,19 +155,19 @@ internal static class MailDiscovery
             }
         }
 
-        Add(new MailServer("imap.gmail.com", 993, "ssl", "", "bekannt", ConnectionKind.Gmail), "gmail.com", "googlemail.com");
-        Add(new MailServer("outlook.office365.com", 993, "ssl", "", "bekannt", ConnectionKind.Microsoft365Mail),
+        Add(new MailServer("imap.gmail.com", 993, "ssl", "", "", ConnectionKind.Gmail), "gmail.com", "googlemail.com");
+        Add(new MailServer("outlook.office365.com", 993, "ssl", "", "", ConnectionKind.Microsoft365Mail),
             "outlook.com", "outlook.de", "hotmail.com", "hotmail.de", "live.com", "live.de", "msn.com");
-        Add(new MailServer("imap.gmx.net", 993, "ssl", "", "bekannt"), "gmx.de", "gmx.net", "gmx.at", "gmx.ch");
-        Add(new MailServer("imap.web.de", 993, "ssl", "", "bekannt"), "web.de");
-        Add(new MailServer("secureimap.t-online.de", 993, "ssl", "", "bekannt"), "t-online.de", "magenta.de");
-        Add(new MailServer("imap.mail.me.com", 993, "ssl", "", "bekannt"), "icloud.com", "me.com", "mac.com");
-        Add(new MailServer("imap.mail.yahoo.com", 993, "ssl", "", "bekannt"), "yahoo.com", "yahoo.de", "ymail.com");
-        Add(new MailServer("posteo.de", 993, "ssl", "", "bekannt"), "posteo.de", "posteo.net");
-        Add(new MailServer("imap.mailbox.org", 993, "ssl", "", "bekannt"), "mailbox.org");
-        Add(new MailServer("mx.freenet.de", 993, "ssl", "", "bekannt"), "freenet.de");
-        Add(new MailServer("imap.aol.com", 993, "ssl", "", "bekannt"), "aol.com", "aol.de");
-        Add(new MailServer("imap.1und1.de", 993, "ssl", "", "bekannt"), "online.de", "onlinehome.de");
+        Add(new MailServer("imap.gmx.net", 993, "ssl", "", ""), "gmx.de", "gmx.net", "gmx.at", "gmx.ch");
+        Add(new MailServer("imap.web.de", 993, "ssl", "", ""), "web.de");
+        Add(new MailServer("secureimap.t-online.de", 993, "ssl", "", ""), "t-online.de", "magenta.de");
+        Add(new MailServer("imap.mail.me.com", 993, "ssl", "", ""), "icloud.com", "me.com", "mac.com");
+        Add(new MailServer("imap.mail.yahoo.com", 993, "ssl", "", ""), "yahoo.com", "yahoo.de", "ymail.com");
+        Add(new MailServer("posteo.de", 993, "ssl", "", ""), "posteo.de", "posteo.net");
+        Add(new MailServer("imap.mailbox.org", 993, "ssl", "", ""), "mailbox.org");
+        Add(new MailServer("mx.freenet.de", 993, "ssl", "", ""), "freenet.de");
+        Add(new MailServer("imap.aol.com", 993, "ssl", "", ""), "aol.com", "aol.de");
+        Add(new MailServer("imap.1und1.de", 993, "ssl", "", ""), "online.de", "onlinehome.de");
         return known;
     }
 }

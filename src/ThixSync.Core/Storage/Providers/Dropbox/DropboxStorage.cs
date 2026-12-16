@@ -68,12 +68,12 @@ internal sealed class DropboxStorage : IStorage, IChangeFeed
 
         if (root is not null)
         {
-            throw new StorageException(StorageErrorKind.NotFound, $"Dropbox: „{_rootPath}“ ist eine Datei, kein Ordner.");
+            throw new StorageException(StorageErrorKind.NotFound, F("Dropbox: „{0}“ ist eine Datei, kein Ordner.", "Dropbox: “{0}” is a file, not a folder.", _rootPath));
         }
 
         if (!createRoot)
         {
-            throw new StorageException(StorageErrorKind.NotFound, $"Den Ordner „{_rootPath}“ gibt es bei Dropbox nicht.");
+            throw new StorageException(StorageErrorKind.NotFound, F("Den Ordner „{0}“ gibt es bei Dropbox nicht.", "The folder “{0}” does not exist in Dropbox.", _rootPath));
         }
 
         await CreateFolderAsync("", cancellationToken);
@@ -141,7 +141,7 @@ internal sealed class DropboxStorage : IStorage, IChangeFeed
         var normalized = StoragePath.Normalize(path);
         if (normalized.Length == 0)
         {
-            throw new StorageException(StorageErrorKind.InvalidName, "Dropbox: Eine Datei braucht einen Namen.");
+            throw new StorageException(StorageErrorKind.InvalidName, T("Dropbox: Eine Datei braucht einen Namen.", "Dropbox: A file needs a name."));
         }
 
         var commit = new JsonObject
@@ -164,7 +164,7 @@ internal sealed class DropboxStorage : IStorage, IChangeFeed
             metadata = await UploadInSessionAsync(normalized, commit, content, length, progress, cancellationToken);
         }
 
-        return ToEntry(metadata, normalized) ?? throw new StorageException(StorageErrorKind.Transient, $"Dropbox: Der Upload von „{normalized}“ gab keine Antwort.");
+        return ToEntry(metadata, normalized) ?? throw new StorageException(StorageErrorKind.Transient, F("Dropbox: Der Upload von „{0}“ gab keine Antwort.", "Dropbox: The upload of “{0}” gave no answer.", normalized));
     }
 
     public async Task CreateFolderAsync(string path, CancellationToken cancellationToken)
@@ -191,7 +191,7 @@ internal sealed class DropboxStorage : IStorage, IChangeFeed
         var normalized = StoragePath.Normalize(path);
         if (normalized.Length == 0)
         {
-            throw new StorageException(StorageErrorKind.AccessDenied, "Der Wurzelordner eines Auftrags wird nie gelöscht.");
+            throw new StorageException(StorageErrorKind.AccessDenied, T("Der Wurzelordner eines Auftrags wird nie gelöscht.", "The root folder of a job is never deleted."));
         }
 
         var body = new JsonObject { ["path"] = DropboxPath(normalized) };
@@ -224,7 +224,7 @@ internal sealed class DropboxStorage : IStorage, IChangeFeed
             var existing = await GetMetadataAsync(DropboxPath(to), cancellationToken);
             if (existing is not null && CloudJson.Text(existing, ".tag") == "folder")
             {
-                throw new StorageException(StorageErrorKind.Unknown, $"Dropbox: Am Ziel „{to}“ gibt es schon einen Ordner.");
+                throw new StorageException(StorageErrorKind.Unknown, F("Dropbox: Am Ziel „{0}“ gibt es schon einen Ordner.", "Dropbox: There is already a folder at the target “{0}”.", to));
             }
 
             await DeleteAsync(to, isFolder: false, cancellationToken);

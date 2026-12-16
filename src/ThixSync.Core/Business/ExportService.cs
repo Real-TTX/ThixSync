@@ -109,17 +109,17 @@ public static class ExportService
         }
         catch (JsonException)
         {
-            throw new BusinessException("Die Datei ist kein Export von ThixSync (kein gültiges JSON).");
+            throw new BusinessException(T("Die Datei ist kein Export von ThixSync (kein gültiges JSON).", "The file is not a ThixSync export (no valid JSON)."));
         }
 
         if (export is null || export.Format != ConfigurationExport.FormatName)
         {
-            throw new BusinessException("Die Datei ist kein Export von ThixSync.");
+            throw new BusinessException(T("Die Datei ist kein Export von ThixSync.", "The file is not a ThixSync export."));
         }
 
         if (export.Version > ConfigurationExport.CurrentVersion)
         {
-            throw new BusinessException("Die Datei stammt von einer neueren ThixSync-Version – bitte ThixSync aktualisieren.");
+            throw new BusinessException(T("Die Datei stammt von einer neueren ThixSync-Version – bitte ThixSync aktualisieren.", "The file comes from a newer ThixSync version – please update ThixSync."));
         }
 
         return export;
@@ -151,20 +151,20 @@ public static class ExportService
 
         if (!Enum.IsDefined(connection.Kind))
         {
-            return Item(ImportOutcome.Failed, "Diesen Verbindungstyp kennt diese ThixSync-Version nicht.");
+            return Item(ImportOutcome.Failed, T("Diesen Verbindungstyp kennt diese ThixSync-Version nicht.", "This ThixSync version does not know this connection type."));
         }
 
         if (ConnectionService.Find(connection.Id) is not null)
         {
             connectionIds[connection.Id] = connection.Id;
-            return Item(ImportOutcome.Skipped, "Gibt es hier schon.");
+            return Item(ImportOutcome.Skipped, T("Gibt es hier schon.", "Already exists here."));
         }
 
         var same = SameConnectionHere(connection);
         if (same is not null)
         {
             connectionIds[connection.Id] = same.Id;
-            return Item(ImportOutcome.Skipped, $"Gibt es hier schon als „{same.Name}“.");
+            return Item(ImportOutcome.Skipped, F("Gibt es hier schon als „{0}“.", "Already exists here as “{0}”.", same.Name));
         }
 
         try
@@ -172,7 +172,7 @@ public static class ExportService
             var imported = ConnectionService.Import(connection);
             connectionIds[connection.Id] = imported.Id;
             return Item(ImportOutcome.Imported, ConnectionService.NeedsSecret(imported)
-                ? $"{ConnectionCatalog.Get(imported.Kind).SecretLabel ?? "Anmeldung"} fehlt noch – bitte in ThixSync eingeben."
+                ? F("{0} fehlt noch – bitte in ThixSync eingeben.", "{0} is still missing – please enter it in ThixSync.", ConnectionCatalog.Get(imported.Kind).SecretLabel ?? T("Anmeldung", "Sign-in"))
                 : "");
         }
         catch (BusinessException exception)
@@ -187,7 +187,7 @@ public static class ExportService
 
         if (JobService.Find(job.Id) is not null)
         {
-            return Item(ImportOutcome.Skipped, "Gibt es hier schon.");
+            return Item(ImportOutcome.Skipped, T("Gibt es hier schon.", "Already exists here."));
         }
 
         try

@@ -434,8 +434,9 @@ internal static class SyncStore
         lock (Gate)
         {
             using var command = Connection.CreateCommand();
-            command.CommandText = "UPDATE Run SET Outcome = 4, FinishedAt = $when, Summary = 'Abgebrochen (ThixSync wurde beendet)' WHERE Outcome = 0";
+            command.CommandText = "UPDATE Run SET Outcome = 4, FinishedAt = $when, Summary = $summary WHERE Outcome = 0";
             command.Parameters.AddWithValue("$when", ToMilliseconds(when));
+            command.Parameters.AddWithValue("$summary", T("Abgebrochen (ThixSync wurde beendet)", "Cancelled (ThixSync was closed)"));
             command.ExecuteNonQuery();
         }
     }

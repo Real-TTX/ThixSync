@@ -23,30 +23,30 @@ public sealed class ConnectionsPage : UserControl
 {
     private static readonly ConnectionSort[] Sorts = [ConnectionSort.Name, ConnectionSort.Type, ConnectionSort.Changed];
 
-    private readonly ListToolbar _toolbar = new("Geräte und Verbindungen suchen");
+    private readonly ListToolbar _toolbar = new(T("Geräte und Verbindungen suchen", "Search devices and connections"));
     private readonly ComboBox _group;
     private readonly ComboBox _sort;
     private readonly ListBox _list = new();
     private readonly InfoBar _message = new();
     private readonly InfoBar _policy = new();
     private readonly TextBlock _count = new() { VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Right };
-    private readonly Button _new = Ui.Button("plus", "Neue Verbindung", "MatButton.Primary");
-    private readonly Button _edit = Ui.Button("edit", "Bearbeiten");
-    private readonly Button _test = Ui.Button("plug", "Testen");
-    private readonly Button _delete = Ui.Button("trash", "Löschen", "MatButton.Danger");
+    private readonly Button _new = Ui.Button("plus", T("Neue Verbindung", "New connection"), "MatButton.Primary");
+    private readonly Button _edit = Ui.Button("edit", T("Bearbeiten", "Edit"));
+    private readonly Button _test = Ui.Button("plug", T("Testen", "Test"));
+    private readonly Button _delete = Ui.Button("trash", T("Löschen", "Delete"), "MatButton.Danger");
 
     public ConnectionsPage()
     {
         this.Use(BackgroundProperty, "Mat.Surface");
-        _group = _toolbar.AddChoice("Gruppe", ["Alle Gruppen", .. Enum.GetValues<ConnectionGroup>().Select(ConnectionCatalog.GroupName)], 190);
-        _sort = _toolbar.AddChoice("Sortierung", ["Sortiert nach Name", "Sortiert nach Typ", "Zuletzt geändert"], 190);
+        _group = _toolbar.AddChoice(T("Gruppe", "Group"), [T("Alle Gruppen", "All groups"), .. Enum.GetValues<ConnectionGroup>().Select(ConnectionCatalog.GroupName)], 190);
+        _sort = _toolbar.AddChoice(T("Sortierung", "Sort order"), [T("Sortiert nach Name", "Sorted by name"), T("Sortiert nach Typ", "Sorted by type"), T("Zuletzt geändert", "Last changed")], 190);
         _toolbar.Changed += (_, _) => Refresh();
         _count.Themed("MatText.Muted");
 
         _list.Themed("MatList");
         _list.ItemContainerTheme = Ui.Theme("MatCardRow");
         _list.ItemTemplate = new FuncDataTemplate<Connection>((connection, _) => connection is null ? new Panel() : Row(connection), supportsRecycling: false);
-        AutomationProperties.SetName(_list, "Verbindungen");
+        AutomationProperties.SetName(_list, T("Verbindungen", "Connections"));
         _list.SelectionChanged += (_, _) => ApplyButtons();
         _list.DoubleTapped += (_, _) => Edit();
 
@@ -64,7 +64,7 @@ public sealed class ConnectionsPage : UserControl
 
         var intro = new TextBlock
         {
-            Text = "Alles, womit ThixSync abgleicht: dieser Computer und externe Laufwerke, NAS und Server, Cloud-Speicher und andere Computer mit ThixSync. Jede Verbindung kann Quelle und Ziel sein. Passwörter bleiben auf diesem Computer.",
+            Text = T("Alles, womit ThixSync abgleicht: dieser Computer und externe Laufwerke, NAS und Server, Cloud-Speicher und andere Computer mit ThixSync. Jede Verbindung kann Quelle und Ziel sein. Passwörter bleiben auf diesem Computer.", "Everything ThixSync syncs with: this computer and external drives, NAS and servers, cloud storage and other computers with ThixSync. Every connection can be a source and a target. Passwords stay on this computer."),
             TextWrapping = TextWrapping.Wrap,
             MaxWidth = 900,
             HorizontalAlignment = HorizontalAlignment.Left,
@@ -74,7 +74,7 @@ public sealed class ConnectionsPage : UserControl
         bottom.Children.Add(new ActionBar { Children = { _new, _edit, _test, _delete } });
         bottom.Children.Add(Ui.Cell(_count, 0, 1));
         var page = new DockPanel { Margin = new Thickness(36, 28, 36, 24) };
-        page.Children.Add(Ui.Docked(new TextBlock { Text = "Geräte" }.Themed("MatText.PageTitle"), Dock.Top));
+        page.Children.Add(Ui.Docked(new TextBlock { Text = T("Geräte", "Devices") }.Themed("MatText.PageTitle"), Dock.Top));
         page.Children.Add(Ui.Docked(intro, Dock.Top));
         page.Children.Add(Ui.Docked(_toolbar, Dock.Top));
         page.Children.Add(Ui.Docked(new StackPanel { Children = { _policy, _message } }, Dock.Top));
@@ -104,25 +104,25 @@ public sealed class ConnectionsPage : UserControl
         var type = ConnectionCatalog.Get(connection.Kind);
         if (type.IsBoundToDevice && !string.Equals(connection.DeviceName, AppInfo.MachineName, StringComparison.OrdinalIgnoreCase))
         {
-            return ($"Gehört zu {connection.DeviceName}", "monitor", Tone.Muted);
+            return (F("Gehört zu {0}", "Belongs to {0}", connection.DeviceName), "monitor", Tone.Muted);
         }
 
         if (!AccessPolicy.IsConnectionKindAllowed(connection.Kind))
         {
-            return ("Gesperrt", "lock", Tone.Danger);
+            return (T("Gesperrt", "Blocked"), "lock", Tone.Danger);
         }
 
         if (!StorageProviders.IsSupported(connection.Kind) || !type.IsAvailable)
         {
-            return ("Nicht verfügbar", "x-circle", Tone.Muted);
+            return (T("Nicht verfügbar", "Not available"), "x-circle", Tone.Muted);
         }
 
         if (connection.Kind == ConnectionKind.MatCloud && !CloudSyncService.IsConnected)
         {
-            return ("Cloud nicht verbunden", "cloud", Tone.Warning);
+            return (T("Cloud nicht verbunden", "Cloud not connected"), "cloud", Tone.Warning);
         }
 
-        return ConnectionService.NeedsSecret(connection) ? ("Anmeldung fehlt", "key", Tone.Warning) : ("Bereit", "check", Tone.Success);
+        return ConnectionService.NeedsSecret(connection) ? (T("Anmeldung fehlt", "Sign-in missing"), "key", Tone.Warning) : (T("Bereit", "Ready"), "check", Tone.Success);
     }
 
     public void Refresh()
@@ -130,7 +130,7 @@ public sealed class ConnectionsPage : UserControl
         var locked = AccessPolicy.IsConfigurationLocked;
         if (locked)
         {
-            _policy.Show("Von deiner Organisation festgelegt: Verbindungen lassen sich hier nicht anlegen oder ändern (Richtlinie LockConfiguration).", InfoSeverity.Info);
+            _policy.Show(T("Von deiner Organisation festgelegt: Verbindungen lassen sich hier nicht anlegen oder ändern (Richtlinie LockConfiguration).", "Set by your organization: connections can’t be created or changed here (policy LockConfiguration)."), InfoSeverity.Info);
         }
         else
         {
@@ -143,7 +143,7 @@ public sealed class ConnectionsPage : UserControl
         _list.ItemsSource = connections;
         _list.SelectedItem = connections.FirstOrDefault(connection => connection.Id == selected) ?? connections.FirstOrDefault();
         var all = ConnectionService.List().Count;
-        _count.Text = connections.Count == all ? (all == 1 ? "1 Verbindung" : $"{all} Verbindungen") : $"{connections.Count} von {all} Verbindungen";
+        _count.Text = connections.Count == all ? (all == 1 ? T("1 Verbindung", "1 connection") : F("{0} Verbindungen", "{0} connections", all)) : F("{0} von {1} Verbindungen", "{0} of {1} connections", connections.Count, all);
         ApplyButtons();
     }
 
@@ -189,9 +189,9 @@ public sealed class ConnectionsPage : UserControl
         }
 
         _test.IsEnabled = false;
-        _message.Show($"Teste „{connection.Name}“ …", InfoSeverity.Info);
+        _message.Show(F("Teste „{0}“ …", "Testing “{0}” …", connection.Name), InfoSeverity.Info);
         var result = await ConnectionForm.TestAsync(connection, null);
-        _message.Show(result.Success ? result.Message : $"„{connection.Name}“: {result.Message}", result.Success ? InfoSeverity.Success : InfoSeverity.Error);
+        _message.Show(result.Success ? result.Message : F("„{0}“: {1}", "“{0}”: {1}", connection.Name, result.Message), result.Success ? InfoSeverity.Success : InfoSeverity.Error);
         ApplyButtons();
     }
 

@@ -52,7 +52,7 @@ internal static class CloudHttp
         }
         catch (OperationCanceledException exception) when (!cancellationToken.IsCancellationRequested)
         {
-            throw new StorageException(StorageErrorKind.Transient, $"Der Server antwortet nicht (Zeitüberschreitung){Where(path)}.", exception);
+            throw new StorageException(StorageErrorKind.Transient, F("Der Server antwortet nicht (Zeitüberschreitung){0}.", "The server does not answer (timeout){0}.", Where(path)), exception);
         }
         catch (Exception exception) when (exception is HttpRequestException or IOException)
         {
@@ -72,14 +72,14 @@ internal static class CloudHttp
         {
             var reason = request.HttpRequestError switch
             {
-                HttpRequestError.NameResolutionError => "Der Server wurde nicht gefunden",
-                HttpRequestError.SecureConnectionError => "Die sichere Verbindung zum Server kam nicht zustande",
-                _ => "Der Server ist nicht erreichbar",
+                HttpRequestError.NameResolutionError => T("Der Server wurde nicht gefunden", "The server was not found"),
+                HttpRequestError.SecureConnectionError => T("Die sichere Verbindung zum Server kam nicht zustande", "The secure connection to the server could not be established"),
+                _ => T("Der Server ist nicht erreichbar", "The server cannot be reached"),
             };
             return new StorageException(StorageErrorKind.Unreachable, $"{reason}{Where(path)}.", exception);
         }
 
-        return new StorageException(StorageErrorKind.Transient, $"Die Verbindung zum Server brach ab{Where(path)}.", exception);
+        return new StorageException(StorageErrorKind.Transient, F("Die Verbindung zum Server brach ab{0}.", "The connection to the server broke off{0}.", Where(path)), exception);
     }
 
     /// <summary>The kind of an HTTP error when the service gave no better code.</summary>
@@ -97,15 +97,15 @@ internal static class CloudHttp
     /// <summary>A German sentence for a kind of error (the caller adds the path).</summary>
     public static string Describe(StorageErrorKind kind) => kind switch
     {
-        StorageErrorKind.Authentication => "Die Anmeldung wurde abgelehnt",
-        StorageErrorKind.AccessDenied => "Kein Zugriff",
-        StorageErrorKind.NotFound => "Nicht gefunden",
-        StorageErrorKind.RateLimited => "Der Dienst bittet, langsamer zu machen",
-        StorageErrorKind.QuotaExceeded => "Der Speicherplatz ist voll",
-        StorageErrorKind.Transient => "Vorübergehender Fehler des Servers",
-        StorageErrorKind.InvalidName => "Der Name ist dort nicht erlaubt",
-        StorageErrorKind.Unreachable => "Der Server ist nicht erreichbar",
-        _ => "Der Server meldet einen Fehler",
+        StorageErrorKind.Authentication => T("Die Anmeldung wurde abgelehnt", "The sign-in was rejected"),
+        StorageErrorKind.AccessDenied => T("Kein Zugriff", "No access"),
+        StorageErrorKind.NotFound => T("Nicht gefunden", "Not found"),
+        StorageErrorKind.RateLimited => T("Der Dienst bittet, langsamer zu machen", "The service asks to slow down"),
+        StorageErrorKind.QuotaExceeded => T("Der Speicherplatz ist voll", "The storage space is full"),
+        StorageErrorKind.Transient => T("Vorübergehender Fehler des Servers", "Temporary error of the server"),
+        StorageErrorKind.InvalidName => T("Der Name ist dort nicht erlaubt", "The name is not allowed there"),
+        StorageErrorKind.Unreachable => T("Der Server ist nicht erreichbar", "The server cannot be reached"),
+        _ => T("Der Server meldet einen Fehler", "The server reports an error"),
     };
 
     /// <summary>How long the server asked to wait (Retry-After as seconds or date); null when it did not say.</summary>
@@ -207,7 +207,7 @@ internal static class CloudHttp
         }
         catch (EndOfStreamException exception)
         {
-            throw new StorageException(StorageErrorKind.ChangedWhileReading, "Die Datei wurde beim Lesen kürzer.", exception);
+            throw new StorageException(StorageErrorKind.ChangedWhileReading, T("Die Datei wurde beim Lesen kürzer.", "The file got shorter while it was being read."), exception);
         }
     }
 

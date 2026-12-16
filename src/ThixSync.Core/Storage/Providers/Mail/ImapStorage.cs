@@ -100,7 +100,7 @@ internal sealed partial class ImapStorage : IStorage, IItemTags, IChangeFeed
 
         if (!createRoot)
         {
-            throw new StorageException(StorageErrorKind.NotFound, $"Den Ordner „{_root}“ gibt es in dem Postfach nicht.");
+            throw new StorageException(StorageErrorKind.NotFound, F("Den Ordner „{0}“ gibt es in dem Postfach nicht.", "The folder “{0}” does not exist in the mailbox.", _root));
         }
 
         await EnsureFolderAsync(_root, cancellationToken);
@@ -186,7 +186,7 @@ internal sealed partial class ImapStorage : IStorage, IItemTags, IChangeFeed
     {
         var full = Full(path);
         var (folder, message) = await LocateAsync(full, cancellationToken)
-            ?? throw new StorageException(StorageErrorKind.NotFound, "Die Nachricht ist nicht mehr im Postfach.");
+            ?? throw new StorageException(StorageErrorKind.NotFound, T("Die Nachricht ist nicht mehr im Postfach.", "The message is no longer in the mailbox."));
         var index = _indexes[folder.FullName!];
         var buffer = await UseAsync(async client =>
         {
@@ -204,7 +204,7 @@ internal sealed partial class ImapStorage : IStorage, IItemTags, IChangeFeed
             index.SetRealSize(message.Key, buffer.Length);
             SaveCache(index);
             await buffer.DisposeAsync();
-            throw new StorageException(StorageErrorKind.ChangedWhileReading, "Das Postfach nennt für die Nachricht eine andere Größe, als es sendet.");
+            throw new StorageException(StorageErrorKind.ChangedWhileReading, T("Das Postfach nennt für die Nachricht eine andere Größe, als es sendet.", "The mailbox states a different size for the message than it sends."));
         }
 
         return buffer;
@@ -221,12 +221,12 @@ internal sealed partial class ImapStorage : IStorage, IItemTags, IChangeFeed
         var folderPath = StoragePath.ParentOf(full);
         if (!name.EndsWith(MessageNames.Extension, StringComparison.OrdinalIgnoreCase))
         {
-            throw new StorageException(StorageErrorKind.InvalidName, "In ein Postfach können nur E-Mails (.eml) geschrieben werden.");
+            throw new StorageException(StorageErrorKind.InvalidName, T("In ein Postfach können nur E-Mails (.eml) geschrieben werden.", "Only emails (.eml) can be written to a mailbox."));
         }
 
         if (folderPath.Length == 0)
         {
-            throw new StorageException(StorageErrorKind.InvalidName, "Nachrichten liegen in einem Ordner des Postfachs, nicht ganz oben.");
+            throw new StorageException(StorageErrorKind.InvalidName, T("Nachrichten liegen in einem Ordner des Postfachs, nicht ganz oben.", "Messages are in a folder of the mailbox, not at the top."));
         }
 
         using var bytes = new MemoryStream();
@@ -240,7 +240,7 @@ internal sealed partial class ImapStorage : IStorage, IItemTags, IChangeFeed
         }
         catch (FormatException)
         {
-            throw new StorageException(StorageErrorKind.InvalidName, "Die Datei ist keine gültige E-Mail.");
+            throw new StorageException(StorageErrorKind.InvalidName, T("Die Datei ist keine gültige E-Mail.", "The file is not a valid email."));
         }
 
         if (_settings.IsGmail)
@@ -289,7 +289,7 @@ internal sealed partial class ImapStorage : IStorage, IItemTags, IChangeFeed
             // the server told no UID (no UIDPLUS, no Message-ID): read the folder again and find the message by its own name
             index = await LoadIndexAsync(folder, cancellationToken);
             var own = MessageNames.For(message.Headers, modified, bytes.Length);
-            written = index.Find(own) ?? throw new StorageException(StorageErrorKind.Unknown, "Die Nachricht wurde geschrieben, ist im Postfach aber nicht zu finden.");
+            written = index.Find(own) ?? throw new StorageException(StorageErrorKind.Unknown, T("Die Nachricht wurde geschrieben, ist im Postfach aber nicht zu finden.", "The message was written but cannot be found in the mailbox."));
             index.Rename(own, name);
         }
         else
@@ -305,7 +305,7 @@ internal sealed partial class ImapStorage : IStorage, IItemTags, IChangeFeed
     {
         var full = Full(path);
         var (folder, message) = await LocateAsync(full, cancellationToken)
-            ?? throw new StorageException(StorageErrorKind.NotFound, "Die Nachricht ist nicht mehr im Postfach.");
+            ?? throw new StorageException(StorageErrorKind.NotFound, T("Die Nachricht ist nicht mehr im Postfach.", "The message is no longer in the mailbox."));
         var index = _indexes[folder.FullName!];
         var updated = await UseAsync(async client =>
         {
@@ -384,7 +384,7 @@ internal sealed partial class ImapStorage : IStorage, IItemTags, IChangeFeed
         }
 
         var (source, message) = await LocateAsync(from, cancellationToken)
-            ?? throw new StorageException(StorageErrorKind.NotFound, "Die Nachricht ist nicht mehr im Postfach.");
+            ?? throw new StorageException(StorageErrorKind.NotFound, T("Die Nachricht ist nicht mehr im Postfach.", "The message is no longer in the mailbox."));
         var sourceIndex = _indexes[source.FullName!];
         var target = await EnsureFolderAsync(StoragePath.ParentOf(to), cancellationToken);
         var newName = StoragePath.NameOf(to);
@@ -471,7 +471,7 @@ internal sealed partial class ImapStorage : IStorage, IItemTags, IChangeFeed
             if (_settings.IsGmail)
             {
                 _allMail = list.FirstOrDefault(folder => folder.Attributes.HasFlag(FolderAttributes.All))?.FullName
-                    ?? throw new StorageException(StorageErrorKind.Unknown, "Das Gmail-Postfach zeigt den Ordner „Alle Nachrichten“ nicht (IMAP-Einstellungen von Gmail).");
+                    ?? throw new StorageException(StorageErrorKind.Unknown, T("Das Gmail-Postfach zeigt den Ordner „Alle Nachrichten“ nicht (IMAP-Einstellungen von Gmail).", "The Gmail mailbox does not show the folder “All Mail” (Gmail’s IMAP settings)."));
             }
 
             return MailFolders.From(list, client.Inbox);
@@ -517,7 +517,7 @@ internal sealed partial class ImapStorage : IStorage, IItemTags, IChangeFeed
         await RefreshFoldersAsync(cancellationToken);
         return Folders.Find(path) is { FullName: not null } created
             ? created
-            : throw new StorageException(StorageErrorKind.InvalidName, $"Den Ordner „{path}“ legt das Postfach nicht an.");
+            : throw new StorageException(StorageErrorKind.InvalidName, F("Den Ordner „{0}“ legt das Postfach nicht an.", "The mailbox does not create the folder “{0}”.", path));
     }
 
     private async Task<MailFolderInfo> EnsureTrashAsync(CancellationToken cancellationToken) =>
@@ -542,7 +542,7 @@ internal sealed partial class ImapStorage : IStorage, IItemTags, IChangeFeed
             .ToList();
         if (doomed.FirstOrDefault(folder => folder.Special is not null) is { } special)
         {
-            throw new StorageException(StorageErrorKind.AccessDenied, $"Den Ordner „{special.Path}“ des Postfachs löscht ThixSync nicht.");
+            throw new StorageException(StorageErrorKind.AccessDenied, F("Den Ordner „{0}“ des Postfachs löscht ThixSync nicht.", "ThixSync does not delete the mailbox folder “{0}”.", special.Path));
         }
 
         var trash = await EnsureTrashAsync(cancellationToken);
@@ -572,7 +572,7 @@ internal sealed partial class ImapStorage : IStorage, IItemTags, IChangeFeed
     {
         if (folder.Special is not null)
         {
-            throw new StorageException(StorageErrorKind.AccessDenied, $"Den Ordner „{folder.Path}“ des Postfachs benennt ThixSync nicht um.");
+            throw new StorageException(StorageErrorKind.AccessDenied, F("Den Ordner „{0}“ des Postfachs benennt ThixSync nicht um.", "ThixSync does not rename the mailbox folder “{0}”.", folder.Path));
         }
 
         var parentPath = StoragePath.ParentOf(to);
@@ -881,7 +881,7 @@ internal sealed partial class ImapStorage : IStorage, IItemTags, IChangeFeed
     }
 
     private static StorageException TrashRefused() =>
-        new(StorageErrorKind.AccessDenied, "In den Papierkorb des Postfachs schreibt ThixSync nicht – er ist der Platz für Gelöschtes.");
+        new(StorageErrorKind.AccessDenied, T("In den Papierkorb des Postfachs schreibt ThixSync nicht – er ist der Platz für Gelöschtes.", "ThixSync does not write to the trash of the mailbox – it is the place for deleted items."));
 
     /// <summary>The messages of one folder as far as this run knows them: by key (<see cref="MailMessage.Key"/>), with UID, size, arrival and tags.</summary>
     private sealed class FolderIndex(string fullName, uint uidValidity, CachedFolder cache)

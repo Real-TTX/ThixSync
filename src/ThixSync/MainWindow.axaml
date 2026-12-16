@@ -20,7 +20,7 @@
       <mat:MatTitleBar.Center>
         <!-- Running jobs: always in sight, also on the other pages (a click shows the tab "Aktivität") -->
         <Button x:Name="RunStatus" Theme="{StaticResource MatButton.Ghost}" IsVisible="False" Click="OnRunStatusClick" HorizontalAlignment="Center"
-                AutomationProperties.Name="Laufende Aufträge">
+                AutomationProperties.Name="{mat:T Laufende Aufträge, Running jobs}">
           <StackPanel Orientation="Horizontal" Spacing="10">
             <controls:Spinner Width="16" Height="16" VerticalAlignment="Center" />
             <TextBlock x:Name="RunText" VerticalAlignment="Center" MaxWidth="460" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource Mat.Text}" />

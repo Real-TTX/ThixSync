@@ -45,13 +45,13 @@ internal sealed class AzureBlobClient : IDisposable
         Container = connection.Get(ConnectionFields.Container).Trim();
         if (Account.Length == 0 || Container.Length == 0)
         {
-            throw new StorageException(StorageErrorKind.Unknown, "Speicherkonto und Container müssen angegeben sein.");
+            throw new StorageException(StorageErrorKind.Unknown, T("Speicherkonto und Container müssen angegeben sein.", "Storage account and container must be given."));
         }
 
         var secret = context.Secret?.Trim() ?? "";
         if (secret.Length == 0)
         {
-            throw new StorageException(StorageErrorKind.Authentication, "Der Kontoschlüssel oder das SAS-Token fehlt.");
+            throw new StorageException(StorageErrorKind.Authentication, T("Der Kontoschlüssel oder das SAS-Token fehlt.", "The account key or the SAS token is missing."));
         }
 
         if (ConnectionCatalog.Value(connection, ConnectionFields.AuthMethod) == "sas")
@@ -68,7 +68,7 @@ internal sealed class AzureBlobClient : IDisposable
             }
             catch (FormatException exception)
             {
-                throw new StorageException(StorageErrorKind.Authentication, "Der Kontoschlüssel ist ungültig (Base64 erwartet).", exception);
+                throw new StorageException(StorageErrorKind.Authentication, T("Der Kontoschlüssel ist ungültig (Base64 erwartet).", "The account key is invalid (Base64 expected)."), exception);
             }
         }
 
@@ -84,7 +84,7 @@ internal sealed class AzureBlobClient : IDisposable
 
         if (!Uri.TryCreate(endpoint, UriKind.Absolute, out var endpointUri) || (endpointUri.Scheme != Uri.UriSchemeHttps && endpointUri.Scheme != Uri.UriSchemeHttp))
         {
-            throw new StorageException(StorageErrorKind.Unknown, "Der Endpunkt ist keine gültige Adresse (https://…).");
+            throw new StorageException(StorageErrorKind.Unknown, T("Der Endpunkt ist keine gültige Adresse (https://…).", "The endpoint is not a valid address (https://…)."));
         }
 
         _baseAddress = $"{endpointUri.GetLeftPart(UriPartial.Path).TrimEnd('/')}/{CloudHttp.UriEncode(Container, false)}";
@@ -264,7 +264,7 @@ internal sealed class AzureBlobClient : IDisposable
 
         if (status is "failed" or "aborted")
         {
-            throw new StorageException(StorageErrorKind.Transient, $"Das Kopieren im Speicherkonto ist fehlgeschlagen{CloudHttp.Where(path)}.");
+            throw new StorageException(StorageErrorKind.Transient, F("Das Kopieren im Speicherkonto ist fehlgeschlagen{0}.", "Copying within the storage account failed{0}.", CloudHttp.Where(path)));
         }
     }
 
@@ -331,10 +331,10 @@ internal sealed class AzureBlobClient : IDisposable
         };
         var text = code switch
         {
-            "ContainerNotFound" => $"Den Container „{Container}“ gibt es nicht",
-            "AuthenticationFailed" when _sas is not null => "Das SAS-Token wurde abgelehnt (abgelaufen oder ungültig)",
-            "AuthenticationFailed" => "Die Anmeldung wurde abgelehnt: Speicherkonto oder Kontoschlüssel stimmt nicht",
-            "AuthorizationPermissionMismatch" when _sas is not null => "Das SAS-Token erlaubt das nicht (Berechtigungen prüfen)",
+            "ContainerNotFound" => F("Den Container „{0}“ gibt es nicht", "The container “{0}” does not exist", Container),
+            "AuthenticationFailed" when _sas is not null => T("Das SAS-Token wurde abgelehnt (abgelaufen oder ungültig)", "The SAS token was rejected (expired or invalid)"),
+            "AuthenticationFailed" => T("Die Anmeldung wurde abgelehnt: Speicherkonto oder Kontoschlüssel stimmt nicht", "Sign-in was rejected: the storage account or account key is wrong"),
+            "AuthorizationPermissionMismatch" when _sas is not null => T("Das SAS-Token erlaubt das nicht (Berechtigungen prüfen)", "The SAS token does not allow this (check the permissions)"),
             _ => CloudHttp.Describe(kind),
         };
         var detail = code is { Length: > 0 } ? code : $"HTTP {(int)status}";
@@ -416,7 +416,7 @@ internal sealed class AzureBlobClient : IDisposable
             await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
             using var reader = XmlReader.Create(stream, XmlSettings);
             var document = await XDocument.LoadAsync(reader, LoadOptions.None, cancellationToken);
-            return document.Root ?? throw new XmlException("Leere Antwort.");
+            return document.Root ?? throw new XmlException(T("Leere Antwort.", "Empty answer."));
         }
         catch (Exception exception) when (exception is HttpRequestException or IOException)
         {

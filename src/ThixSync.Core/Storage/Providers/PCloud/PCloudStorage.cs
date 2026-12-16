@@ -25,7 +25,7 @@ internal sealed class PCloudStorage : IStorage
         var userName = connection.Get(ConnectionFields.UserName).Trim();
         if (userName.Length == 0 || string.IsNullOrEmpty(context.Secret))
         {
-            throw new StorageException(StorageErrorKind.Authentication, "E-Mail oder Passwort für pCloud fehlen.");
+            throw new StorageException(StorageErrorKind.Authentication, T("E-Mail oder Passwort für pCloud fehlen.", "Email or password for pCloud is missing."));
         }
 
         _client = new PCloudClient(PCloudClient.ApiFor(ConnectionCatalog.Value(connection, ConnectionFields.Region)), userName, context.Secret, handler);
@@ -61,7 +61,7 @@ internal sealed class PCloudStorage : IStorage
         {
             if (!createRoot)
             {
-                throw new StorageException(StorageErrorKind.NotFound, $"Den Ordner „{_root}“ gibt es bei pCloud nicht.", exception);
+                throw new StorageException(StorageErrorKind.NotFound, F("Den Ordner „{0}“ gibt es bei pCloud nicht.", "The folder “{0}” does not exist in pCloud.", _root), exception);
             }
 
             await EnsureFolderAsync("", cancellationToken);
@@ -135,7 +135,7 @@ internal sealed class PCloudStorage : IStorage
         var normalized = StoragePath.Normalize(path);
         if (normalized.Length == 0)
         {
-            throw new StorageException(StorageErrorKind.InvalidName, "Der Wurzelordner ist keine Datei.");
+            throw new StorageException(StorageErrorKind.InvalidName, T("Der Wurzelordner ist keine Datei.", "The root folder is not a file."));
         }
 
         var parent = StoragePath.ParentOf(normalized);
@@ -151,7 +151,7 @@ internal sealed class PCloudStorage : IStorage
         var normalized = StoragePath.Normalize(path);
         if (normalized.Length == 0)
         {
-            throw new StorageException(StorageErrorKind.AccessDenied, "Der Wurzelordner eines Auftrags wird nie gelöscht.");
+            throw new StorageException(StorageErrorKind.AccessDenied, T("Der Wurzelordner eines Auftrags wird nie gelöscht.", "The root folder of a job is never deleted."));
         }
 
         try
@@ -177,7 +177,7 @@ internal sealed class PCloudStorage : IStorage
         var to = StoragePath.Normalize(toPath);
         if (from.Length == 0 || to.Length == 0)
         {
-            throw new StorageException(StorageErrorKind.InvalidName, "Der Wurzelordner wird nicht verschoben.");
+            throw new StorageException(StorageErrorKind.InvalidName, T("Der Wurzelordner wird nicht verschoben.", "The root folder is not moved."));
         }
 
         if (from == to)

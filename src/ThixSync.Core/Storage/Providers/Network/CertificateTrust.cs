@@ -118,6 +118,8 @@ internal sealed class TlsTrust(string trustedHash, Func<string, string, Cancella
 
     /// <summary>The message when the server shows another certificate than the kept one.</summary>
     public static StorageException Mismatch(string host, Exception? inner = null) => new(StorageErrorKind.Authentication,
-        $"Der Server {host} zeigt ein anderes Zertifikat als bisher. Das kann ein fremder Server sein – ThixSync verbindet deshalb nicht. "
-        + "Wurde das Zertifikat absichtlich getauscht, das gemerkte Zertifikat in der Verbindung zurücksetzen.", inner);
+        F("Der Server {0} zeigt ein anderes Zertifikat als bisher. Das kann ein fremder Server sein – ThixSync verbindet deshalb nicht. "
+          + "Wurde das Zertifikat absichtlich getauscht, das gemerkte Zertifikat in der Verbindung zurücksetzen.",
+          "The server {0} shows a different certificate than before. It may be someone else’s server – so ThixSync does not connect. "
+          + "If the certificate was replaced on purpose, reset the remembered certificate in the connection.", host), inner);
 }

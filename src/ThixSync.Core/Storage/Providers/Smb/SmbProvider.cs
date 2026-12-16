@@ -51,7 +51,7 @@ public sealed class SmbProvider : IStorageProvider, IFolderBrowser
         var parts = StoragePath.Normalize(share).Split('/', StringSplitOptions.RemoveEmptyEntries);
         if (server.Length == 0 || parts.Length == 0)
         {
-            throw new StorageException(StorageErrorKind.Unreachable, "Server und Freigabe der Verbindung müssen angegeben sein.");
+            throw new StorageException(StorageErrorKind.Unreachable, T("Server und Freigabe der Verbindung müssen angegeben sein.", "The connection’s server and share must be given."));
         }
 
         var sub = StoragePath.Combine([.. parts.Skip(1), root]);

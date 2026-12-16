@@ -13,7 +13,7 @@ S3-compatible, Google Drive, OneDrive, SharePoint, Dropbox, Nextcloud/ownCloud, 
 Storage, MEGA, pCloud, Box, Seafile, **ThixSync Remote** (PC to PC), **MatCloud** (MatDrive) and **mailboxes** (IMAP, Gmail,
 Microsoft 365 – docs/MAIL.md: a folder of the mailbox is a folder, a message an .eml file; backup, restore, migration). **MatCloud** (sibling repository
 `../MatCloud`, app id `sync`, the general sync) keeps jobs and connections (never their secrets) the same on every device.
-UI language German; code, comments and identifiers English.
+UI in **German and English** (MatDesign docs/LANGUAGES.md): the system decides, the setting Sprache/Language (Einstellungen › Allgemein) overrides it at the next start; the command line stays German; code, comments and identifiers English.
 
 Tray-Standard (entschieden 13.12.2026): "Anwendung ins Tray minimieren" on and the autostart on (schedules and runs on changes
 need the process); a settings.json without the value keeps the default (no migration).
@@ -36,18 +36,19 @@ updates, autostart, tray, self test, snapshots, CI) comes from ThixSpace / ThixC
     `MemoryMailbox`, `ImapStorageTests` and `MailCloudTests` against `FakeImapServer` – Gmail's manner, XOAUTH2 –, `MailServiceTests`),
     restoring (`RestoreTests`). No internet, no accounts.
   - `tests/ThixSync.UiTests`: the UI rendered headless (every page light/dark, forms, toolbars, pagination, tray, the copies of
-    MatCloud's contract and MatDesktop unchanged, no window writes a colour of its own; `THIXSYNC_SCREENSHOTS=<folder>` keeps screenshots).
+    MatCloud's contract and MatDesktop unchanged, no window writes a colour of its own, `LanguageTests`: every page in English; `THIXSYNC_SCREENSHOTS=<folder>` keeps screenshots).
   Tests never touch real data, the Keychain, the registry or LaunchAgents (`TestData`).
-- **Snapshots:** `dotnet run --project src/ThixSync -- --snapshot docs/images` draws every window headless (light, dark, 1x, natural
+- **Snapshots:** `dotnet run --project src/ThixSync -- --snapshot docs/images [--language en]` (English with it, German without) draws every window headless (light, dark, 1x, natural
   size) from `SampleSync` (Core: connections of every group, the jobs "Dokumente & Fotos", "Projekte NAS", "Fotos Backup",
   "Server Spiegel", two weeks of runs, a running progress, a plan with conflicts) with pinned clock 12.11.2026 14:32, version 1.0.0,
   computer ANNA-PC: `setup-*`, `main-{jobs,jobs-running,activity,overview,job-form-<tab>,job-details,job-history,job-restore,mail-migration,connections,
   connection-types,connection-form,schedules,protocol,run,settings-<tab>,about,folded}`, `toast`, `tray-icon-{windows,macos}[-running]`.
   MatLauncher's store shows `main-jobs`, `main-activity`, `main-connections` from here. A new page: add it to `Snapshot.cs` (and `FileNames`).
+- **Texts: German and English.** Every text a person reads is a pair, German first: `T("Speichern", "Save")` / `F("{0} Aufträge", "{0} jobs", n)` in `src/ThixSync` (global static using of `MatDesktop.MatLanguage`; `MatLanguage.T` in a generic class with a type parameter `T`, e.g. `DataTable<T>`), the same in `src/ThixSync.Core` (`CoreLanguage`), `{mat:T Speichern, Save}` in AXAML. `App.ApplyLanguage` (in `App.Initialize`, from `AppSettings.Language`; `App.LanguageForTests` first) sets the cultures of the process; `Program.Main` starts with `MatRestart.WaitForPrevious`; the row Sprache restarts ThixSync (`App.Restart`). Numbers, sizes and times follow the culture (`Format`, `Formats`: unchanged on a German system). The run protocol's lines, plan reasons and summaries are written in the language in force when the run happens (older runs keep theirs). `ConnectionCatalog.All` is built once per language. Data stays as it is: synced files and folders, the names of conflict copies `(Konflikt …)` and restored files `(wiederhergestellt …)`, the fixed mailbox folders of `MailFolders` (Posteingang, Gesendet …), job and connection names (the default names of a copy or a mail migration are made in the language in force), the sample's names and paths. ThixSync Remote's server messages travel to the other computer in German (the wire protocol). The CLI pins de-DE (its output is not part of the languages). Never change the German text of a pair without the tests (they read German: `GermanTexts` pins it in both test projects; `THIXSYNC_TEST_SYSTEM_CULTURE=en-US` plays an English CI runner – run the tests once with it before a push); `LanguageTests` opens every section, tab and form (also every connection type) in English and fails for a German word. The self test runs in German.
 - `ThixSync.exe --self-test <report>` checks the published (trimmed) program; CI runs it after every Windows publish.
 - **The MatCloud contract** (`src/ThixSync.Core/MatCloud/`) is a COPY: never edit it here. Change it in MatCloud and copy it again
   with `node ../MatCloud/tools/contract-copy.js src/ThixSync.Core`.
-- **MatDesktop** (`src/ThixSync/MatDesktop/`) is a COPY from MatDesign (0.5.1): never edit it here.
+- **MatDesktop** (`src/ThixSync/MatDesktop/`) is a COPY from MatDesign (0.6.1): never edit it here.
 - **The menu of the program on macOS** (MatDesktop's `MatAppMenu`: `UseMatAppMenu()` in `Program.BuildAvaloniaApp`, `MatAppMenu.Install` in
   `App.Initialize`): "Über ThixSync" opens the About page, "Einstellungen …" (⌘,) the settings, both in the main window; "ThixSync beenden"
   (⌘Q) ends as "Beenden" of the menu bar does (`ShutdownRequested` → `ExitApplication`). No `.With(new MacOSPlatformOptions …)` after `UseMatAppMenu()`.
@@ -99,7 +100,7 @@ src/ThixSync.Core      (no UI) models, business layer (static classes), storages
                        per job), TransferMeter (speed history, bytes/s, files/s, ETA), Throttle (global bandwidth), AdaptiveLimiter (AIMD
                        on rate limits), RetryRunner, RunLog, RunSlot/JobQueue/JobLock (MaxConcurrentJobs, lock file per job across
                        processes), ChangeWatchers, PowerStatus), SchedulerService (contract + Engine: schedules, catch-up, start-up,
-                       on change, pause all), ProtocolService (runs and lines: query, pages, overview, cleanup), Format (German numbers),
+                       on change, pause all), ProtocolService (runs and lines: query, pages, overview, cleanup), Format (numbers, sizes, durations in the culture in force),
                        OAuthService (sign-in in the browser), CloudSyncService (MatCloud: sign-in, loop push → pull → long poll),
                        CloudSyncItems (collections "connections" and "jobs"), StoreWatcher (changes of other processes, e.g. the CLI),
                        MailService (is a mailbox, find the server, the migration job), RestoreService (list a backup with its versions, restore;
@@ -137,66 +138,8 @@ src/ThixSync           (Avalonia app)
                        Übertragung | Remote | Cloud | Updates | Erweitert), AboutPage, MailMigrationPage (Postfach umziehen)
   Controls/            the reusable parts: ListToolbar (search, filters, sort), DataTable<T> (header + rows in a card), Pager, FormFields
                        (errors at fields across tabs), ChoiceCards, ConnectionPicker, FolderPairsEditor, WeekdayPicker, JobCard,
-                       ActivityPanel, Sparkline, BarChart, SyncArrow, Spinner, StatePill/StatTile/EmptyState, Formats (de-DE numbers and
-                       times), ActionBar, IconLabel, InfoBar, FormErrors
-src/ThixSync.Cli` → `thixsync-cli` (never `thixsync`: it would clash with ThixSync.exe, names ignore case): `list`,
-  `run <job> [--preview [--all]] [--confirm-deletes] [--json] [--quiet]`, `restore <job> [path …] [--version <stamp>] [--to <connection>:<folder>]
-  [--existing skip|copy|replace] [--pair <n>] [--preview] [--json]`, `status`, `runs`, `log <run>`, `connections`, `test`,
-  `pause`, `resume`, `export`, `import` (`ExportService`: no secrets, ids kept, existing skipped), `help`, `--version`. Same data
-  folder as the app, only the business layer; it never starts the scheduler. Exit codes (`ExitCodes.cs`): 0 ok, 1 warnings/conflicts/
-  needs confirmation, 2 failed, 3 usage, 4 not found, 5 business error, 130 Ctrl+C. `scripts/smoke-test-cli.sh <exe>` checks a
-  published CLI. On Windows CI embeds the CLI into ThixSync.exe (`-p:ThixSyncCliPath=<file>`); `InstallService` extracts it next to
-  ThixSync.exe and – install option `cli-path` – adds the program folder to the user's PATH; uninstall removes both.
-
-## Map
-
-```
-src/ThixSync.Core      (no UI) models, business layer (static classes), storages, infrastructure, native code
-  MatCloud/            COPY of MatCloud's contract 1.7.0 (CloudApps.Sync, general sync, Drive API, sign-in, CloudHandoff)
-  Models/              Connection (+ ConnectionKind, ConnectionGroup, SyncState), SyncJob (FolderPair, SyncMode, JobFilter, JobOptions,
-                       JobSchedule, ConflictPolicy), SyncRun (+ RunEntry, RunTrigger, RunOutcome), SyncPlan (PlanItem, PlanAction,
-                       ConflictChoice, RunProgress, ActiveTransfer), Restore (RestoreItem, RestoreRequest, RestoreExisting, RestoreResult), AppSettings (Remote, OAuthClients, Cloud; the main window WindowX / WindowY /
-                       WindowWidth / WindowHeight / WindowMode – MatDesktop's MatWindowPlacement, only SettingsService.Remember writes it),
-                       InstallerConfig, BusinessException
-  Storage/             IStorage (THE contract of every provider: list, get, read, write atomically, folders, delete, move; StorageCapabilities,
-                       StorageFeatures, StorageException + StorageErrorKind; ILocalStorage, IChangeFeed), StorageProvider (StorageContext,
-                       IStorageProvider – found by reflection, IFolderBrowser, StorageProviders), StoragePath (relative '/' paths),
-                       ConnectionCatalog (every type: group, icon, sign-in, the fields with FieldType/FieldTab/VisibleWhen – the UI draws
-                       the type picker and the form from it, the business layer validates against it), ItemTags (the tags of a file: mail
-                       flags, Gmail labels; three-way merge), MailboxIndexStorage (the file side of a mailbox: flags and arrival in .mailbox.json)
-    Providers/         Local (this computer, external drives by volume id, LocalStorage = base of every mounted share), Smb, Nfs, Nas
-                       (Synology/QNAP → SMB/WebDAV/SFTP), Sftp (SFTP, rsync over SSH with `find -printf` listing, Hetzner), Ftp, WebDav
-                       (WebDAV, Nextcloud with X-OC-Mtime), Seafile, S3 (own SigV4; S3, Wasabi, B2, GCS; multipart), Azure, Mega, PCloud,
-                       OAuth (PKCE + loopback, token source, CloudApi), GoogleDrive, OneDrive (OneDrive + SharePoint via Graph, delta),
-                       Dropbox, Box, Remote (client of ThixSync Remote), MatCloud (MatDrive), Network (pool, folder walker, TLS trust on
-                       first use, HTTP client and error mapping), Mail (ImapStorage + .Gmail: IMAP with MailKit, MailFolders – the special
-                       folders under fixed names –, MessageNames, MailCache – names per UID –, MailErrors, MailDiscovery – the server of an
-                       address –; MailProvider for IMAP, Gmail, Microsoft 365)
-  Business/            ConnectionService (CRUD + checks, secrets protected via TokenStore and never synced, Open, TestAsync, ListFoldersAsync,
-                       learned values), JobService (CRUD + checks: pairs never overlap, schedule, options; NextRun, Describe*),
-                       JobRunner (contract) + Engine/ (Scanner → PathFilter → Planner → Executor with two lanes (small files with full
-                       parallelism, large ones limited), ItemOperations, Transfers (OS copy local→local, streams otherwise, hash on the
-                       fly), Versions (.thixsync/versions/<run>/…), StateBook + Infrastructure/JobStateStore (state per job, one SQLite
-                       per job), TransferMeter (speed history, bytes/s, files/s, ETA), Throttle (global bandwidth), AdaptiveLimiter (AIMD
-                       on rate limits), RetryRunner, RunLog, RunSlot/JobQueue/JobLock (MaxConcurrentJobs, lock file per job across
-                       processes), ChangeWatchers, PowerStatus), SchedulerService (contract + Engine: schedules, catch-up, start-up,
-                       on change, pause all), ProtocolService (runs and lines: query, pages, overview, cleanup), Format (German numbers),
-                       OAuthService (sign-in in the browser), CloudSyncService (MatCloud: sign-in, loop push → pull → long poll),
-                       CloudSyncItems (collections "connections" and "jobs"), StoreWatcher (changes of other processes, e.g. the CLI),
-                       MailService (is a mailbox, find the server, the migration job), RestoreService (list a backup with its versions, restore;
-                       RunTrigger.Restore), ExportService, SettingsService, AccessPolicy, AutostartService, InstallService, InstallerOptions, UpdateService
-                       (the restart says "--tray"; asked for in the window or with the window open, the marker
-                       "show-window-after-update" in the update folder brings the window back: ShowWindowAfterUpdate /
-                       TakeShowWindowAfterUpdate), MacAppBundle
-  Remote/              RemoteServer (contract + implementation: TLS listener, pairing with a code bound to the certificate, device keys,
-                       shares, discovery), RemoteSession, RemoteWire, RemoteSecurity, RemoteProtocol (the protocol, documented there)
-  Infrastructure/      SyncStore (SQLite sync.db: Connection, Job, Run, RunEntry; tombstones for the cloud; data_version), JobStateStore,
-                       SettingsStore, TokenStore (DPAPI / Keychain), CloudClient, AppPaths, AppInfo, AppClock, Log, ProblemReports
-  Platform/            NetworkShares (SMB/NFS: Windows WNetAddConnection2, macOS NetFS / mount_nfs), FileSystemActions, WindowActivation,
-                       Windows/ShellLink, Windows/EnvironmentChange, Mac/ObjC, Mac/MacTrash
-src/ThixSync           (Avalonia app) App / Program, MainWindow (MatTitleBar with the running jobs and their speed, MatNav: Synchronisationen,
-                       Geräte, Zeitpläne, Protokolle | Einstellungen; foot: cloud state, version = About), Pages/, Controls/, Tray/, Setup/,
-                       Dialogs/, TrayBehavior ("Anwendung ins Tray minimieren"), Snapshot.cs, SelfTest.cs
+                       ActivityPanel, Sparkline, BarChart, SyncArrow, Spinner, StatePill/StatTile/EmptyState, Formats (numbers and times in
+                       the culture in force), ActionBar, IconLabel, InfoBar, FormErrors
 src/ThixSync.Cli       the command line (CliApp, CommandLine, Commands, *Commands, ProgressLine, CliHost, ExitCodes)
 tests/ThixSync.Tests   core, engine, providers, Remote, cloud sync, CLI, platform
 tests/ThixSync.UiTests the UI headless

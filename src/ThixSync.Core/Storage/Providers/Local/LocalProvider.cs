@@ -19,7 +19,7 @@ public sealed class LocalProvider : IStorageProvider, IFolderBrowser
         {
             if (!Path.IsPathFullyQualified(context.Folder))
             {
-                throw new StorageException(StorageErrorKind.InvalidName, "Der Ordner muss ein vollständiger Pfad sein.");
+                throw new StorageException(StorageErrorKind.InvalidName, T("Der Ordner muss ein vollständiger Pfad sein.", "The folder must be a full path."));
             }
 
             return new LocalStorage(context.Folder, ConnectionKind.Local);
@@ -27,7 +27,7 @@ public sealed class LocalProvider : IStorageProvider, IFolderBrowser
 
         var volume = Volumes.Find(context.Connection.Get(ConnectionFields.VolumeId), context.Connection.Get(ConnectionFields.VolumeLabel))
             ?? throw new StorageException(StorageErrorKind.Unreachable,
-                $"Das Laufwerk „{context.Connection.Get(ConnectionFields.VolumeLabel)}“ ist nicht angeschlossen.");
+                F("Das Laufwerk „{0}“ ist nicht angeschlossen.", "The drive “{0}” is not connected.", context.Connection.Get(ConnectionFields.VolumeLabel)));
         var relative = StoragePath.Normalize(context.Folder);
         var root = relative.Length == 0 ? volume.RootPath : Path.Combine(volume.RootPath, relative.Replace('/', Path.DirectorySeparatorChar));
         return new LocalStorage(root, ConnectionKind.ExternalDrive, $"{volume.Label}/{relative}");
@@ -51,7 +51,7 @@ public sealed class LocalProvider : IStorageProvider, IFolderBrowser
         else
         {
             var volume = Volumes.Find(context.Connection.Get(ConnectionFields.VolumeId), context.Connection.Get(ConnectionFields.VolumeLabel))
-                ?? throw new StorageException(StorageErrorKind.Unreachable, "Das Laufwerk ist nicht angeschlossen.");
+                ?? throw new StorageException(StorageErrorKind.Unreachable, T("Das Laufwerk ist nicht angeschlossen.", "The drive is not connected."));
             root = Path.Combine(volume.RootPath, StoragePath.Normalize(folder).Replace('/', Path.DirectorySeparatorChar));
         }
 

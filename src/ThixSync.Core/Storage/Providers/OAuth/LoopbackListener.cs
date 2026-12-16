@@ -131,12 +131,13 @@ internal sealed class LoopbackListener : IDisposable
 
     private static async Task RespondAsync(TcpClient client, bool failed, CancellationToken cancellationToken)
     {
-        var title = failed ? "Anmeldung nicht abgeschlossen" : "Anmeldung abgeschlossen";
+        var title = failed ? T("Anmeldung nicht abgeschlossen", "Sign-in not completed") : T("Anmeldung abgeschlossen", "Sign-in completed");
         var text = failed
-            ? "ThixSync zeigt dir, was nicht geklappt hat. Du kannst dieses Fenster schließen."
-            : "Anmeldung abgeschlossen – du kannst dieses Fenster schließen.";
+            ? T("ThixSync zeigt dir, was nicht geklappt hat. Du kannst dieses Fenster schließen.", "ThixSync shows you what went wrong. You can close this window.")
+            : T("Anmeldung abgeschlossen – du kannst dieses Fenster schließen.", "Sign-in completed – you can close this window.");
+        var lang = IsGerman ? "de" : "en";
         var html = $$"""
-            <!doctype html><html lang="de"><head><meta charset="utf-8"><title>ThixSync – {{title}}</title>
+            <!doctype html><html lang="{{lang}}"><head><meta charset="utf-8"><title>ThixSync – {{title}}</title>
             <style>body{font-family:-apple-system,'Segoe UI',sans-serif;background:#F5F6F8;color:#111827;display:flex;align-items:center;justify-content:center;height:100vh;margin:0}
             div{background:#fff;border:1px solid #E5E7EB;border-radius:16px;padding:32px 40px;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.06)}
             h1{font-size:20px;margin:0 0 8px}p{color:#6B7280;margin:0}</style></head>

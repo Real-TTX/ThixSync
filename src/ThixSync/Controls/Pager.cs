@@ -15,8 +15,8 @@ public sealed class Pager : StackPanel
 {
     private readonly TextBlock _range = new() { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) };
     private readonly TextBlock _position = new() { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0), MinWidth = 96, TextAlignment = Avalonia.Media.TextAlignment.Center };
-    private readonly Button _previous = IconButton("chevron-left", "Vorherige Seite");
-    private readonly Button _next = IconButton("chevron-right", "Nächste Seite");
+    private readonly Button _previous = IconButton("chevron-left", T("Vorherige Seite", "Previous page"));
+    private readonly Button _next = IconButton("chevron-right", T("Nächste Seite", "Next page"));
     private readonly bool _hideWhenSingle;
 
     public Pager(bool hideWhenSingle = false)
@@ -60,8 +60,8 @@ public sealed class Pager : StackPanel
         TotalCount = totalCount;
         var from = totalCount == 0 ? 0 : pageIndex * pageSize + 1;
         var to = Math.Min(totalCount, (pageIndex + 1) * pageSize);
-        _range.Text = totalCount == 0 ? "Keine Einträge" : $"{Formats.Count(from)}–{Formats.Count(to)} von {Formats.Count(totalCount)}";
-        _position.Text = $"Seite {pageIndex + 1} von {PageCount}";
+        _range.Text = totalCount == 0 ? T("Keine Einträge", "No entries") : F("{0}–{1} von {2}", "{0}–{1} of {2}", Formats.Count(from), Formats.Count(to), Formats.Count(totalCount));
+        _position.Text = F("Seite {0} von {1}", "Page {0} of {1}", pageIndex + 1, PageCount);
         _previous.IsEnabled = pageIndex > 0;
         _next.IsEnabled = pageIndex + 1 < PageCount;
         var paged = PageCount > 1;

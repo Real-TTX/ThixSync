@@ -60,19 +60,19 @@ internal static class HttpStorageClient
         var code = (int)response.StatusCode;
         return code switch
         {
-            401 => new StorageException(StorageErrorKind.Authentication, "Die Anmeldung wurde abgelehnt – stimmen Benutzername und Passwort?"),
-            403 => new StorageException(StorageErrorKind.AccessDenied, $"Kein Zugriff{where}."),
-            404 or 410 => new StorageException(StorageErrorKind.NotFound, $"Nicht gefunden{where}."),
-            409 => new StorageException(StorageErrorKind.NotFound, $"Der übergeordnete Ordner fehlt{where}."),
-            413 => new StorageException(StorageErrorKind.QuotaExceeded, $"Die Datei ist für den Server zu groß{where}."),
-            414 or 400 when what == "name" => new StorageException(StorageErrorKind.InvalidName, $"Der Server nimmt diesen Namen nicht an{where}."),
-            423 => new StorageException(StorageErrorKind.Locked, $"Die Datei ist auf dem Server gesperrt{where}."),
-            429 => new StorageException(StorageErrorKind.RateLimited, "Der Server bittet um eine Pause (zu viele Anfragen).") { RetryAfter = RetryAfterOf(response) },
-            507 => new StorageException(StorageErrorKind.QuotaExceeded, "Auf dem Server ist kein Platz mehr (Speicher voll oder Kontingent erreicht)."),
-            503 when RetryAfterOf(response) is { } wait => new StorageException(StorageErrorKind.RateLimited, "Der Server ist gerade ausgelastet.") { RetryAfter = wait },
-            >= 500 => new StorageException(StorageErrorKind.Transient, $"Fehler auf dem Server (HTTP {code}){where}."),
-            >= 300 and < 400 => new StorageException(StorageErrorKind.Unknown, $"Der Server leitet auf eine andere Adresse um (HTTP {code}) – stimmt die Adresse der Verbindung?"),
-            _ => new StorageException(StorageErrorKind.Unknown, $"Der Server hat die Anfrage abgelehnt (HTTP {code}){where}."),
+            401 => new StorageException(StorageErrorKind.Authentication, T("Die Anmeldung wurde abgelehnt – stimmen Benutzername und Passwort?", "The sign-in was refused – are the user name and password correct?")),
+            403 => new StorageException(StorageErrorKind.AccessDenied, F("Kein Zugriff{0}.", "No access{0}.", where)),
+            404 or 410 => new StorageException(StorageErrorKind.NotFound, F("Nicht gefunden{0}.", "Not found{0}.", where)),
+            409 => new StorageException(StorageErrorKind.NotFound, F("Der übergeordnete Ordner fehlt{0}.", "The parent folder is missing{0}.", where)),
+            413 => new StorageException(StorageErrorKind.QuotaExceeded, F("Die Datei ist für den Server zu groß{0}.", "The file is too large for the server{0}.", where)),
+            414 or 400 when what == "name" => new StorageException(StorageErrorKind.InvalidName, F("Der Server nimmt diesen Namen nicht an{0}.", "The server does not accept this name{0}.", where)),
+            423 => new StorageException(StorageErrorKind.Locked, F("Die Datei ist auf dem Server gesperrt{0}.", "The file is locked on the server{0}.", where)),
+            429 => new StorageException(StorageErrorKind.RateLimited, T("Der Server bittet um eine Pause (zu viele Anfragen).", "The server asks for a pause (too many requests).")) { RetryAfter = RetryAfterOf(response) },
+            507 => new StorageException(StorageErrorKind.QuotaExceeded, T("Auf dem Server ist kein Platz mehr (Speicher voll oder Kontingent erreicht).", "There is no space left on the server (storage full or quota reached).")),
+            503 when RetryAfterOf(response) is { } wait => new StorageException(StorageErrorKind.RateLimited, T("Der Server ist gerade ausgelastet.", "The server is busy right now.")) { RetryAfter = wait },
+            >= 500 => new StorageException(StorageErrorKind.Transient, F("Fehler auf dem Server (HTTP {0}){1}.", "Error on the server (HTTP {0}){1}.", code, where)),
+            >= 300 and < 400 => new StorageException(StorageErrorKind.Unknown, F("Der Server leitet auf eine andere Adresse um (HTTP {0}) – stimmt die Adresse der Verbindung?", "The server redirects to another address (HTTP {0}) – is the address of the connection correct?", code)),
+            _ => new StorageException(StorageErrorKind.Unknown, F("Der Server hat die Anfrage abgelehnt (HTTP {0}){1}.", "The server refused the request (HTTP {0}){1}.", code, where)),
         };
     }
 
@@ -99,21 +99,21 @@ internal static class HttpStorageClient
 
         if (exception is OperationCanceledException or TimeoutException)
         {
-            return new StorageException(StorageErrorKind.Transient, $"{host} antwortet nicht rechtzeitig.", exception);
+            return new StorageException(StorageErrorKind.Transient, F("{0} antwortet nicht rechtzeitig.", "{0} does not answer in time.", host), exception);
         }
 
         if (exception is HttpRequestException { InnerException: AuthenticationException })
         {
-            return new StorageException(StorageErrorKind.Authentication, $"Die sichere Verbindung zu {host} ist fehlgeschlagen (Zertifikat ungültig oder nicht vertrauenswürdig).", exception);
+            return new StorageException(StorageErrorKind.Authentication, F("Die sichere Verbindung zu {0} ist fehlgeschlagen (Zertifikat ungültig oder nicht vertrauenswürdig).", "The secure connection to {0} failed (certificate invalid or not trusted).", host), exception);
         }
 
         if (exception is HttpRequestException { HttpRequestError: HttpRequestError.NameResolutionError or HttpRequestError.ConnectionError } or SocketException)
         {
-            return new StorageException(StorageErrorKind.Unreachable, $"{host} ist nicht erreichbar.", exception);
+            return new StorageException(StorageErrorKind.Unreachable, F("{0} ist nicht erreichbar.", "{0} is not reachable.", host), exception);
         }
 
         return exception is HttpRequestException or IOException
-            ? new StorageException(StorageErrorKind.Transient, $"Die Verbindung zu {host} wurde unterbrochen.", exception)
+            ? new StorageException(StorageErrorKind.Transient, F("Die Verbindung zu {0} wurde unterbrochen.", "The connection to {0} was interrupted.", host), exception)
             : exception;
     }
 

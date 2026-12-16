@@ -38,7 +38,7 @@ public static class ConnectionService
     public static Connection? Find(Guid id) => List().FirstOrDefault(connection => connection.Id == id);
 
     public static Connection Get(Guid id) =>
-        Find(id) ?? throw new BusinessException("Diese Verbindung gibt es nicht mehr.");
+        Find(id) ?? throw new BusinessException(T("Diese Verbindung gibt es nicht mehr.", "This connection no longer exists."));
 
     /// <summary>
     /// Searches, filters and sorts the list (the toolbar of the page). <paramref name="search"/> matches name, type and address.
@@ -141,25 +141,25 @@ public static class ConnectionService
         var type = ConnectionCatalog.Get(connection.Kind);
         if (type.IsBoundToDevice && !string.Equals(connection.DeviceName, AppInfo.MachineName, StringComparison.OrdinalIgnoreCase))
         {
-            reason = $"Gehört zu {connection.DeviceName}.";
+            reason = F("Gehört zu {0}.", "Belongs to {0}.", connection.DeviceName);
             return false;
         }
 
         if (!StorageProviders.IsSupported(connection.Kind))
         {
-            reason = "Dieser Verbindungstyp ist in dieser Version noch nicht verfügbar.";
+            reason = T("Dieser Verbindungstyp ist in dieser Version noch nicht verfügbar.", "This connection type is not available in this version yet.");
             return false;
         }
 
         if (connection.Kind == ConnectionKind.MatCloud && !CloudSyncService.IsConnected)
         {
-            reason = "Diesen Computer zuerst mit der MatCloud verbinden (Einstellungen › Cloud).";
+            reason = T("Diesen Computer zuerst mit der MatCloud verbinden (Einstellungen › Cloud).", "Connect this computer to MatCloud first (Settings › Cloud).");
             return false;
         }
 
         if (NeedsSecret(connection))
         {
-            reason = type.Auth == AuthKind.OAuth ? "Auf diesem Computer noch nicht angemeldet." : $"{type.SecretLabel} fehlt auf diesem Computer.";
+            reason = type.Auth == AuthKind.OAuth ? T("Auf diesem Computer noch nicht angemeldet.", "Not signed in on this computer yet.") : F("{0} fehlt auf diesem Computer.", "{0} is missing on this computer.", type.SecretLabel);
             return false;
         }
 
@@ -189,42 +189,42 @@ public static class ConnectionService
         var type = ConnectionCatalog.Get(connection.Kind);
         if (!type.IsAvailable)
         {
-            throw new BusinessException("Dieser Verbindungstyp ist auf diesem Computer nicht verfügbar.", "Kind");
+            throw new BusinessException(T("Dieser Verbindungstyp ist auf diesem Computer nicht verfügbar.", "This connection type is not available on this computer."), "Kind");
         }
 
         AccessPolicy.EnsureConnectionKindAllowed(connection.Kind);
         var existing = Find(connection.Id);
         if (existing is not null && existing.Kind != connection.Kind)
         {
-            throw new BusinessException("Der Typ einer Verbindung lässt sich nicht ändern – lege eine neue an.", "Kind");
+            throw new BusinessException(T("Der Typ einer Verbindung lässt sich nicht ändern – lege eine neue an.", "The type of a connection can’t be changed – create a new one."), "Kind");
         }
 
         var name = connection.Name.Trim();
         if (name.Length == 0)
         {
-            throw new BusinessException("Bitte einen Namen eingeben.", nameof(Connection.Name));
+            throw new BusinessException(T("Bitte einen Namen eingeben.", "Please enter a name."), nameof(Connection.Name));
         }
 
         if (name.Length > 100)
         {
-            throw new BusinessException("Der Name ist zu lang (höchstens 100 Zeichen).", nameof(Connection.Name));
+            throw new BusinessException(T("Der Name ist zu lang (höchstens 100 Zeichen).", "The name is too long (at most 100 characters)."), nameof(Connection.Name));
         }
 
         if (List().Any(other => other.Id != connection.Id && string.Equals(other.Name, name, StringComparison.CurrentCultureIgnoreCase)))
         {
-            throw new BusinessException("Eine Verbindung mit diesem Namen gibt es schon.", nameof(Connection.Name));
+            throw new BusinessException(T("Eine Verbindung mit diesem Namen gibt es schon.", "A connection with this name already exists."), nameof(Connection.Name));
         }
 
         var settings = CleanSettings(type, connection.Settings);
         Validate(type, settings);
         if (type.IsSecretRequired(settings) && secret is { Length: 0 })
         {
-            throw new BusinessException($"Bitte {type.SecretLabel} eingeben.", "Secret");
+            throw new BusinessException(F("Bitte {0} eingeben.", "Please enter “{0}”.", type.SecretLabel), "Secret");
         }
 
         if (type.IsSecretRequired(settings) && secret is null && existing is null)
         {
-            throw new BusinessException($"Bitte {type.SecretLabel} eingeben.", "Secret");
+            throw new BusinessException(F("Bitte {0} eingeben.", "Please enter “{0}”.", type.SecretLabel), "Secret");
         }
 
         var now = AppClock.UtcNow;
@@ -268,24 +268,24 @@ public static class ConnectionService
         var type = ConnectionCatalog.Get(connection.Kind);
         if (!type.IsAvailable)
         {
-            throw new BusinessException("Dieser Verbindungstyp ist auf diesem Computer nicht verfügbar.", "Kind");
+            throw new BusinessException(T("Dieser Verbindungstyp ist auf diesem Computer nicht verfügbar.", "This connection type is not available on this computer."), "Kind");
         }
 
         AccessPolicy.EnsureConnectionKindAllowed(connection.Kind);
         if (Find(connection.Id) is not null)
         {
-            throw new BusinessException("Diese Verbindung gibt es schon.");
+            throw new BusinessException(T("Diese Verbindung gibt es schon.", "This connection already exists."));
         }
 
         var name = connection.Name.Trim();
         if (name.Length is 0 or > 100)
         {
-            throw new BusinessException("Der Name fehlt oder ist zu lang (höchstens 100 Zeichen).", nameof(Connection.Name));
+            throw new BusinessException(T("Der Name fehlt oder ist zu lang (höchstens 100 Zeichen).", "The name is missing or too long (at most 100 characters)."), nameof(Connection.Name));
         }
 
         if (List().Any(other => string.Equals(other.Name, name, StringComparison.CurrentCultureIgnoreCase)))
         {
-            throw new BusinessException("Eine Verbindung mit diesem Namen gibt es schon.", nameof(Connection.Name));
+            throw new BusinessException(T("Eine Verbindung mit diesem Namen gibt es schon.", "A connection with this name already exists."), nameof(Connection.Name));
         }
 
         var settings = CleanSettings(type, connection.Settings);
@@ -316,7 +316,7 @@ public static class ConnectionService
         var users = JobService.List().Where(job => job.SourceConnectionId == id || job.TargetConnectionId == id).Select(job => job.Name).ToList();
         if (users.Count > 0)
         {
-            throw new BusinessException($"Die Verbindung wird noch von {string.Join(", ", users.Select(name => $"„{name}“"))} verwendet.");
+            throw new BusinessException(F("Die Verbindung wird noch von {0} verwendet.", "The connection is still used by {1}.", string.Join(", ", users.Select(name => $"„{name}“")), string.Join(", ", users.Select(name => $"“{name}”"))));
         }
 
         TokenStore.Delete(SecretAccount(connection.Id));
@@ -330,7 +330,7 @@ public static class ConnectionService
     {
         if (!IsUsableHere(connection, out var reason))
         {
-            throw new BusinessException($"„{connection.Name}“ ist hier nicht nutzbar: {reason}");
+            throw new BusinessException(F("„{0}“ ist hier nicht nutzbar: {1}", "“{0}” can’t be used here: {1}", connection.Name, reason));
         }
 
         var provider = StorageProviders.Find(connection.Kind)!;
@@ -344,7 +344,7 @@ public static class ConnectionService
         try
         {
             var provider = StorageProviders.Find(connection.Kind)
-                ?? throw new BusinessException("Dieser Verbindungstyp ist in dieser Version noch nicht verfügbar.");
+                ?? throw new BusinessException(T("Dieser Verbindungstyp ist in dieser Version noch nicht verfügbar.", "This connection type is not available in this version yet."));
             var context = ContextFor(connection, "") with { Secret = secret ?? ReadSecret(connection.Id) };
             await using var storage = provider.Open(context);
             await storage.ConnectAsync(createRoot: false, cancellationToken);
@@ -358,7 +358,7 @@ public static class ConnectionService
             }
 
             var time = AppClock.UtcNow - started;
-            return new ConnectionTestResult(true, $"Verbunden mit {storage.DisplayName} ({time.TotalMilliseconds.ToString("0", CultureInfo.CurrentCulture)} ms).");
+            return new ConnectionTestResult(true, F("Verbunden mit {0} ({1} ms).", "Connected to {0} ({1} ms).", storage.DisplayName, time.TotalMilliseconds.ToString("0", CultureInfo.CurrentCulture)));
         }
         catch (StorageException exception)
         {
@@ -515,7 +515,7 @@ public static class ConnectionService
             var value = settings.GetValueOrDefault(field.Key, "");
             if (field.Required && value.Length == 0 && field.Default.Length == 0 && field.Type != FieldType.ReadOnly)
             {
-                throw new BusinessException($"Bitte „{field.Label}“ angeben.", field.Key);
+                throw new BusinessException(F("Bitte „{0}“ angeben.", "Please enter “{0}”.", field.Label), field.Key);
             }
 
             if (value.Length == 0)
@@ -526,18 +526,18 @@ public static class ConnectionService
             switch (field.Type)
             {
                 case FieldType.Number when !int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var number) || number is < 1 or > 65535:
-                    throw new BusinessException($"„{field.Label}“ muss eine Zahl zwischen 1 und 65535 sein.", field.Key);
+                    throw new BusinessException(F("„{0}“ muss eine Zahl zwischen 1 und 65535 sein.", "“{0}” must be a number between 1 and 65535.", field.Label), field.Key);
                 case FieldType.Url when !Uri.TryCreate(value, UriKind.Absolute, out var uri) || (uri.Scheme != Uri.UriSchemeHttps && uri.Scheme != Uri.UriSchemeHttp):
-                    throw new BusinessException($"„{field.Label}“ muss eine Adresse mit https:// sein.", field.Key);
+                    throw new BusinessException(F("„{0}“ muss eine Adresse mit https:// sein.", "“{0}” must be an address with https://.", field.Label), field.Key);
                 case FieldType.Choice when field.Choices.Count > 0 && !field.Choices.Any(choice => choice.Value == value):
-                    throw new BusinessException($"Diese Auswahl gibt es für „{field.Label}“ nicht.", field.Key);
+                    throw new BusinessException(F("Diese Auswahl gibt es für „{0}“ nicht.", "This choice does not exist for “{0}”.", field.Label), field.Key);
                 case FieldType.Toggle when value is not ("true" or "false"):
-                    throw new BusinessException($"„{field.Label}“ ist ein Schalter (true/false).", field.Key);
+                    throw new BusinessException(F("„{0}“ ist ein Schalter (true/false).", "“{0}” is a switch (true/false).", field.Label), field.Key);
             }
 
             if (field.Key == ConnectionFields.Host && (value.Contains('/') || value.Contains('\\') || value.Contains(' ')))
             {
-                throw new BusinessException("Bitte nur den Namen oder die Adresse des Servers eingeben (ohne Pfad und Protokoll).", field.Key);
+                throw new BusinessException(T("Bitte nur den Namen oder die Adresse des Servers eingeben (ohne Pfad und Protokoll).", "Please enter only the name or the address of the server (without a path or protocol)."), field.Key);
             }
         }
     }

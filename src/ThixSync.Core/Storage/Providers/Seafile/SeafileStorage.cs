@@ -83,7 +83,7 @@ internal sealed class SeafileStorage : IStorage
 
         if (!createRoot)
         {
-            throw new StorageException(StorageErrorKind.NotFound, $"Den Ordner „{_root}“ gibt es in der Bibliothek „{_options.Library}“ nicht.");
+            throw new StorageException(StorageErrorKind.NotFound, F("Den Ordner „{0}“ gibt es in der Bibliothek „{1}“ nicht.", "The folder “{0}” does not exist in the library “{1}”.", _root, _options.Library));
         }
 
         await EnsureFolderAsync(_root, cancellationToken);
@@ -204,7 +204,7 @@ internal sealed class SeafileStorage : IStorage
         var normalized = StoragePath.Normalize(path);
         if (normalized.Length == 0)
         {
-            throw new StorageException(StorageErrorKind.InvalidName, "Ohne Namen kann keine Datei geschrieben werden.");
+            throw new StorageException(StorageErrorKind.InvalidName, T("Ohne Namen kann keine Datei geschrieben werden.", "A file cannot be written without a name."));
         }
 
         var full = Full(normalized);
@@ -236,7 +236,7 @@ internal sealed class SeafileStorage : IStorage
         }
 
         return await GetAsync(normalized, cancellationToken)
-            ?? throw new StorageException(StorageErrorKind.Transient, $"Die Datei ist nach dem Hochladen nicht zu sehen ({normalized}).");
+            ?? throw new StorageException(StorageErrorKind.Transient, F("Die Datei ist nach dem Hochladen nicht zu sehen ({0}).", "The file cannot be seen after the upload ({0}).", normalized));
     }
 
     public Task CreateFolderAsync(string path, CancellationToken cancellationToken) =>
@@ -247,7 +247,7 @@ internal sealed class SeafileStorage : IStorage
         var normalized = StoragePath.Normalize(path);
         if (normalized.Length == 0)
         {
-            throw new StorageException(StorageErrorKind.AccessDenied, "Der Wurzelordner eines Auftrags wird nie gelöscht.");
+            throw new StorageException(StorageErrorKind.AccessDenied, T("Der Wurzelordner eines Auftrags wird nie gelöscht.", "The root folder of a job is never deleted."));
         }
 
         var full = Full(normalized);
@@ -261,7 +261,7 @@ internal sealed class SeafileStorage : IStorage
         var from = StoragePath.Normalize(fromPath);
         var to = StoragePath.Normalize(toPath);
         var source = await GetAsync(from, cancellationToken)
-            ?? throw new StorageException(StorageErrorKind.NotFound, $"Nicht gefunden ({from}).");
+            ?? throw new StorageException(StorageErrorKind.NotFound, F("Nicht gefunden ({0}).", "Not found ({0}).", from));
         if (await GetAsync(to, cancellationToken) is { } existing)
         {
             // Seafile would keep both ("Name (1)"); a move replaces like every other storage
@@ -482,12 +482,12 @@ internal sealed class SeafileStorage : IStorage
             using var response = await SendRawAsync(request, limit.Token, cancellationToken);
             if (response.Headers.TryGetValues("X-Seafile-OTP", out var otp) && otp.Contains("required", StringComparer.OrdinalIgnoreCase))
             {
-                throw new StorageException(StorageErrorKind.Authentication, "Das Konto verlangt eine Zwei-Faktor-Anmeldung – ThixSync kann sich so nicht anmelden.");
+                throw new StorageException(StorageErrorKind.Authentication, T("Das Konto verlangt eine Zwei-Faktor-Anmeldung – ThixSync kann sich so nicht anmelden.", "The account requires two-factor sign-in – ThixSync cannot sign in that way."));
             }
 
             if (response.StatusCode is HttpStatusCode.BadRequest or HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
             {
-                throw new StorageException(StorageErrorKind.Authentication, "Die Anmeldung bei Seafile wurde abgelehnt – stimmen Benutzer und Passwort?");
+                throw new StorageException(StorageErrorKind.Authentication, T("Die Anmeldung bei Seafile wurde abgelehnt – stimmen Benutzer und Passwort?", "Signing in to Seafile was rejected – are the user and password correct?"));
             }
 
             if (!response.IsSuccessStatusCode)
@@ -499,11 +499,11 @@ internal sealed class SeafileStorage : IStorage
             using var json = await JsonDocument.ParseAsync(body, cancellationToken: limit.Token);
             _token = json.RootElement.TryGetProperty("token", out var token) && token.GetString() is { Length: > 0 } value
                 ? value
-                : throw new StorageException(StorageErrorKind.Authentication, "Seafile hat keine Anmeldung zurückgegeben.");
+                : throw new StorageException(StorageErrorKind.Authentication, T("Seafile hat keine Anmeldung zurückgegeben.", "Seafile returned no sign-in."));
         }
         catch (JsonException exception)
         {
-            throw new StorageException(StorageErrorKind.Unknown, "Der Server antwortet nicht wie ein Seafile-Server – stimmt die Adresse?", exception);
+            throw new StorageException(StorageErrorKind.Unknown, T("Der Server antwortet nicht wie ein Seafile-Server – stimmt die Adresse?", "The server does not answer like a Seafile server – is the address correct?"), exception);
         }
         finally
         {
@@ -528,12 +528,12 @@ internal sealed class SeafileStorage : IStorage
 
         if (match.ValueKind == JsonValueKind.Undefined)
         {
-            throw new StorageException(StorageErrorKind.NotFound, $"Die Bibliothek „{_options.Library}“ gibt es auf dem Server nicht (oder sie ist nicht freigegeben).");
+            throw new StorageException(StorageErrorKind.NotFound, F("Die Bibliothek „{0}“ gibt es auf dem Server nicht (oder sie ist nicht freigegeben).", "The library “{0}” does not exist on the server (or it is not shared).", _options.Library));
         }
 
         if (match.TryGetProperty("encrypted", out var encrypted) && encrypted.ValueKind is JsonValueKind.True)
         {
-            throw new StorageException(StorageErrorKind.AccessDenied, $"Die Bibliothek „{_options.Library}“ ist verschlüsselt – das unterstützt ThixSync noch nicht.");
+            throw new StorageException(StorageErrorKind.AccessDenied, F("Die Bibliothek „{0}“ ist verschlüsselt – das unterstützt ThixSync noch nicht.", "The library “{0}” is encrypted – ThixSync does not support that yet.", _options.Library));
         }
 
         return StringOf(match, "id");
@@ -545,11 +545,11 @@ internal sealed class SeafileStorage : IStorage
         using var json = await GetJsonAsync(relativeUrl, path, cancellationToken);
         return json.RootElement.ValueKind == JsonValueKind.String && json.RootElement.GetString() is { Length: > 0 } link
             ? link
-            : throw new StorageException(StorageErrorKind.Unknown, $"Seafile hat keinen Link zurückgegeben ({path}).");
+            : throw new StorageException(StorageErrorKind.Unknown, F("Seafile hat keinen Link zurückgegeben ({0}).", "Seafile returned no link ({0}).", path));
     }
 
     private async Task<JsonDocument> GetJsonAsync(string relativeUrl, string path, CancellationToken cancellationToken) =>
-        await TryGetJsonAsync(relativeUrl, path, cancellationToken) ?? throw new StorageException(StorageErrorKind.NotFound, $"Nicht gefunden ({path}).");
+        await TryGetJsonAsync(relativeUrl, path, cancellationToken) ?? throw new StorageException(StorageErrorKind.NotFound, F("Nicht gefunden ({0}).", "Not found ({0}).", path));
 
     /// <summary>GET of the API as JSON; null on 404.</summary>
     private Task<JsonDocument?> TryGetJsonAsync(string relativeUrl, string path, CancellationToken cancellationToken) =>
@@ -572,7 +572,7 @@ internal sealed class SeafileStorage : IStorage
             }
             catch (JsonException exception)
             {
-                throw new StorageException(StorageErrorKind.Transient, $"Seafile hat eine unlesbare Antwort geschickt ({path}).", exception);
+                throw new StorageException(StorageErrorKind.Transient, F("Seafile hat eine unlesbare Antwort geschickt ({0}).", "Seafile sent an unreadable answer ({0}).", path), exception);
             }
         }, cancellationToken);
 
@@ -593,7 +593,7 @@ internal sealed class SeafileStorage : IStorage
     {
         for (var attempt = 0; ; attempt++)
         {
-            var token = _token ?? throw new StorageException(StorageErrorKind.Authentication, "Nicht bei Seafile angemeldet.");
+            var token = _token ?? throw new StorageException(StorageErrorKind.Authentication, ThixSync.Core.Infrastructure.CoreLanguage.T("Nicht bei Seafile angemeldet.", "Not signed in to Seafile."));
             using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             limit.CancelAfter(HttpStorageClient.MetadataTimeout);
             using var request = new HttpRequestMessage(method, new Uri(_options.Server, relativeUrl)) { Content = content?.Invoke() };
@@ -632,8 +632,8 @@ internal sealed class SeafileStorage : IStorage
     /// <summary>Seafile's own codes on top of HTTP: 443 = over quota, 520 = operation failed.</summary>
     private static StorageException Map(HttpResponseMessage response, string path) => (int)response.StatusCode switch
     {
-        443 => new StorageException(StorageErrorKind.QuotaExceeded, "Das Speicherkontingent auf dem Seafile-Server ist ausgeschöpft."),
-        520 => new StorageException(StorageErrorKind.Transient, $"Seafile konnte die Aktion nicht ausführen{(path.Length > 0 ? $" ({path})" : "")}."),
+        443 => new StorageException(StorageErrorKind.QuotaExceeded, T("Das Speicherkontingent auf dem Seafile-Server ist ausgeschöpft.", "The storage quota on the Seafile server is used up.")),
+        520 => new StorageException(StorageErrorKind.Transient, F("Seafile konnte die Aktion nicht ausführen{0}.", "Seafile could not carry out the action{0}.", (path.Length > 0 ? $" ({path})" : ""))),
         _ => HttpStorageClient.Map(response, path),
     };
 }

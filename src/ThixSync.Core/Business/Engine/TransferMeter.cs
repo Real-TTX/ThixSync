@@ -271,12 +271,12 @@ internal sealed class TransferMeter(Guid jobId, Guid runId)
 
     private string TextOf(RunPhase phase, long filesDone, long filesTotal, double bytesPerSecond, double filesPerSecond) => phase switch
     {
-        RunPhase.Connecting when IsWaiting => "Wartet auf einen freien Platz …",
-        RunPhase.Connecting => "Verbinde …",
-        RunPhase.Scanning => $"Durchsuche Quelle und Ziel … {Format.Files(Interlocked.Read(ref _scannedSource) + Interlocked.Read(ref _scannedTarget))}",
-        RunPhase.Comparing => "Vergleiche …",
-        RunPhase.Transferring => $"Kopiere {Format.Count(filesDone)} von {Format.Files(filesTotal)} · {Format.Speed(bytesPerSecond)} · {Format.Rate(filesPerSecond)} Dateien/s",
-        _ => "Schließe ab …",
+        RunPhase.Connecting when IsWaiting => T("Wartet auf einen freien Platz …", "Waiting for a free slot …"),
+        RunPhase.Connecting => T("Verbinde …", "Connecting …"),
+        RunPhase.Scanning => F("Durchsuche Quelle und Ziel … {0}", "Scanning source and target … {0}", Format.Files(Interlocked.Read(ref _scannedSource) + Interlocked.Read(ref _scannedTarget))),
+        RunPhase.Comparing => T("Vergleiche …", "Comparing …"),
+        RunPhase.Transferring => F("Kopiere {0} von {1} · {2} · {3} Dateien/s", "Copying {0} of {1} · {2} · {3} files/s", Format.Count(filesDone), Format.Files(filesTotal), Format.Speed(bytesPerSecond), Format.Rate(filesPerSecond)),
+        _ => T("Schließe ab …", "Finishing …"),
     };
 
     /// <summary>A transfer in flight; <see cref="Add"/> is called by the stream as bytes flow.</summary>

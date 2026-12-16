@@ -1,4 +1,3 @@
-using System.Globalization;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
@@ -21,23 +20,23 @@ namespace ThixSync.Pages;
 public sealed class RestoreView : UserControl
 {
     private const int PageSize = 100;
-    private const string Now = "Jetzt";
+    private static string Now => T("Jetzt", "Now");
 
-    private static readonly string[] Shows = ["Alles", "Nur Gelöschtes", "Mit Versionen"];
+    private static IReadOnlyList<string> Shows => [T("Alles", "Everything"), T("Nur Gelöschtes", "Only deleted"), T("Mit Versionen", "With versions")];
 
-    private readonly ListToolbar _toolbar = new("Datei oder Ordner suchen");
+    private readonly ListToolbar _toolbar = new(T("Datei oder Ordner suchen", "Search file or folder"));
     private readonly ComboBox _show;
-    private readonly DataTable<RestoreRow> _table = new("Wiederherstellen");
+    private readonly DataTable<RestoreRow> _table = new(T("Wiederherstellen", "Restore"));
     private readonly Pager _pager = new();
     private readonly ProgressBar _busy = new() { IsIndeterminate = true, IsVisible = false, Margin = new Thickness(0, 0, 0, 12) };
     private readonly TextBlock _chosen = new() { VerticalAlignment = VerticalAlignment.Center };
-    private readonly RadioButton _original = new() { Content = "Ursprünglicher Ort (Quelle des Auftrags)", IsChecked = true, GroupName = "restore-to" };
-    private readonly RadioButton _elsewhere = new() { Content = "Woanders hin", GroupName = "restore-to" };
-    private readonly ConnectionPicker _target = new("Wiederherstellen nach");
-    private readonly TextBox _folder = new() { Watermark = "Ordner" };
+    private readonly RadioButton _original = new() { Content = T("Ursprünglicher Ort (Quelle des Auftrags)", "Original place (source of the job)"), IsChecked = true, GroupName = "restore-to" };
+    private readonly RadioButton _elsewhere = new() { Content = T("Woanders hin", "Somewhere else"), GroupName = "restore-to" };
+    private readonly ConnectionPicker _target = new(T("Wiederherstellen nach", "Restore to"));
+    private readonly TextBox _folder = new() { Watermark = T("Ordner", "Folder") };
     private readonly ComboBox _existing = new()
     {
-        ItemsSource = new[] { "Überspringen", "Daneben ablegen („… (wiederhergestellt …)“)", "Ersetzen (das Vorhandene wird zur Version)" },
+        ItemsSource = new[] { T("Überspringen", "Skip"), T("Daneben ablegen („… (wiederhergestellt …)“)", "Put it beside (“… (wiederhergestellt …)”)"), T("Ersetzen (das Vorhandene wird zur Version)", "Replace (the existing one becomes a version)") },
         SelectedIndex = 0,
         MinWidth = 240,
     };
@@ -50,7 +49,7 @@ public sealed class RestoreView : UserControl
 
     public RestoreView()
     {
-        _show = _toolbar.AddChoice("Zeigen", Shows, 180);
+        _show = _toolbar.AddChoice(T("Zeigen", "Show"), Shows, 180);
         _toolbar.Changed += (_, _) =>
         {
             _page = 0;
@@ -63,16 +62,16 @@ public sealed class RestoreView : UserControl
         };
         _busy.Themed("MatProgress");
         _chosen.Themed("MatText.Muted");
-        AutomationProperties.SetName(_existing, "Wenn die Datei schon da ist");
-        _table.EmptyText = "Nichts gefunden.";
+        AutomationProperties.SetName(_existing, T("Wenn die Datei schon da ist", "If the file is already there"));
+        _table.EmptyText = T("Nichts gefunden.", "Nothing found.");
         _table.AddColumn("", "44", TickCell)
-            .AddColumn("Datei oder Ordner", "3*", PathCell)
-            .AddColumn("Größe", "100", row => DataTable<RestoreRow>.TextCell(row.Item.IsFolder || !row.Item.Exists ? "–" : Formats.Bytes(row.Item.Size), "Mat.TextMuted"), alignRight: true)
-            .AddColumn("Stand", "240", StateCell);
+            .AddColumn(T("Datei oder Ordner", "File or folder"), "3*", PathCell)
+            .AddColumn(T("Größe", "Size"), "100", row => DataTable<RestoreRow>.TextCell(row.Item.IsFolder || !row.Item.Exists ? "–" : Formats.Bytes(row.Item.Size), "Mat.TextMuted"), alignRight: true)
+            .AddColumn(T("Stand", "Version"), "240", StateCell);
 
         _elsewhereFields = FormFields.Pair(
-            new MatFormField { Label = "Verbindung", Content = _target },
-            new MatFormField { Label = "Ordner", Content = _folder, Hint = "Die Dateien kommen mit ihren Unterordnern hierhin." });
+            new MatFormField { Label = T("Verbindung", "Connection"), Content = _target },
+            new MatFormField { Label = T("Ordner", "Folder"), Content = _folder, Hint = T("Die Dateien kommen mit ihren Unterordnern hierhin.", "The files go here with their subfolders.") });
         _elsewhereFields.IsVisible = false;
         _original.IsCheckedChanged += (_, _) => _elsewhereFields.IsVisible = _elsewhere.IsChecked == true;
 
@@ -81,13 +80,13 @@ public sealed class RestoreView : UserControl
         {
             Orientation = Orientation.Horizontal,
             Spacing = 18,
-            Children = { new TextBlock { Text = "Wohin:", FontWeight = Avalonia.Media.FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center }, _original, _elsewhere },
+            Children = { new TextBlock { Text = T("Wohin:", "Where to:"), FontWeight = Avalonia.Media.FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center }, _original, _elsewhere },
         };
         var existingRow = new StackPanel
         {
             Orientation = Orientation.Horizontal,
             Spacing = 10,
-            Children = { new TextBlock { Text = "Wenn sie dort schon liegt:", VerticalAlignment = VerticalAlignment.Center }, _existing },
+            Children = { new TextBlock { Text = T("Wenn sie dort schon liegt:", "If it’s already there:"), VerticalAlignment = VerticalAlignment.Center }, _existing },
         };
         var destination = new StackPanel
         {
@@ -109,10 +108,10 @@ public sealed class RestoreView : UserControl
     }
 
     /// <summary>"Wiederherstellen" (in the action bar of the page).</summary>
-    public Button RestoreButton { get; } = Ui.Button("restore", "Wiederherstellen", "MatButton.Primary");
+    public Button RestoreButton { get; } = Ui.Button("restore", T("Wiederherstellen", "Restore"), "MatButton.Primary");
 
     /// <summary>"Vorschau": what would be restored, nothing is written.</summary>
-    public Button PreviewButton { get; } = Ui.Button("search", "Vorschau");
+    public Button PreviewButton { get; } = Ui.Button("search", T("Vorschau", "Preview"));
 
     /// <summary>Messages of the view go to the page's message bar.</summary>
     public Action<string, InfoSeverity> ShowMessage { get; set; } = (_, _) => { };
@@ -171,7 +170,7 @@ public sealed class RestoreView : UserControl
         catch (Exception exception) when (exception is BusinessException or Core.Storage.StorageException)
         {
             _loaded = false;
-            ShowMessage($"Die Sicherung ließ sich nicht lesen: {exception.Message}", InfoSeverity.Error);
+            ShowMessage(F("Die Sicherung ließ sich nicht lesen: {0}", "The backup couldn’t be read: {0}", exception.Message), InfoSeverity.Error);
         }
         finally
         {
@@ -227,7 +226,7 @@ public sealed class RestoreView : UserControl
     private Control TickCell(RestoreRow row)
     {
         var box = new CheckBox { IsChecked = row.IsChecked, HorizontalAlignment = HorizontalAlignment.Center };
-        AutomationProperties.SetName(box, $"{row.Item.Path} wiederherstellen");
+        AutomationProperties.SetName(box, F("{0} wiederherstellen", "Restore {0}", row.Item.Path));
         box.IsCheckedChanged += (_, _) =>
         {
             row.IsChecked = box.IsChecked == true;
@@ -243,7 +242,7 @@ public sealed class RestoreView : UserControl
         var panel = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, Children = { icon, text } };
         if (!row.Item.Exists && !row.Item.IsFolder)
         {
-            panel.Children.Add(DataTable<RestoreRow>.TextCell("gelöscht", "Mat.TextMuted"));
+            panel.Children.Add(DataTable<RestoreRow>.TextCell(T("gelöscht", "deleted"), "Mat.TextMuted"));
         }
 
         return panel;
@@ -253,7 +252,7 @@ public sealed class RestoreView : UserControl
     {
         if (row.Item.IsFolder || row.Item.Versions.Count == 0)
         {
-            return DataTable<RestoreRow>.TextCell(row.Item.IsFolder ? "Inhalt wie jetzt" : Now, "Mat.TextMuted");
+            return DataTable<RestoreRow>.TextCell(row.Item.IsFolder ? T("Inhalt wie jetzt", "Content as now") : Now, "Mat.TextMuted");
         }
 
         var choices = new List<string>();
@@ -264,7 +263,7 @@ public sealed class RestoreView : UserControl
 
         choices.AddRange(row.Item.Versions.Select(VersionText));
         var combo = new ComboBox { ItemsSource = choices, MinWidth = 220 };
-        AutomationProperties.SetName(combo, $"Stand von {row.Item.Path}");
+        AutomationProperties.SetName(combo, F("Stand von {0}", "Version of {0}", row.Item.Path));
         var index = row.Stamp is null ? 0 : row.Item.Versions.ToList().FindIndex(version => version.Stamp == row.Stamp) + (row.Item.Exists ? 1 : 0);
         combo.SelectedIndex = Math.Max(0, index);
         combo.SelectionChanged += (_, _) =>
@@ -276,12 +275,12 @@ public sealed class RestoreView : UserControl
     }
 
     private static string VersionText(RestoreVersion version) =>
-        $"Version vom {version.TakenAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm", CultureInfo.GetCultureInfo("de-DE"))}";
+        F("Version vom {0}", "Version from {0}", version.TakenAt.ToLocalTime().ToString("g", MatLanguage.Culture));
 
     private void UpdateChosen()
     {
         var count = _rows.Count(row => row.IsChecked);
-        _chosen.Text = count == 0 ? "Nichts gewählt – hake an, was zurückkommen soll." : $"{Formats.Count(count)} gewählt.";
+        _chosen.Text = count == 0 ? T("Nichts gewählt – hake an, was zurückkommen soll.", "Nothing chosen – tick what should come back.") : F("{0} gewählt.", "{0} chosen.", Formats.Count(count));
         RestoreButton.IsEnabled = PreviewButton.IsEnabled = count > 0 && _loaded;
     }
 
@@ -298,26 +297,28 @@ public sealed class RestoreView : UserControl
     private async Task RestoreAsync(bool preview)
     {
         var request = Request(preview);
-        if (!preview && !await ConfirmDialog.AskAsync(Ui.WindowOf(this), "Wiederherstellen",
-                $"{Formats.Count(request.Items.Count)} gewählte {(request.Items.Count == 1 ? "Eintrag" : "Einträge")} "
-                + $"{(request.TargetConnectionId is null ? "an den ursprünglichen Ort" : "an den gewählten Ort")} zurückholen? "
+        if (!preview && !await ConfirmDialog.AskAsync(Ui.WindowOf(this), T("Wiederherstellen", "Restore"),
+                F("{0} gewählte {1} {2} zurückholen? ", "Bring back {0} chosen {1} {2}? ",
+                    Formats.Count(request.Items.Count),
+                    request.Items.Count == 1 ? T("Eintrag", "item") : T("Einträge", "items"),
+                    request.TargetConnectionId is null ? T("an den ursprünglichen Ort", "to the original place") : T("an den gewählten Ort", "to the chosen place"))
                 + (request.Existing switch
                 {
-                    RestoreExisting.Replace => "Vorhandene Dateien werden ersetzt und als Version aufbewahrt.",
-                    RestoreExisting.KeepBoth => "Vorhandene Dateien bleiben, die wiederhergestellten kommen daneben.",
-                    _ => "Vorhandene Dateien bleiben unverändert.",
+                    RestoreExisting.Replace => T("Vorhandene Dateien werden ersetzt und als Version aufbewahrt.", "Existing files are replaced and kept as a version."),
+                    RestoreExisting.KeepBoth => T("Vorhandene Dateien bleiben, die wiederhergestellten kommen daneben.", "Existing files stay, the restored ones go beside them."),
+                    _ => T("Vorhandene Dateien bleiben unverändert.", "Existing files stay unchanged."),
                 }),
-                "Wiederherstellen"))
+                T("Wiederherstellen", "Restore")))
         {
             return;
         }
 
         RestoreButton.IsEnabled = PreviewButton.IsEnabled = false;
         _busy.IsVisible = true;
-        ShowMessage(preview ? "Prüfe, was wiederhergestellt würde …" : "Stelle wieder her …", InfoSeverity.Info);
+        ShowMessage(preview ? T("Prüfe, was wiederhergestellt würde …", "Checking what would be restored …") : T("Stelle wieder her …", "Restoring …"), InfoSeverity.Info);
         try
         {
-            var progress = new Progress<(int Done, int Total)>(value => ShowMessage($"Stelle wieder her … {Formats.Count(value.Done)} von {Formats.Count(value.Total)}", InfoSeverity.Info));
+            var progress = new Progress<(int Done, int Total)>(value => ShowMessage(F("Stelle wieder her … {0} von {1}", "Restoring … {0} of {1}", Formats.Count(value.Done), Formats.Count(value.Total)), InfoSeverity.Info));
             var result = await Task.Run(() => RestoreService.RestoreAsync(request, preview ? null : progress, CancellationToken.None));
             ShowMessage(result.Run.Summary, result.Run.Outcome switch
             {

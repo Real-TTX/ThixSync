@@ -14,7 +14,7 @@ internal static class CloudStreams
             var read = await source.ReadAsync(buffer.AsMemory(filled, count - filled), cancellationToken);
             if (read == 0)
             {
-                throw new StorageException(StorageErrorKind.ChangedWhileReading, $"Die Datei {path} wurde beim Lesen kürzer.");
+                throw new StorageException(StorageErrorKind.ChangedWhileReading, F("Die Datei {0} wurde beim Lesen kürzer.", "The file {0} got shorter while it was being read.", path));
             }
 
             filled += read;
@@ -106,7 +106,7 @@ internal sealed class ProgressContent(Stream source, long length, IProgress<long
             var read = await source.ReadAsync(buffer.AsMemory(0, (int)Math.Min(buffer.Length, length - sent)), cancellationToken);
             if (read == 0)
             {
-                throw new StorageException(StorageErrorKind.ChangedWhileReading, $"Die Datei {path} wurde beim Lesen kürzer.");
+                throw new StorageException(StorageErrorKind.ChangedWhileReading, F("Die Datei {0} wurde beim Lesen kürzer.", "The file {0} got shorter while it was being read.", path));
             }
 
             await stream.WriteAsync(buffer.AsMemory(0, read), cancellationToken);

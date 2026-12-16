@@ -17,14 +17,14 @@ namespace ThixSync.Pages;
 /// </summary>
 public sealed class OverviewView : UserControl
 {
-    private readonly StatTile _jobs = new("refresh", "Synchronisationen");
-    private readonly StatTile _scheduled = new("calendar", "Geplant");
-    private readonly StatTile _paused = new("pause", "Pausiert", Tone.Muted);
-    private readonly StatTile _connections = new("monitor", "Geräte & Verbindungen");
-    private readonly StatTile _runs = new("activity", "Läufe in 7 Tagen");
-    private readonly StatTile _files = new("file", "Dateien kopiert (7 Tage)");
-    private readonly StatTile _bytes = new("upload", "Übertragen (7 Tage)", Tone.Success);
-    private readonly StatTile _problems = new("alert", "Mit Problemen", Tone.Warning);
+    private readonly StatTile _jobs = new("refresh", T("Synchronisationen", "Syncs"));
+    private readonly StatTile _scheduled = new("calendar", T("Geplant", "Scheduled"));
+    private readonly StatTile _paused = new("pause", T("Pausiert", "Paused"), Tone.Muted);
+    private readonly StatTile _connections = new("monitor", T("Geräte & Verbindungen", "Devices & connections"));
+    private readonly StatTile _runs = new("activity", T("Läufe in 7 Tagen", "Runs in 7 days"));
+    private readonly StatTile _files = new("file", T("Dateien kopiert (7 Tage)", "Files copied (7 days)"));
+    private readonly StatTile _bytes = new("upload", T("Übertragen (7 Tage)", "Transferred (7 days)"), Tone.Success);
+    private readonly StatTile _problems = new("alert", T("Mit Problemen", "With problems"), Tone.Warning);
     private readonly BarChart _chart = new() { FormatValue = value => Formats.Bytes((long)value) };
     private readonly TextBlock _chartTotal = new();
     private readonly StackPanel _recent = new() { Spacing = 2 };
@@ -44,7 +44,7 @@ public sealed class OverviewView : UserControl
             Spacing = 4,
             Children =
             {
-                new TextBlock { Text = "Übertragen pro Tag", FontWeight = FontWeight.SemiBold, FontSize = MatTokens.Type.FsLg },
+                new TextBlock { Text = T("Übertragen pro Tag", "Transferred per day"), FontWeight = FontWeight.SemiBold, FontSize = MatTokens.Type.FsLg },
                 _chartTotal,
                 new Border { Child = _chart, Margin = new Thickness(0, 14, 0, 0) },
             },
@@ -52,7 +52,7 @@ public sealed class OverviewView : UserControl
         var recent = Ui.Card(new StackPanel
         {
             Spacing = 10,
-            Children = { new TextBlock { Text = "Letzte Läufe", FontWeight = FontWeight.SemiBold, FontSize = MatTokens.Type.FsLg }, _recent },
+            Children = { new TextBlock { Text = T("Letzte Läufe", "Recent runs"), FontWeight = FontWeight.SemiBold, FontSize = MatTokens.Type.FsLg }, _recent },
         });
 
         var lower = new Grid { ColumnDefinitions = new ColumnDefinitions("3*,16,2*") };
@@ -69,17 +69,17 @@ public sealed class OverviewView : UserControl
     {
         var overview = ProtocolService.GetOverview();
         _jobs.Show(Formats.Count(overview.Jobs));
-        _scheduled.Show(Formats.Count(overview.ScheduledJobs), "laufen von selbst");
+        _scheduled.Show(Formats.Count(overview.ScheduledJobs), T("laufen von selbst", "run by themselves"));
         _paused.Show(Formats.Count(overview.PausedJobs));
         _connections.Show(Formats.Count(overview.Connections));
         _runs.Show(Formats.Count(overview.RunsLastWeek));
         _files.Show(Formats.Count(overview.FilesCopiedLastWeek));
         _bytes.Show(Formats.Bytes(overview.BytesCopiedLastWeek));
-        _problems.Show(Formats.Count(overview.ProblemJobs), overview.ProblemJobs == 0 ? "alles in Ordnung" : "brauchen deinen Blick");
+        _problems.Show(Formats.Count(overview.ProblemJobs), overview.ProblemJobs == 0 ? T("alles in Ordnung", "all good") : T("brauchen deinen Blick", "need your attention"));
 
-        _chart.Bars = [.. overview.BytesPerDay.Select(day => (day.Day.ToString("dd.", Formats.German), (double)day.Bytes))];
+        _chart.Bars = [.. overview.BytesPerDay.Select(day => (day.Day.ToString(MatLanguage.IsGerman ? "dd." : "%d", MatLanguage.Culture), (double)day.Bytes))];
         var total = overview.BytesPerDay.Sum(day => day.Bytes);
-        _chartTotal.Text = $"{Formats.Bytes(total)} in den letzten 14 Tagen";
+        _chartTotal.Text = F("{0} in den letzten 14 Tagen", "{0} in the last 14 days", Formats.Bytes(total));
 
         _recent.Children.Clear();
         foreach (var run in overview.RecentRuns.Take(7))
@@ -89,7 +89,7 @@ public sealed class OverviewView : UserControl
 
         if (overview.RecentRuns.Count == 0)
         {
-            _recent.Children.Add(new TextBlock { Text = "Noch keine Läufe." }.Themed("MatText.Muted"));
+            _recent.Children.Add(new TextBlock { Text = T("Noch keine Läufe.", "No runs yet.") }.Themed("MatText.Muted"));
         }
     }
 

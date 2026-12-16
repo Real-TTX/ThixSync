@@ -26,19 +26,19 @@ internal static class Scanner
                 if (folder.Length == 0)
                 {
                     throw new StorageException(StorageErrorKind.AccessDenied,
-                        $"Der Ordner der {EngineText.SideName(result.Side)} ist nicht lesbar: {exception.Message}", exception);
+                        F("Der Ordner der {0} ist nicht lesbar: {1}", "The {0} folder can’t be read: {1}", EngineText.SideName(result.Side), exception.Message), exception);
                 }
 
                 result.Listing.Unreadable.Add(folder);
-                problems.Add(Warning(pair, folder, $"Ordner {EngineText.InSide(result.Side)} nicht lesbar – wird übersprungen: {exception.Message}"));
+                problems.Add(Warning(pair, folder, F("Ordner {0} nicht lesbar – wird übersprungen: {1}", "Folder {0} can’t be read – skipped: {1}", EngineText.InSide(result.Side), exception.Message)));
             }
 
             foreach (var collision in result.Collisions)
             {
                 pair.Collisions.Add(collision);
                 problems.Add(Warning(pair, collision, result.Side == Side.Source
-                    ? "In der Quelle gibt es Namen, die sich nur in Groß-/Kleinschreibung unterscheiden – übersprungen"
-                    : "Im Ziel gibt es Namen, die sich nur in Groß-/Kleinschreibung unterscheiden – übersprungen"));
+                    ? T("In der Quelle gibt es Namen, die sich nur in Groß-/Kleinschreibung unterscheiden – übersprungen", "The source has names that differ only in upper/lower case – skipped")
+                    : T("Im Ziel gibt es Namen, die sich nur in Groß-/Kleinschreibung unterscheiden – übersprungen", "The target has names that differ only in upper/lower case – skipped")));
             }
         }
 
@@ -231,6 +231,6 @@ internal static class Scanner
         At = Infrastructure.AppClock.UtcNow,
         Level = RunEntryLevel.Warning,
         Path = path,
-        Message = pair.Index == 0 ? message : $"Ordnerpaar {pair.Index + 1}: {message}",
+        Message = pair.Index == 0 ? message : F("Ordnerpaar {0}: {1}", "Folder pair {0}: {1}", pair.Index + 1, message),
     };
 }

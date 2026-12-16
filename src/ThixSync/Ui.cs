@@ -47,7 +47,7 @@ internal static class Ui
     public static MainWindow? MainOf(Control control) => TopLevel.GetTopLevel(control) as MainWindow;
 
     /// <summary>Ctrl on Windows, Cmd on macOS: the modifier of the app's own shortcuts.</summary>
-    public static KeyModifiersName CommandKey => OperatingSystem.IsMacOS() ? new("⌘", Avalonia.Input.KeyModifiers.Meta) : new("Strg", Avalonia.Input.KeyModifiers.Control);
+    public static KeyModifiersName CommandKey => OperatingSystem.IsMacOS() ? new("⌘", Avalonia.Input.KeyModifiers.Meta) : new(T("Strg", "Ctrl"), Avalonia.Input.KeyModifiers.Control);
 
     /// <summary>Tests see what would be opened instead of starting the browser.</summary>
     internal static Action<string>? OpenExternalForTests { get; set; }

@@ -36,7 +36,7 @@ internal sealed class Versions(DateTimeOffset runStart)
 
         if (entry.IsFolder)
         {
-            throw new StorageException(StorageErrorKind.Unknown, "Dieser Speicher kann einen Ordner nicht als Ganzes in die Versionen verschieben.");
+            throw new StorageException(StorageErrorKind.Unknown, T("Dieser Speicher kann einen Ordner nicht als Ganzes in die Versionen verschieben.", "This storage can’t move a whole folder into the versions."));
         }
 
         if (storage is LocalStorage local)

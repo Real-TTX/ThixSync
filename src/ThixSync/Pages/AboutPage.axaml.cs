@@ -15,7 +15,7 @@ public partial class AboutPage : UserControl
         InitializeComponent();
         VersionText.Text = MatVersion.Format(AppInfo.Version, AppInfo.Channel);
         BuildText.Text = AppInfo.BuildNumber > 0 ? $"#{AppInfo.BuildNumber}" : "–";
-        ChannelText.Text = AppInfo.Channel switch { "release" => "Release (stabil)", "nightly" => "Nightly (Vorschau)", _ => "Lokaler Build" };
+        ChannelText.Text = AppInfo.Channel switch { "release" => T("Release (stabil)", "Release (stable)"), "nightly" => T("Nightly (Vorschau)", "Nightly (preview)"), _ => T("Lokaler Build", "Local build") };
         SystemText.Text = $"{RuntimeInformation.OSDescription} ({UpdateService.PlatformKey}), .NET {Environment.Version}";
         DataText.Text = AppPaths.DataDirectory;
         AttachedToVisualTree += (_, _) => RefreshUpdate();
@@ -27,15 +27,15 @@ public partial class AboutPage : UserControl
     {
         var result = UpdateService.LastResult;
         var available = result is { IsUpdateAvailable: true, Manifest: not null };
-        UpdateTitle.Text = available ? $"Version {result!.Manifest!.Version} ist verfügbar" : AppInfo.IsLocalBuild ? "Lokaler Build" : "Updates";
+        UpdateTitle.Text = available ? F("Version {0} ist verfügbar", "Version {0} is available", result!.Manifest!.Version) : AppInfo.IsLocalBuild ? T("Lokaler Build", "Local build") : T("Updates", "Updates");
         UpdateText.Text = available
-            ? "Installieren dauert nur einen Moment, deine Aufträge und Verbindungen bleiben erhalten."
+            ? T("Installieren dauert nur einen Moment, deine Aufträge und Verbindungen bleiben erhalten.", "Installing takes only a moment; your jobs and connections are kept.")
             : AppInfo.IsLocalBuild
                 ? MatVersion.LocalNote(AppInfo.Channel)
                 : result is null
-                    ? "Noch nicht geprüft."
-                    : $"{result.Message} Zuletzt geprüft: {(UpdateService.LastCheck is { } last ? Controls.Formats.When(last) : "–")}.";
-        UpdateLabel.Text = available ? "Update installieren …" : "Nach Updates suchen …";
+                    ? T("Noch nicht geprüft.", "Not checked yet.")
+                    : F("{0} Zuletzt geprüft: {1}.", "{0} Last checked: {1}.", result.Message, UpdateService.LastCheck is { } last ? Controls.Formats.When(last) : "–");
+        UpdateLabel.Text = available ? T("Update installieren …", "Install update …") : T("Nach Updates suchen …", "Check for updates …");
         if (available)
         {
             UpdateButton.Themed("MatButton.Primary");

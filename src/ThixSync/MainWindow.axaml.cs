@@ -61,11 +61,11 @@ public partial class MainWindow : MatWindow
         };
 
         var command = Ui.CommandKey.Name;
-        _navJobs = new MatNavItem("refresh", "Synchronisationen", $"{command}+1") { IsCurrent = true };
-        _navConnections = new MatNavItem("monitor", "Geräte", $"{command}+2");
-        _navSchedules = new MatNavItem("calendar", "Zeitpläne", $"{command}+3");
-        _navProtocol = new MatNavItem("file-text", "Protokolle", $"{command}+4");
-        _navSettings = new MatNavItem("settings", "Einstellungen", $"{command}+,");
+        _navJobs = new MatNavItem("refresh", T("Synchronisationen", "Syncs"), $"{command}+1") { IsCurrent = true };
+        _navConnections = new MatNavItem("monitor", T("Geräte", "Devices"), $"{command}+2");
+        _navSchedules = new MatNavItem("calendar", T("Zeitpläne", "Schedules"), $"{command}+3");
+        _navProtocol = new MatNavItem("file-text", T("Protokolle", "Logs"), $"{command}+4");
+        _navSettings = new MatNavItem("settings", T("Einstellungen", "Settings"), $"{command}+,");
         Sidebar.Items.AddRange([_navJobs, _navConnections, _navSchedules, _navProtocol]);
         Sidebar.Settings = _navSettings;
         Sidebar.Version = AppInfo.Version;
@@ -441,12 +441,12 @@ public partial class MainWindow : MatWindow
         var status = CloudSyncService.Status;
         (CloudText.Text, var dot) = status.State switch
         {
-            CloudState.Online => ($"Abgeglichen · {cloud.UserName}", "Mat.Success"),
-            CloudState.Syncing => ("Gleiche ab …", "Mat.Accent"),
-            CloudState.Connecting => ("Verbinde …", "Mat.Accent"),
-            CloudState.Offline => ("Cloud nicht erreichbar", "Mat.Warning"),
-            CloudState.SignedOut => ("Abgemeldet – neu anmelden", "Mat.Danger"),
-            _ => cloud.IsConnected ? ("Cloud verbunden", "Mat.Success") : ("Mit Cloud verbinden", (string?)null),
+            CloudState.Online => (F("Abgeglichen · {0}", "Synced · {0}", cloud.UserName), "Mat.Success"),
+            CloudState.Syncing => (T("Gleiche ab …", "Syncing …"), "Mat.Accent"),
+            CloudState.Connecting => (T("Verbinde …", "Connecting …"), "Mat.Accent"),
+            CloudState.Offline => (T("Cloud nicht erreichbar", "Cloud not reachable"), "Mat.Warning"),
+            CloudState.SignedOut => (T("Abgemeldet – neu anmelden", "Signed out – sign in again"), "Mat.Danger"),
+            _ => cloud.IsConnected ? (T("Cloud verbunden", "Cloud connected"), "Mat.Success") : (T("Mit Cloud verbinden", "Connect to the cloud"), (string?)null),
         };
         CloudDot.IsVisible = dot is not null;
         if (dot is not null)
@@ -454,7 +454,7 @@ public partial class MainWindow : MatWindow
             CloudDot.Use(Shape.FillProperty, dot);
         }
 
-        var tip = status.LastSync is { } last ? $"{status.Message} (zuletzt {last.ToLocalTime():HH:mm:ss})" : status.Message;
+        var tip = status.LastSync is { } last ? F("{0} (zuletzt {1:T})", "{0} (last {1:T})", status.Message, last.ToLocalTime()) : status.Message;
         ToolTip.SetTip(CloudStatus, IsSidebarCollapsed ? $"{CloudText.Text}\n{tip}" : tip);
         AutomationProperties.SetName(CloudStatus, CloudText.Text);
     }
@@ -471,9 +471,9 @@ public partial class MainWindow : MatWindow
             return;
         }
 
-        var name = running.Count == 1 ? JobService.Find(running[0].JobId)?.Name ?? "1 Auftrag" : $"{running.Count} Aufträge";
+        var name = running.Count == 1 ? JobService.Find(running[0].JobId)?.Name ?? T("1 Auftrag", "1 job") : F("{0} Aufträge", "{0} jobs", running.Count);
         RunText.Text = $"{name} · {Formats.Speed(RunMonitor.TotalBytesPerSecond)}";
-        ToolTip.SetTip(RunStatus, "Zur Aktivität");
+        ToolTip.SetTip(RunStatus, T("Zur Aktivität", "Go to activity"));
     }
 
     private void OnRunStatusClick(object? sender, RoutedEventArgs e) => ShowActivity();

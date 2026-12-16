@@ -56,7 +56,7 @@ internal sealed class TrayIcon : IDisposable
                 return MatState.Custom(RunningText(running), "--mat-accent", MatStateMark.Dot);
             }
 
-            return SchedulerService.IsPausedAll ? MatState.Custom("Alle Aufträge pausiert", "--mat-warning", MatStateMark.Ring) : MatState.Running;
+            return SchedulerService.IsPausedAll ? MatState.Custom(T("Alle Aufträge pausiert", "All jobs paused"), "--mat-warning", MatStateMark.Ring) : MatState.Running;
         }
     }
 
@@ -83,8 +83,8 @@ internal sealed class TrayIcon : IDisposable
     }
 
     private static string RunningText(IReadOnlyList<RunProgress> running) => running.Count == 1
-        ? $"Synchronisiert {JobService.Find(running[0].JobId)?.Name ?? "einen Auftrag"} …"
-        : $"Synchronisiert {running.Count} Aufträge …";
+        ? F("Synchronisiert {0} …", "Syncing {0} …", JobService.Find(running[0].JobId)?.Name ?? T("einen Auftrag", "a job"))
+        : F("Synchronisiert {0} Aufträge …", "Syncing {0} jobs …", running.Count);
 
     /// <summary>Something changed: the menu, the tooltip and (only when the state looks different) the icon follow; coalesced.</summary>
     private void OnChanged(object? sender, object? e)
@@ -113,21 +113,21 @@ internal sealed class TrayIcon : IDisposable
     {
         var running = RunMonitor.Running;
         _menu.State = State;
-        _menu.TooltipText = running.Count > 0 ? $"{RunningText(running)} {Formats.Speed(RunMonitor.TotalBytesPerSecond)}" : "Dateien sichern und abgleichen";
+        _menu.TooltipText = running.Count > 0 ? $"{RunningText(running)} {Formats.Speed(RunMonitor.TotalBytesPerSecond)}" : T("Dateien sichern und abgleichen", "Back up and sync files");
         _menu.InstallUpdate = _updateAvailable ? () => _app.ShowMainWindow(window => window.ShowSettings(Pages.SettingsPage.UpdatesTab)) : null;
         _menu.ClearOwn();
 
         foreach (var progress in running)
         {
             var jobId = progress.JobId;
-            _menu.AddOwn($"Anhalten: {MenuName(JobService.Find(jobId)?.Name ?? "Auftrag")}", () => RunMonitor.Cancel(jobId));
+            _menu.AddOwn(F("Anhalten: {0}", "Stop: {0}", MenuName(JobService.Find(jobId)?.Name ?? T("Auftrag", "Job"))), () => RunMonitor.Cancel(jobId));
         }
 
         var jobs = JobService.List().Where(job => !RunMonitor.IsRunning(job.Id)).OrderBy(job => job.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
-        _menu.AddOwn("Jetzt synchronisieren", null, enabled: false);
+        _menu.AddOwn(T("Jetzt synchronisieren", "Sync now"), null, enabled: false);
         if (jobs.Count == 0)
         {
-            _menu.AddOwn("Noch keine Synchronisation", null, enabled: false);
+            _menu.AddOwn(T("Noch keine Synchronisation", "No sync yet"), null, enabled: false);
         }
 
         foreach (var job in jobs.Take(JobsInMenu))
@@ -138,13 +138,13 @@ internal sealed class TrayIcon : IDisposable
 
         if (jobs.Count > JobsInMenu)
         {
-            _menu.AddOwn($"   Alle {jobs.Count} anzeigen …", () => _app.ShowMainWindow(window => window.ShowJobs()));
+            _menu.AddOwn(F("   Alle {0} anzeigen …", "   Show all {0} …", jobs.Count), () => _app.ShowMainWindow(window => window.ShowJobs()));
         }
 
         _menu.AddOwnSeparator();
         if (SchedulerService.IsPausedAll)
         {
-            _menu.AddOwn("Alle fortsetzen", () =>
+            _menu.AddOwn(T("Alle fortsetzen", "Resume all"), () =>
             {
                 SchedulerService.ResumeAll();
                 Refresh();
@@ -152,7 +152,7 @@ internal sealed class TrayIcon : IDisposable
         }
         else
         {
-            _menu.AddOwn("Alle pausieren", () =>
+            _menu.AddOwn(T("Alle pausieren", "Pause all"), () =>
             {
                 SchedulerService.PauseAll();
                 Refresh();

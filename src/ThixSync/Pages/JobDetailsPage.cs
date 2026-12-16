@@ -29,7 +29,7 @@ public sealed class JobDetailsPage : UserControl
     private const int PlanPageSize = 100;
     private const int HistoryPageSize = 50;
 
-    private static readonly string[] Groups = ["Alle Aktionen", "Ins Ziel kopieren →", "In die Quelle kopieren ←", "Löschen", "Verschieben", "Konflikte", "Ordner anlegen"];
+    private static IReadOnlyList<string> Groups => [T("Alle Aktionen", "All actions"), T("Ins Ziel kopieren →", "Copy to target →"), T("In die Quelle kopieren ←", "Copy to source ←"), T("Löschen", "Delete"), T("Verschieben", "Move"), T("Konflikte", "Conflicts"), T("Ordner anlegen", "Create folders")];
     private static readonly RunFilterKind[] RunFilters = [RunFilterKind.All, RunFilterKind.Success, RunFilterKind.Problems, RunFilterKind.Failed, RunFilterKind.Analyses];
     private static readonly RunSort[] RunSorts = [RunSort.Newest, RunSort.Oldest, RunSort.Duration, RunSort.Bytes];
 
@@ -38,17 +38,17 @@ public sealed class JobDetailsPage : UserControl
     private readonly TextBlock _subtitle = new();
     private readonly InfoBar _message = new();
     private readonly TabControl _tabs = new();
-    private readonly TabItem _previewTab = new() { Header = "Vorschau" };
-    private readonly TabItem _historyTab = new() { Header = "Verlauf" };
-    private readonly TabItem _settingsTab = new() { Header = "Einstellungen" };
-    private readonly TabItem _restoreTab = new() { Header = "Wiederherstellen" };
+    private readonly TabItem _previewTab = new() { Header = T("Vorschau", "Preview") };
+    private readonly TabItem _historyTab = new() { Header = T("Verlauf", "History") };
+    private readonly TabItem _settingsTab = new() { Header = T("Einstellungen", "Settings") };
+    private readonly TabItem _restoreTab = new() { Header = T("Wiederherstellen", "Restore") };
     private readonly RestoreView _restore = new();
 
     // ---- Vorschau
-    private readonly ListToolbar _planToolbar = new("Pfad suchen");
+    private readonly ListToolbar _planToolbar = new(T("Pfad suchen", "Search path"));
     private readonly ComboBox _planGroup;
     private readonly ComboBox _planSort;
-    private readonly DataTable<PlanItem> _planTable = new("Vorschau");
+    private readonly DataTable<PlanItem> _planTable = new(T("Vorschau", "Preview"));
     private readonly Pager _planPager = new();
     private readonly UniformGrid _planTiles = new() { Rows = 1, Margin = new Thickness(0, 0, -12, 14) };
     private readonly TextBlock _planTotals = new() { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 14) };
@@ -58,22 +58,22 @@ public sealed class JobDetailsPage : UserControl
     private readonly Panel _previewHost = new();
 
     // ---- Verlauf
-    private readonly ListToolbar _historyToolbar = new("Läufe suchen");
+    private readonly ListToolbar _historyToolbar = new(T("Läufe suchen", "Search runs"));
     private readonly ComboBox _historyFilter;
     private readonly ComboBox _historySort;
-    private readonly DataTable<SyncRun> _historyTable = new("Verlauf");
+    private readonly DataTable<SyncRun> _historyTable = new(T("Verlauf", "History"));
     private readonly Pager _historyPager = new();
 
     // ---- Einstellungen
     private readonly MatFacts _facts = new() { LabelWidth = 200 };
 
     // ---- Buttons
-    private readonly Button _run = Ui.Button("refresh", "Synchronisieren", "MatButton.Primary");
-    private readonly Button _analyse = Ui.Button("search", "Analysieren");
-    private readonly Button _confirm = Ui.Button("check", "Löschungen bestätigen", "MatButton.Warning");
-    private readonly Button _openRun = Ui.Button("file-text", "Lauf öffnen");
-    private readonly Button _edit = Ui.Button("edit", "Bearbeiten");
-    private readonly Button _back = Ui.Button("back", "Zurück");
+    private readonly Button _run = Ui.Button("refresh", T("Synchronisieren", "Sync"), "MatButton.Primary");
+    private readonly Button _analyse = Ui.Button("search", T("Analysieren", "Analyze"));
+    private readonly Button _confirm = Ui.Button("check", T("Löschungen bestätigen", "Confirm deletions"), "MatButton.Warning");
+    private readonly Button _openRun = Ui.Button("file-text", T("Lauf öffnen", "Open run"));
+    private readonly Button _edit = Ui.Button("edit", T("Bearbeiten", "Edit"));
+    private readonly Button _back = Ui.Button("back", T("Zurück", "Back"));
 
     private Guid _jobId;
     private SyncPlan? _plan;
@@ -89,8 +89,8 @@ public sealed class JobDetailsPage : UserControl
         _planTotals.Themed("MatText.Muted");
         _analysing.Themed("MatProgress");
 
-        _planGroup = _planToolbar.AddChoice("Aktion", Groups, 210);
-        _planSort = _planToolbar.AddChoice("Sortierung", ["Konflikte zuerst", "Sortiert nach Pfad", "Größte zuerst"], 190);
+        _planGroup = _planToolbar.AddChoice(T("Aktion", "Action"), Groups, 210);
+        _planSort = _planToolbar.AddChoice(T("Sortierung", "Sort"), [T("Konflikte zuerst", "Conflicts first"), T("Sortiert nach Pfad", "Sorted by path"), T("Größte zuerst", "Largest first")], 190);
         _planToolbar.Changed += (_, _) =>
         {
             _planPage = 0;
@@ -101,17 +101,18 @@ public sealed class JobDetailsPage : UserControl
             _planPage = page;
             ShowPlanPage();
         };
-        _planTable.EmptyText = "Keine Aktion passt zu Suche und Filter.";
-        _planTable.AddColumn("Aktion", "210", item => ActionCell(item.Action))
-            .AddColumn("Pfad", "3*", PathCell)
-            .AddColumn("Größe", "100", item => DataTable<PlanItem>.TextCell(item.IsFolder || item.Bytes == 0 ? "–" : Formats.Bytes(item.Bytes), "Mat.TextMuted"), alignRight: true)
-            .AddColumn("Grund", "2*", item => DataTable<PlanItem>.TextCell(item.Reason, "Mat.TextMuted"))
-            .AddColumn("Entscheidung", "200", ResolutionCell);
+        _planTable.EmptyText = T("Keine Aktion passt zu Suche und Filter.", "No action matches the search and filter.");
+        _planTable.AddColumn(T("Aktion", "Action"), "210", item => ActionCell(item.Action))
+            .AddColumn(T("Pfad", "Path"), "3*", PathCell)
+            .AddColumn(T("Größe", "Size"), "100", item => DataTable<PlanItem>.TextCell(item.IsFolder || item.Bytes == 0 ? "–" : Formats.Bytes(item.Bytes), "Mat.TextMuted"), alignRight: true)
+            .AddColumn(T("Grund", "Reason"), "2*", item => DataTable<PlanItem>.TextCell(item.Reason, "Mat.TextMuted"))
+            .AddColumn(T("Entscheidung", "Decision"), "200", ResolutionCell);
 
-        var analyseNow = Ui.Button("search", "Jetzt analysieren", "MatButton.Primary");
+        var analyseNow = Ui.Button("search", T("Jetzt analysieren", "Analyze now"), "MatButton.Primary");
         analyseNow.Click += (_, _) => _ = AnalyseAsync();
-        _noPlan = new EmptyState("search", "Noch keine Vorschau",
-            "„Analysieren“ vergleicht Quelle und Ziel, ohne etwas zu kopieren: du siehst vorher, was kopiert, gelöscht und verschoben würde – und entscheidest Konflikte selbst.",
+        _noPlan = new EmptyState("search", T("Noch keine Vorschau", "No preview yet"),
+            T("„Analysieren“ vergleicht Quelle und Ziel, ohne etwas zu kopieren: du siehst vorher, was kopiert, gelöscht und verschoben würde – und entscheidest Konflikte selbst.",
+                "“Analyze” compares the source and target without copying anything: you see beforehand what would be copied, deleted and moved – and decide conflicts yourself."),
             analyseNow);
         var planTop = new StackPanel { Children = { _planTiles, _planTotals, _planToolbar } };
         var planView = new DockPanel();
@@ -123,8 +124,8 @@ public sealed class JobDetailsPage : UserControl
         _previewHost.Children.Add(_noPlan);
         _previewTab.Content = new DockPanel { Children = { Ui.Docked(_analysing, Dock.Top), _previewHost } };
 
-        _historyFilter = _historyToolbar.AddChoice("Filter", ["Alle Läufe", "Erfolgreich", "Mit Problemen", "Fehlgeschlagen", "Analysen"], 190);
-        _historySort = _historyToolbar.AddChoice("Sortierung", ["Neueste zuerst", "Älteste zuerst", "Längste zuerst", "Meiste Daten"], 180);
+        _historyFilter = _historyToolbar.AddChoice(T("Filter", "Filter"), [T("Alle Läufe", "All runs"), T("Erfolgreich", "Successful"), T("Mit Problemen", "With problems"), T("Fehlgeschlagen", "Failed"), T("Analysen", "Analyses")], 190);
+        _historySort = _historyToolbar.AddChoice(T("Sortierung", "Sort"), [T("Neueste zuerst", "Newest first"), T("Älteste zuerst", "Oldest first"), T("Längste zuerst", "Longest first"), T("Meiste Daten", "Most data")], 180);
         _historyToolbar.Changed += (_, _) =>
         {
             _historyPage = 0;
@@ -135,7 +136,7 @@ public sealed class JobDetailsPage : UserControl
             _historyPage = page;
             ShowHistory();
         };
-        _historyTable.EmptyText = "Noch keine Läufe.";
+        _historyTable.EmptyText = T("Noch keine Läufe.", "No runs yet.");
         ProtocolPage.AddRunColumns(_historyTable, withJob: false);
         _historyTable.ItemActivated += (_, run) => Ui.MainOf(this)?.ShowRun(run.Id);
         _historyTable.SelectionChanged += (_, _) => _openRun.IsEnabled = _historyTable.SelectedItem is not null;
@@ -238,7 +239,7 @@ public sealed class JobDetailsPage : UserControl
         _planGroup.SelectedIndex = 0;
         if (JobService.Find(jobId) is not { } job)
         {
-            _message.Show("Diesen Auftrag gibt es nicht mehr.", InfoSeverity.Error);
+            _message.Show(T("Diesen Auftrag gibt es nicht mehr.", "This job no longer exists."), InfoSeverity.Error);
             return;
         }
 
@@ -250,7 +251,7 @@ public sealed class JobDetailsPage : UserControl
         _subtitle.Text = $"{JobService.DescribeMode(job.Mode)} · {source?.Name ?? "?"} {(job.Mode == SyncMode.TwoWay ? "⇄" : "→")} {target?.Name ?? "?"} · {status.Text}";
         if (status.State == JobState.NeedsConfirmation)
         {
-            _message.Show($"Der letzte Lauf hat angehalten: {status.LastRun?.Summary} Prüfe die Vorschau und bestätige die Löschungen, wenn sie richtig sind.", InfoSeverity.Warning);
+            _message.Show(F("Der letzte Lauf hat angehalten: {0} Prüfe die Vorschau und bestätige die Löschungen, wenn sie richtig sind.", "The last run stopped: {0} Check the preview and confirm the deletions if they are right.", status.LastRun?.Summary), InfoSeverity.Warning);
         }
 
         ShowPlan(JobStatus.LastPlan(jobId));
@@ -292,18 +293,19 @@ public sealed class JobDetailsPage : UserControl
         _planTiles.Children.Clear();
         var copyTarget = plan.Items.Where(item => item.Action == PlanAction.CopyToTarget).ToList();
         var copySource = plan.Items.Where(item => item.Action == PlanAction.CopyToSource).ToList();
-        AddTile("arrow-right", "Ins Ziel", Formats.Count(copyTarget.Count), Formats.Bytes(copyTarget.Sum(item => item.Bytes)), Tone.Accent);
-        AddTile("back", "In die Quelle", Formats.Count(copySource.Count), Formats.Bytes(copySource.Sum(item => item.Bytes)), Tone.Accent);
-        AddTile("trash", "Löschen", Formats.Count(plan.Count(PlanAction.DeleteOnTarget) + plan.Count(PlanAction.DeleteOnSource)), "in die Versionen", Tone.Danger);
-        AddTile("route", "Verschieben", Formats.Count(plan.Count(PlanAction.MoveOnTarget) + plan.Count(PlanAction.MoveOnSource)), "statt neu kopieren", Tone.Info);
+        AddTile("arrow-right", T("Ins Ziel", "To target"), Formats.Count(copyTarget.Count), Formats.Bytes(copyTarget.Sum(item => item.Bytes)), Tone.Accent);
+        AddTile("back", T("In die Quelle", "To source"), Formats.Count(copySource.Count), Formats.Bytes(copySource.Sum(item => item.Bytes)), Tone.Accent);
+        AddTile("trash", T("Löschen", "Delete"), Formats.Count(plan.Count(PlanAction.DeleteOnTarget) + plan.Count(PlanAction.DeleteOnSource)), T("in die Versionen", "into the versions"), Tone.Danger);
+        AddTile("route", T("Verschieben", "Move"), Formats.Count(plan.Count(PlanAction.MoveOnTarget) + plan.Count(PlanAction.MoveOnSource)), T("statt neu kopieren", "instead of copying again"), Tone.Info);
         var conflicts = plan.Count(PlanAction.Conflict);
-        AddTile("alert", "Konflikte", Formats.Count(conflicts), plan.OpenConflicts == 0 ? "alle entschieden" : $"{plan.OpenConflicts} offen", plan.OpenConflicts > 0 ? Tone.Warning : Tone.Success);
+        AddTile("alert", T("Konflikte", "Conflicts"), Formats.Count(conflicts), plan.OpenConflicts == 0 ? T("alle entschieden", "all decided") : F("{0} offen", "{0} open", plan.OpenConflicts), plan.OpenConflicts > 0 ? Tone.Warning : Tone.Success);
 
         var work = plan.Items.Count(item => item.Action != PlanAction.InStep);
         _planTotals.Text = plan.IsInStep
-            ? $"Beide Seiten sind gleich – nichts zu tun. Analysiert {Formats.When(plan.CreatedAt)}."
-            : $"{Formats.Files(work)} zu bearbeiten, {Formats.Bytes(plan.BytesToCopy)} zu übertragen · Quelle {Formats.Files(plan.SourceFiles)} ({Formats.Bytes(plan.SourceBytes)}), Ziel {Formats.Files(plan.TargetFiles)} ({Formats.Bytes(plan.TargetBytes)})"
-              + (plan.Skipped > 0 ? $" · {Formats.Count(plan.Skipped)} ausgelassen" : "") + $" · analysiert {Formats.When(plan.CreatedAt)}";
+            ? F("Beide Seiten sind gleich – nichts zu tun. Analysiert {0}.", "Both sides are the same – nothing to do. Analyzed {0}.", Formats.When(plan.CreatedAt))
+            : F("{0} zu bearbeiten, {1} zu übertragen · Quelle {2} ({3}), Ziel {4} ({5})", "{0} to process, {1} to transfer · source {2} ({3}), target {4} ({5})",
+                  Formats.Files(work), Formats.Bytes(plan.BytesToCopy), Formats.Files(plan.SourceFiles), Formats.Bytes(plan.SourceBytes), Formats.Files(plan.TargetFiles), Formats.Bytes(plan.TargetBytes))
+              + (plan.Skipped > 0 ? F(" · {0} ausgelassen", " · {0} skipped", Formats.Count(plan.Skipped)) : "") + F(" · analysiert {0}", " · analyzed {0}", Formats.When(plan.CreatedAt));
         ShowPlanPage();
         ApplyButtons();
     }
@@ -364,53 +366,62 @@ public sealed class JobDetailsPage : UserControl
 
     private void ShowSettings(SyncJob job, Connection? source, Connection? target)
     {
-        string Side(Connection? connection) => connection is null ? "Verbindung fehlt" : $"{connection.Name} ({ConnectionCatalog.Get(connection.Kind).Name}, {ConnectionService.Address(connection)})";
+        string Side(Connection? connection) => connection is null ? T("Verbindung fehlt", "Connection missing") : $"{connection.Name} ({ConnectionCatalog.Get(connection.Kind).Name}, {ConnectionService.Address(connection)})";
         var options = job.Options;
         var filter = job.Filter;
         var next = SchedulerService.NextRunOf(job);
         var policy = options.Conflicts switch
         {
-            ConflictPolicy.Ask => "Mich fragen",
-            ConflictPolicy.NewerWins => "Neuere Datei gewinnt",
-            ConflictPolicy.SourceWins => "Quelle gewinnt",
-            ConflictPolicy.TargetWins => "Ziel gewinnt",
-            _ => "Beide behalten (umbenennen)",
+            ConflictPolicy.Ask => T("Mich fragen", "Ask me"),
+            ConflictPolicy.NewerWins => T("Neuere Datei gewinnt", "Newer file wins"),
+            ConflictPolicy.SourceWins => T("Quelle gewinnt", "Source wins"),
+            ConflictPolicy.TargetWins => T("Ziel gewinnt", "Target wins"),
+            _ => T("Beide behalten (umbenennen)", "Keep both (rename)"),
         };
         var filterText = new List<string>();
         if (filter.Include.Count > 0)
         {
-            filterText.Add($"nur {string.Join(", ", filter.Include)}");
+            filterText.Add(F("nur {0}", "only {0}", string.Join(", ", filter.Include)));
         }
 
-        filterText.Add(filter.Exclude.Count == 0 ? "nichts ausgeschlossen" : $"ohne {string.Join(", ", filter.Exclude.Take(6))}{(filter.Exclude.Count > 6 ? $" (+{filter.Exclude.Count - 6})" : "")}");
+        filterText.Add(filter.Exclude.Count == 0 ? T("nichts ausgeschlossen", "nothing excluded") : F("ohne {0}{1}", "without {0}{1}", string.Join(", ", filter.Exclude.Take(6)), filter.Exclude.Count > 6 ? $" (+{filter.Exclude.Count - 6})" : ""));
         if (filter.MaxFileSizeBytes > 0)
         {
-            filterText.Add($"höchstens {Formats.Bytes(filter.MaxFileSizeBytes)}");
+            filterText.Add(F("höchstens {0}", "at most {0}", Formats.Bytes(filter.MaxFileSizeBytes)));
         }
 
         if (filter.MaxAgeDays > 0)
         {
-            filterText.Add($"höchstens {filter.MaxAgeDays} Tage alt");
+            filterText.Add(F("höchstens {0} Tage alt", "at most {0} days old", filter.MaxAgeDays));
         }
 
         _facts.Facts =
         [
-            new MatFact("Art", JobService.DescribeMode(job.Mode)),
-            new MatFact("Quelle", Side(source)),
-            new MatFact("Ziel", Side(target)),
-            new MatFact("Ordnerpaare", string.Join(Environment.NewLine, job.Pairs.Select(pair => $"{Show(pair.SourcePath)}  {(job.Mode == SyncMode.TwoWay ? "⇄" : "→")}  {Show(pair.TargetPath)}"))),
-            new MatFact("Filter", string.Join(" · ", filterText)),
-            new MatFact("Zeitplan", JobService.DescribeSchedule(job.Schedule) + (job.IsPaused ? " (pausiert)" : "")),
-            new MatFact("Nächster Lauf", Formats.When(next)),
-            new MatFact("Läuft automatisch auf", job.RunsOnDevice),
-            new MatFact("Konflikte", policy),
-            new MatFact("Löschungen", job.Mode == SyncMode.Backup ? "Ein Backup löscht nie im Ziel" : options.PropagateDeletes ? $"werden übertragen, Sicherheitsgrenze {options.SafetyDeletePercent} %" : "werden nicht übertragen"),
-            new MatFact("Versionen", options.KeepVersions ? $"behalten, {(options.KeepVersionsDays == 0 ? "für immer" : $"{options.KeepVersionsDays} Tage")}, {(options.KeepVersionsCount == 0 ? "ohne Grenze" : $"höchstens {options.KeepVersionsCount} je Datei")}" : "keine"),
-            new MatFact("Übertragung", $"{(options.Parallelism == 0 ? "automatisch viele" : $"{options.Parallelism}")} gleichzeitig{(options.DetectMoves ? " · Verschiebungen erkennen" : "")}{(options.VerifyAfterCopy ? " · danach prüfen" : "")}{(options.CompareContent ? " · Inhalt vergleichen" : "")}"),
+            new MatFact(T("Art", "Kind"), JobService.DescribeMode(job.Mode)),
+            new MatFact(T("Quelle", "Source"), Side(source)),
+            new MatFact(T("Ziel", "Target"), Side(target)),
+            new MatFact(T("Ordnerpaare", "Folder pairs"), string.Join(Environment.NewLine, job.Pairs.Select(pair => $"{Show(pair.SourcePath)}  {(job.Mode == SyncMode.TwoWay ? "⇄" : "→")}  {Show(pair.TargetPath)}"))),
+            new MatFact(T("Filter", "Filter"), string.Join(" · ", filterText)),
+            new MatFact(T("Zeitplan", "Schedule"), JobService.DescribeSchedule(job.Schedule) + (job.IsPaused ? T(" (pausiert)", " (paused)") : "")),
+            new MatFact(T("Nächster Lauf", "Next run"), Formats.When(next)),
+            new MatFact(T("Läuft automatisch auf", "Runs automatically on"), job.RunsOnDevice),
+            new MatFact(T("Konflikte", "Conflicts"), policy),
+            new MatFact(T("Löschungen", "Deletions"), job.Mode == SyncMode.Backup ? T("Ein Backup löscht nie im Ziel", "A backup never deletes in the target")
+                : options.PropagateDeletes ? F("werden übertragen, Sicherheitsgrenze {0} %", "are transferred, safety limit {0}%", options.SafetyDeletePercent) : T("werden nicht übertragen", "are not transferred")),
+            new MatFact(T("Versionen", "Versions"), options.KeepVersions
+                ? F("behalten, {0}, {1}", "kept, {0}, {1}",
+                    options.KeepVersionsDays == 0 ? T("für immer", "forever") : F("{0} Tage", "{0} days", options.KeepVersionsDays),
+                    options.KeepVersionsCount == 0 ? T("ohne Grenze", "no limit") : F("höchstens {0} je Datei", "at most {0} per file", options.KeepVersionsCount))
+                : T("keine", "none")),
+            new MatFact(T("Übertragung", "Transfers"), F("{0} gleichzeitig{1}{2}{3}", "{0} at a time{1}{2}{3}",
+                options.Parallelism == 0 ? T("automatisch viele", "an automatic number") : $"{options.Parallelism}",
+                options.DetectMoves ? T(" · Verschiebungen erkennen", " · detect moves") : "",
+                options.VerifyAfterCopy ? T(" · danach prüfen", " · verify afterwards") : "",
+                options.CompareContent ? T(" · Inhalt vergleichen", " · compare content") : "")),
         ];
     }
 
-    private static string Show(string path) => path.Length == 0 ? "(Basisordner)" : path;
+    private static string Show(string path) => path.Length == 0 ? T("(Basisordner)", "(base folder)") : path;
 
     private void ApplyButtons()
     {
@@ -427,7 +438,7 @@ public sealed class JobDetailsPage : UserControl
         _edit.IsVisible = tab != _historyTab && tab != _restoreTab;
         _edit.IsEnabled = !AccessPolicy.IsConfigurationLocked;
         _run.IsEnabled = _analyse.IsEnabled = _confirm.IsEnabled = canRun && !running && !_isBusy;
-        ((IconLabel)_run.Content!).Text = _plan is null ? "Synchronisieren" : "Vorschau synchronisieren";
+        ((IconLabel)_run.Content!).Text = _plan is null ? T("Synchronisieren", "Sync") : T("Vorschau synchronisieren", "Sync preview");
     }
 
     private async Task AnalyseAsync()
@@ -435,7 +446,7 @@ public sealed class JobDetailsPage : UserControl
         _isBusy = true;
         _analysing.IsVisible = true;
         ApplyButtons();
-        _message.Show("Analysiere beide Seiten – es wird nichts kopiert …", InfoSeverity.Info);
+        _message.Show(T("Analysiere beide Seiten – es wird nichts kopiert …", "Analyzing both sides – nothing is copied …"), InfoSeverity.Info);
         var (run, error) = await RunMonitor.RunAsync(_jobId, new RunRequest { Trigger = RunTrigger.Manual, AnalyseOnly = true });
         _isBusy = false;
         _analysing.IsVisible = false;
@@ -448,7 +459,7 @@ public sealed class JobDetailsPage : UserControl
 
         ShowPlan(JobStatus.LastPlan(_jobId));
         ShowHistory();
-        _message.Show(run?.Summary is { Length: > 0 } summary ? summary : "Analyse fertig.", run?.Outcome == RunOutcome.Failed ? InfoSeverity.Error : InfoSeverity.Success);
+        _message.Show(run?.Summary is { Length: > 0 } summary ? summary : T("Analyse fertig.", "Analysis done."), run?.Outcome == RunOutcome.Failed ? InfoSeverity.Error : InfoSeverity.Success);
     }
 
     private async Task RunAsync(RunRequest request)
@@ -465,17 +476,17 @@ public sealed class JobDetailsPage : UserControl
     {
         var (text, icon, tone) = action switch
         {
-            PlanAction.CopyToTarget => ("Ins Ziel kopieren", "arrow-right", Tone.Accent),
-            PlanAction.CopyToSource => ("In die Quelle kopieren", "back", Tone.Accent),
-            PlanAction.DeleteOnTarget => ("Im Ziel löschen", "trash", Tone.Danger),
-            PlanAction.DeleteOnSource => ("In der Quelle löschen", "trash", Tone.Danger),
-            PlanAction.CreateFolderOnTarget => ("Ordner im Ziel", "folder", Tone.Muted),
-            PlanAction.CreateFolderOnSource => ("Ordner in der Quelle", "folder", Tone.Muted),
-            PlanAction.MoveOnTarget => ("Im Ziel verschieben", "route", Tone.Info),
-            PlanAction.MoveOnSource => ("In der Quelle verschieben", "route", Tone.Info),
-            PlanAction.Conflict => ("Konflikt", "alert", Tone.Warning),
-            PlanAction.UpdateTags => ("Markierungen", "tag", Tone.Info),
-            _ => ("Gleich", "check", Tone.Success),
+            PlanAction.CopyToTarget => (T("Ins Ziel kopieren", "Copy to target"), "arrow-right", Tone.Accent),
+            PlanAction.CopyToSource => (T("In die Quelle kopieren", "Copy to source"), "back", Tone.Accent),
+            PlanAction.DeleteOnTarget => (T("Im Ziel löschen", "Delete in target"), "trash", Tone.Danger),
+            PlanAction.DeleteOnSource => (T("In der Quelle löschen", "Delete in source"), "trash", Tone.Danger),
+            PlanAction.CreateFolderOnTarget => (T("Ordner im Ziel", "Folder in target"), "folder", Tone.Muted),
+            PlanAction.CreateFolderOnSource => (T("Ordner in der Quelle", "Folder in source"), "folder", Tone.Muted),
+            PlanAction.MoveOnTarget => (T("Im Ziel verschieben", "Move in target"), "route", Tone.Info),
+            PlanAction.MoveOnSource => (T("In der Quelle verschieben", "Move in source"), "route", Tone.Info),
+            PlanAction.Conflict => (T("Konflikt", "Conflict"), "alert", Tone.Warning),
+            PlanAction.UpdateTags => (T("Markierungen", "Flags"), "tag", Tone.Info),
+            _ => (T("Gleich", "Same"), "check", Tone.Success),
         };
         return new StackPanel
         {
@@ -498,7 +509,7 @@ public sealed class JobDetailsPage : UserControl
             return path;
         }
 
-        var from = new TextBlock { Text = $"von {item.FromPath}", FontSize = MatTokens.Type.FsXs, TextTrimming = TextTrimming.PathSegmentEllipsis }.Use(TextBlock.ForegroundProperty, "Mat.TextMuted");
+        var from = new TextBlock { Text = F("von {0}", "from {0}", item.FromPath), FontSize = MatTokens.Type.FsXs, TextTrimming = TextTrimming.PathSegmentEllipsis }.Use(TextBlock.ForegroundProperty, "Mat.TextMuted");
         return new StackPanel { Children = { path, from } };
     }
 
@@ -512,11 +523,11 @@ public sealed class JobDetailsPage : UserControl
 
         var choice = new ComboBox
         {
-            ItemsSource = new[] { "Offen – bitte wählen", "Quelle behalten", "Ziel behalten", "Beide behalten", "Überspringen" },
+            ItemsSource = new[] { T("Offen – bitte wählen", "Open – please choose"), T("Quelle behalten", "Keep source"), T("Ziel behalten", "Keep target"), T("Beide behalten", "Keep both"), T("Überspringen", "Skip") },
             SelectedIndex = item.Resolution is { } resolution ? (int)resolution + 1 : 0,
             HorizontalAlignment = HorizontalAlignment.Stretch,
         };
-        AutomationProperties.SetName(choice, $"Entscheidung für {item.Path}");
+        AutomationProperties.SetName(choice, F("Entscheidung für {0}", "Decision for {0}", item.Path));
         choice.SelectionChanged += (_, _) =>
         {
             if (choice.SelectedIndex <= 0)

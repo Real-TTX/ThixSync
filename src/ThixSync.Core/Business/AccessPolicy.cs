@@ -53,7 +53,7 @@ public static class AccessPolicy
     {
         if (IsDeleteDisabled)
         {
-            throw new BusinessException("Löschen wurde von einem Administrator deaktiviert (Richtlinie DisableDelete).");
+            throw new BusinessException(T("Löschen wurde von einem Administrator deaktiviert (Richtlinie DisableDelete).", "Deleting has been turned off by an administrator (policy DisableDelete)."));
         }
     }
 
@@ -84,14 +84,14 @@ public static class AccessPolicy
             _ when Storage.ConnectionCatalog.Get(kind).Group == ConnectionGroup.Mail => "DisableMail",
             _ => "DisableCloudStorage",
         };
-        throw new BusinessException($"Dieser Verbindungstyp wurde von einem Administrator deaktiviert (Richtlinie {policy}).", "Kind");
+        throw new BusinessException(F("Dieser Verbindungstyp wurde von einem Administrator deaktiviert (Richtlinie {0}).", "This connection type has been turned off by an administrator (policy {0}).", policy), "Kind");
     }
 
     public static void EnsureRemoteAllowed()
     {
         if (IsRemoteDisabled)
         {
-            throw new BusinessException("ThixSync Remote wurde von einem Administrator deaktiviert (Richtlinie DisableRemote).");
+            throw new BusinessException(T("ThixSync Remote wurde von einem Administrator deaktiviert (Richtlinie DisableRemote).", "ThixSync Remote has been turned off by an administrator (policy DisableRemote)."));
         }
     }
 
@@ -99,7 +99,7 @@ public static class AccessPolicy
     {
         if (IsConfigurationLocked)
         {
-            throw new BusinessException("Die Einstellungen wurden von einem Administrator gesperrt (Richtlinie LockConfiguration).");
+            throw new BusinessException(T("Die Einstellungen wurden von einem Administrator gesperrt (Richtlinie LockConfiguration).", "The settings have been locked by an administrator (policy LockConfiguration)."));
         }
     }
 
@@ -107,7 +107,7 @@ public static class AccessPolicy
     {
         if (IsCloudDisabled)
         {
-            throw new BusinessException("Die Cloud-Synchronisierung wurde von einem Administrator deaktiviert (Richtlinie DisableCloud).");
+            throw new BusinessException(T("Die Cloud-Synchronisierung wurde von einem Administrator deaktiviert (Richtlinie DisableCloud).", "Cloud sync has been turned off by an administrator (policy DisableCloud)."));
         }
     }
 
@@ -115,7 +115,7 @@ public static class AccessPolicy
     {
         if (AreUpdatesDisabled)
         {
-            throw new BusinessException("Updates wurden von einem Administrator deaktiviert (Richtlinie DisableUpdates).");
+            throw new BusinessException(T("Updates wurden von einem Administrator deaktiviert (Richtlinie DisableUpdates).", "Updates have been turned off by an administrator (policy DisableUpdates)."));
         }
     }
 

@@ -66,7 +66,7 @@ internal sealed class S3Storage : IStorage
         }
         catch (StorageException exception) when (exception.Kind == StorageErrorKind.AccessDenied)
         {
-            throw new StorageException(StorageErrorKind.Authentication, $"Der Schlüssel darf den Bucket „{Settings.Bucket}“ nicht lesen.", exception);
+            throw new StorageException(StorageErrorKind.Authentication, F("Der Schlüssel darf den Bucket „{0}“ nicht lesen.", "The key may not read the bucket “{0}”.", Settings.Bucket), exception);
         }
 
         if (prefix.Length == 0 || page.Objects.Count > 0)
@@ -76,7 +76,7 @@ internal sealed class S3Storage : IStorage
 
         if (!createRoot)
         {
-            throw new StorageException(StorageErrorKind.NotFound, $"Den Ordner „{prefix.TrimEnd('/')}“ gibt es im Bucket „{Settings.Bucket}“ nicht.");
+            throw new StorageException(StorageErrorKind.NotFound, F("Den Ordner „{0}“ gibt es im Bucket „{1}“ nicht.", "The folder “{0}” does not exist in the bucket “{1}”.", prefix.TrimEnd('/'), Settings.Bucket));
         }
 
         await PutMarkerAsync(prefix, "", cancellationToken);
@@ -100,7 +100,7 @@ internal sealed class S3Storage : IStorage
 
             if (!IsPlainPath(path))
             {
-                onProblem?.Invoke(path, new StorageException(StorageErrorKind.InvalidName, $"Der Schlüssel „{item.Key}“ ist kein gültiger Pfad und wird übersprungen."));
+                onProblem?.Invoke(path, new StorageException(StorageErrorKind.InvalidName, F("Der Schlüssel „{0}“ ist kein gültiger Pfad und wird übersprungen.", "The key “{0}” is not a valid path and is skipped.", item.Key)));
                 continue;
             }
 
@@ -181,7 +181,7 @@ internal sealed class S3Storage : IStorage
         var normalized = StoragePath.Normalize(path);
         if (normalized.Length == 0)
         {
-            throw new StorageException(StorageErrorKind.AccessDenied, "Der Wurzelordner eines Auftrags wird nie gelöscht.");
+            throw new StorageException(StorageErrorKind.AccessDenied, T("Der Wurzelordner eines Auftrags wird nie gelöscht.", "The root folder of a job is never deleted."));
         }
 
         var key = KeyOf(normalized);
@@ -234,7 +234,7 @@ internal sealed class S3Storage : IStorage
 
         if (items.Count == 0)
         {
-            throw new StorageException(StorageErrorKind.NotFound, $"Nicht gefunden{CloudHttp.Where(from)}.");
+            throw new StorageException(StorageErrorKind.NotFound, F("Nicht gefunden{0}.", "Not found{0}.", CloudHttp.Where(from)));
         }
 
         await Parallel.ForEachAsync(items, new ParallelOptions { MaxDegreeOfParallelism = 16, CancellationToken = cancellationToken },
@@ -472,7 +472,7 @@ internal sealed class S3Storage : IStorage
     private static string NotRoot(string path)
     {
         var normalized = StoragePath.Normalize(path);
-        return normalized.Length > 0 ? normalized : throw new StorageException(StorageErrorKind.InvalidName, "Der Wurzelordner ist keine Datei.");
+        return normalized.Length > 0 ? normalized : throw new StorageException(StorageErrorKind.InvalidName, T("Der Wurzelordner ist keine Datei.", "The root folder is not a file."));
     }
 
     private static bool IsPlainPath(string path)

@@ -51,7 +51,7 @@ internal sealed record OAuthApp(
 
     /// <summary>The message when a type has no app registration (the business layer shows the same).</summary>
     public static string NotConfiguredMessage(ConnectionKind kind) =>
-        $"Für {ConnectionCatalog.Get(kind).Name} ist noch keine App-Registrierung hinterlegt (Einstellungen › Erweitert).";
+        F("Für {0} ist noch keine App-Registrierung hinterlegt (Einstellungen › Erweitert).", "No app registration is set up for {0} yet (Settings › Advanced).", ConnectionCatalog.Get(kind).Name);
 
     /// <summary>The app registration of a type; StorageException (Authentication) when there is none.</summary>
     public static OAuthApp Require(ConnectionKind kind) =>

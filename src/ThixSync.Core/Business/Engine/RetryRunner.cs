@@ -68,11 +68,11 @@ internal sealed class RetryRunner(int retries, TransferMeter meter)
     public static StorageException Map(Exception exception) => exception switch
     {
         StorageException storage => storage,
-        OperationCanceledException => new StorageException(StorageErrorKind.Unreachable, "Zeitüberschreitung – keine Antwort.", exception),
-        TimeoutException => new StorageException(StorageErrorKind.Unreachable, "Zeitüberschreitung – keine Antwort.", exception),
-        HttpRequestException => new StorageException(StorageErrorKind.Unreachable, $"Keine Verbindung: {exception.Message}", exception),
+        OperationCanceledException => new StorageException(StorageErrorKind.Unreachable, T("Zeitüberschreitung – keine Antwort.", "Timed out – no response."), exception),
+        TimeoutException => new StorageException(StorageErrorKind.Unreachable, T("Zeitüberschreitung – keine Antwort.", "Timed out – no response."), exception),
+        HttpRequestException => new StorageException(StorageErrorKind.Unreachable, F("Keine Verbindung: {0}", "No connection: {0}", exception.Message), exception),
         IOException or UnauthorizedAccessException or ArgumentException => LocalStorage.Map(exception, ""),
-        NotSupportedException => new StorageException(StorageErrorKind.Unknown, "Das kann dieser Speicher nicht.", exception),
+        NotSupportedException => new StorageException(StorageErrorKind.Unknown, T("Das kann dieser Speicher nicht.", "This storage can’t do that."), exception),
         _ => new StorageException(StorageErrorKind.Unknown, exception.Message, exception),
     };
 

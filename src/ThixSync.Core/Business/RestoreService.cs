@@ -53,23 +53,23 @@ public static class RestoreService
         EnsureRestorable(job);
         if (request.Items.Count == 0)
         {
-            throw new BusinessException("Bitte wählen, was wiederhergestellt werden soll.", nameof(RestoreRequest.Items));
+            throw new BusinessException(T("Bitte wählen, was wiederhergestellt werden soll.", "Please choose what to restore."), nameof(RestoreRequest.Items));
         }
 
         if (JobRunner.IsRunning(job.Id))
         {
-            throw new BusinessException("Der Auftrag läuft gerade – bitte warten, bis er fertig ist.");
+            throw new BusinessException(T("Der Auftrag läuft gerade – bitte warten, bis er fertig ist.", "The job is running – please wait until it has finished."));
         }
 
         var backup = ConnectionService.Get(job.TargetConnectionId);
         var destination = request.TargetConnectionId is { } otherId
-            ? ConnectionService.Find(otherId) ?? throw new BusinessException("Bitte wählen, wohin wiederhergestellt wird.", nameof(RestoreRequest.TargetConnectionId))
+            ? ConnectionService.Find(otherId) ?? throw new BusinessException(T("Bitte wählen, wohin wiederhergestellt wird.", "Please choose where to restore to."), nameof(RestoreRequest.TargetConnectionId))
             : ConnectionService.Get(job.SourceConnectionId);
         AccessPolicy.EnsureConnectionKindAllowed(backup.Kind);
         AccessPolicy.EnsureConnectionKindAllowed(destination.Kind);
         if (request.TargetConnectionId is not null && destination.Kind == ConnectionKind.Local && !Path.IsPathFullyQualified(request.TargetFolder))
         {
-            throw new BusinessException("Bitte einen vollständigen Ordner dieses Computers angeben.", nameof(RestoreRequest.TargetFolder));
+            throw new BusinessException(T("Bitte einen vollständigen Ordner dieses Computers angeben.", "Please enter a full folder of this computer."), nameof(RestoreRequest.TargetFolder));
         }
 
         var started = AppClock.UtcNow;
@@ -99,7 +99,7 @@ public static class RestoreService
             {
                 if (pairGroup.Key < 0 || pairGroup.Key >= job.Pairs.Count)
                 {
-                    throw new BusinessException("Diesen Ordner gibt es in dem Auftrag nicht mehr.", nameof(RestoreRequest.Items));
+                    throw new BusinessException(T("Diesen Ordner gibt es in dem Auftrag nicht mehr.", "This folder no longer exists in the job."), nameof(RestoreRequest.Items));
                 }
 
                 var pair = job.Pairs[pairGroup.Key];
@@ -128,21 +128,22 @@ public static class RestoreService
                         {
                             var step = await RestoreFileAsync(source, to, pairGroup.Key, file.From, file.To, request, started, token);
                             steps.Enqueue(step);
-                            switch (step.What)
+                            // the texts are properties (German or English): compared with the same pair, no switch with constants
+                            if (step.What == Restored || step.What == WouldRestore || step.What == RestoredBeside || step.What == Replaced)
                             {
-                                case Restored or WouldRestore or RestoredBeside or Replaced:
-                                    Interlocked.Increment(ref copied);
-                                    Interlocked.Add(ref bytes, step.Size);
-                                    log.Info(PlanAction.CopyToSource, step.To, step.Size, step.What);
-                                    break;
-                                case Present:
-                                    Interlocked.Increment(ref skipped);
-                                    log.Info(null, step.To, 0, step.What);
-                                    break;
-                                default:
-                                    Interlocked.Increment(ref errors);
-                                    log.Error(PlanAction.CopyToSource, step.To, step.What);
-                                    break;
+                                Interlocked.Increment(ref copied);
+                                Interlocked.Add(ref bytes, step.Size);
+                                log.Info(PlanAction.CopyToSource, step.To, step.Size, step.What);
+                            }
+                            else if (step.What == Present)
+                            {
+                                Interlocked.Increment(ref skipped);
+                                log.Info(null, step.To, 0, step.What);
+                            }
+                            else
+                            {
+                                Interlocked.Increment(ref errors);
+                                log.Error(PlanAction.CopyToSource, step.To, step.What);
                             }
 
                             progress?.Report((Interlocked.Increment(ref done), files.Count));
@@ -156,12 +157,12 @@ public static class RestoreService
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
             outcome = RunOutcome.Cancelled;
-            summary = $"Abgebrochen – {Format.Files(copied)} wiederhergestellt.";
+            summary = F("Abgebrochen – {0} wiederhergestellt.", "Cancelled – {0} restored.", Format.Files(copied));
         }
         catch (StorageException exception)
         {
             outcome = RunOutcome.Failed;
-            summary = $"Fehlgeschlagen: {exception.Message}";
+            summary = F("Fehlgeschlagen: {0}", "Failed: {0}", exception.Message);
             log.Error(null, "", exception.Message);
         }
 
@@ -187,11 +188,11 @@ public static class RestoreService
 
     // ---- What a step did ---------------------------------------------------------------------------------------------
 
-    public const string Restored = "Wiederhergestellt";
-    public const string WouldRestore = "Wird wiederhergestellt";
-    public const string RestoredBeside = "Daneben wiederhergestellt";
-    public const string Replaced = "Ersetzt (das Vorhandene als Version aufbewahrt)";
-    public const string Present = "Schon vorhanden – übersprungen";
+    public static string Restored => T("Wiederhergestellt", "Restored");
+    public static string WouldRestore => T("Wird wiederhergestellt", "Will be restored");
+    public static string RestoredBeside => T("Daneben wiederhergestellt", "Restored beside it");
+    public static string Replaced => T("Ersetzt (das Vorhandene als Version aufbewahrt)", "Replaced (the existing one kept as a version)");
+    public static string Present => T("Schon vorhanden – übersprungen", "Already there – skipped");
 
     // ---- Listing -----------------------------------------------------------------------------------------------------
 
@@ -199,7 +200,7 @@ public static class RestoreService
     {
         if (!CanRestore(job))
         {
-            throw new BusinessException("Dieser Auftrag hat keine Sicherung: er ist kein Backup und behält keine Versionen.");
+            throw new BusinessException(T("Dieser Auftrag hat keine Sicherung: er ist kein Backup und behält keine Versionen.", "This job has no backup: it is not a backup and keeps no versions."));
         }
     }
 
@@ -338,7 +339,7 @@ public static class RestoreService
         try
         {
             var source = await from.GetAsync(fromPath, cancellationToken)
-                ?? throw new StorageException(StorageErrorKind.NotFound, "Die Datei ist in der Sicherung nicht mehr da.");
+                ?? throw new StorageException(StorageErrorKind.NotFound, T("Die Datei ist in der Sicherung nicht mehr da.", "The file is no longer in the backup."));
             var what = request.PreviewOnly ? WouldRestore : Restored;
             if (await to.GetAsync(toPath, cancellationToken) is { IsFolder: false })
             {
@@ -384,13 +385,13 @@ public static class RestoreService
                 }
                 catch (StorageException exception) when (exception.IsRetryable && attempt < MaxAttempts)
                 {
-                    source = await from.GetAsync(fromPath, cancellationToken) ?? throw new StorageException(StorageErrorKind.NotFound, "Die Datei ist in der Sicherung nicht mehr da.");
+                    source = await from.GetAsync(fromPath, cancellationToken) ?? throw new StorageException(StorageErrorKind.NotFound, T("Die Datei ist in der Sicherung nicht mehr da.", "The file is no longer in the backup."));
                 }
             }
         }
         catch (StorageException exception) when (!exception.StopsRun)
         {
-            return new RestoreStep(pairIndex, fromPath, toPath, 0, $"Fehler: {exception.Message}");
+            return new RestoreStep(pairIndex, fromPath, toPath, 0, F("Fehler: {0}", "Error: {0}", exception.Message));
         }
     }
 
@@ -441,15 +442,15 @@ public static class RestoreService
 
     private static string Summary(bool preview, long copied, long skipped, long errors)
     {
-        var text = preview ? $"{Format.Files(copied)} würden wiederhergestellt" : $"{Format.Files(copied)} wiederhergestellt";
+        var text = preview ? F("{0} würden wiederhergestellt", "{0} would be restored", Format.Files(copied)) : F("{0} wiederhergestellt", "{0} restored", Format.Files(copied));
         if (skipped > 0)
         {
-            text += $", {Format.Files(skipped)} schon vorhanden";
+            text += F(", {0} schon vorhanden", ", {0} already there", Format.Files(skipped));
         }
 
         if (errors > 0)
         {
-            text += $", {Format.Files(errors)} mit Fehlern";
+            text += F(", {0} mit Fehlern", ", {0} with errors", Format.Files(errors));
         }
 
         return text + ".";

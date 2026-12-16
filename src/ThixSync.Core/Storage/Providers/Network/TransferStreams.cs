@@ -179,7 +179,7 @@ internal sealed class StreamingContent(Stream source, long length, IProgress<lon
                 var read = await source.ReadAsync(buffer.AsMemory(0, (int)Math.Min(BufferSize, left)), cancellationToken);
                 if (read == 0)
                 {
-                    throw new StorageException(StorageErrorKind.ChangedWhileReading, "Die Datei ist kürzer geworden, während sie gelesen wurde.");
+                    throw new StorageException(StorageErrorKind.ChangedWhileReading, T("Die Datei ist kürzer geworden, während sie gelesen wurde.", "The file got shorter while it was being read."));
                 }
 
                 await stream.WriteAsync(buffer.AsMemory(0, read), cancellationToken);

@@ -1,3 +1,4 @@
+using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -39,11 +40,13 @@ public partial class SettingsPage : UserControl
     public SettingsPage()
     {
         InitializeComponent();
+        PolicyHintText.Text = T(@"Administratoren können ThixSync per Richtlinie einschränken (LockConfiguration, DisableCloud, DisableUpdates, DisableDelete, DisableCloudStorage, DisableRemote) – unter Windows in HKLM\SOFTWARE\Policies\ThixSync, unter macOS per Konfigurationsprofil info.schmoldt.thixsync.",
+            @"Administrators can restrict ThixSync by policy (LockConfiguration, DisableCloud, DisableUpdates, DisableDelete, DisableCloudStorage, DisableRemote) – on Windows in HKLM\SOFTWARE\Policies\ThixSync, on macOS with the configuration profile info.schmoldt.thixsync.");
         KeepProtocolChoice.ItemsSource = AppSettings.KeepProtocolChoices.Select(days => days switch
         {
-            0 => "Für immer",
-            365 => "1 Jahr",
-            _ => $"{days} Tage",
+            0 => T("Für immer", "Forever"),
+            365 => T("1 Jahr", "1 year"),
+            _ => F("{0} Tage", "{0} days", days),
         }).ToList();
 
         AutostartSwitch.IsCheckedChanged += (_, _) => Apply(() =>
@@ -125,11 +128,11 @@ public partial class SettingsPage : UserControl
             var locked = AccessPolicy.IsConfigurationLocked;
             if (locked)
             {
-                PolicyNote.Show("Von deiner Organisation festgelegt: die Einstellungen sind gesperrt (Richtlinie LockConfiguration). Du kannst sie ansehen, aber nicht ändern.", InfoSeverity.Info);
+                PolicyNote.Show(T("Von deiner Organisation festgelegt: die Einstellungen sind gesperrt (Richtlinie LockConfiguration). Du kannst sie ansehen, aber nicht ändern.", "Set by your organization: the settings are locked (policy LockConfiguration). You can view them but not change them."), InfoSeverity.Info);
             }
             else if (AccessPolicy.IsCloudDisabled || AccessPolicy.AreUpdatesDisabled || AccessPolicy.IsDeleteDisabled || AccessPolicy.IsRemoteDisabled || AccessPolicy.IsCloudStorageDisabled)
             {
-                PolicyNote.Show("Von deiner Organisation festgelegt: was eine Richtlinie bestimmt, ist hier ausgeschaltet.", InfoSeverity.Info);
+                PolicyNote.Show(T("Von deiner Organisation festgelegt: was eine Richtlinie bestimmt, ist hier ausgeschaltet.", "Set by your organization: what a policy decides is turned off here."), InfoSeverity.Info);
             }
             else
             {
@@ -164,9 +167,9 @@ public partial class SettingsPage : UserControl
             InstalledVersionText.Text = MatVersion.Value(AppInfo.Version, AppInfo.Channel);
             ChannelText.Text = AppInfo.Channel switch
             {
-                "release" => "Release (Branch main)",
-                "nightly" => "Nightly (Branch dev)",
-                _ => "Lokaler Build – keine Updates",
+                "release" => T("Release (Branch main)", "Release (branch main)"),
+                "nightly" => T("Nightly (Branch dev)", "Nightly (branch dev)"),
+                _ => T("Lokaler Build – keine Updates", "Local build – no updates"),
             };
             LastCheckText.Text = UpdateService.LastCheck is { } last ? Formats.When(last) : "–";
             CheckUpdateButton.IsEnabled = UpdateService.CanUpdate;
@@ -195,11 +198,11 @@ public partial class SettingsPage : UserControl
         var forbidden = AccessPolicy.IsRemoteDisabled;
         if (forbidden)
         {
-            RemoteMessage.Show("Von deiner Organisation festgelegt: ThixSync Remote ist ausgeschaltet (Richtlinie DisableRemote).", InfoSeverity.Warning);
+            RemoteMessage.Show(T("Von deiner Organisation festgelegt: ThixSync Remote ist ausgeschaltet (Richtlinie DisableRemote).", "Set by your organization: ThixSync Remote is turned off (policy DisableRemote)."), InfoSeverity.Warning);
         }
         else if (remote.IsEnabled && !SafeIsListening())
         {
-            RemoteMessage.Show($"Remote ist an, aber dieser Computer wartet nicht auf Port {remote.Port} – ist er schon belegt? Wähle einen anderen Port.", InfoSeverity.Warning);
+            RemoteMessage.Show(F("Remote ist an, aber dieser Computer wartet nicht auf Port {0} – ist er schon belegt? Wähle einen anderen Port.", "Remote is on, but this computer is not listening on port {0} – is it already in use? Choose another port.", remote.Port), InfoSeverity.Warning);
         }
 
         RemoteSwitch.IsChecked = remote.IsEnabled;
@@ -208,7 +211,7 @@ public partial class SettingsPage : UserControl
         RemoteSwitch.IsEnabled = PortBox.IsEnabled = ShareNameBox.IsEnabled = SharePathBox.IsEnabled = AddShareButton.IsEnabled = editable;
         PairingButton.IsEnabled = editable && remote.IsEnabled;
         var fingerprint = SafeFingerprint();
-        FingerprintText.Text = fingerprint.Length > 0 ? fingerprint : "Entsteht, sobald Remote eingeschaltet ist.";
+        FingerprintText.Text = fingerprint.Length > 0 ? fingerprint : T("Entsteht, sobald Remote eingeschaltet ist.", "Created as soon as Remote is turned on.");
         FingerprintText.Use(TextBlock.FontFamilyProperty, fingerprint.Length > 0 ? "Mat.Mono" : "Mat.Font");
 
         SharesList.Children.Clear();
@@ -219,7 +222,7 @@ public partial class SettingsPage : UserControl
 
         if (remote.Shares.Count == 0)
         {
-            SharesList.Children.Add(new TextBlock { Text = "Noch keine Freigabe – ein anderer Computer sieht nur, was du hier freigibst." }.Themed("MatText.Muted"));
+            SharesList.Children.Add(new TextBlock { Text = T("Noch keine Freigabe – ein anderer Computer sieht nur, was du hier freigibst.", "No share yet – another computer sees only what you share here.") }.Themed("MatText.Muted"));
         }
 
         PeersList.Children.Clear();
@@ -230,19 +233,19 @@ public partial class SettingsPage : UserControl
 
         if (remote.Peers.Count == 0)
         {
-            PeersList.Children.Add(new TextBlock { Text = "Noch kein Computer gekoppelt." }.Themed("MatText.Muted"));
+            PeersList.Children.Add(new TextBlock { Text = T("Noch kein Computer gekoppelt.", "No computer paired yet.") }.Themed("MatText.Muted"));
         }
     }
 
     private Control ShareRow(RemoteShare share, bool editable)
     {
-        var readOnly = new ToggleSwitch { OnContent = "Nur lesen", OffContent = "Lesen und schreiben", IsChecked = share.IsReadOnly, IsEnabled = editable, VerticalAlignment = VerticalAlignment.Center };
-        Avalonia.Automation.AutomationProperties.SetName(readOnly, $"{share.Name} nur lesen");
+        var readOnly = new ToggleSwitch { OnContent = T("Nur lesen", "Read only"), OffContent = T("Lesen und schreiben", "Read and write"), IsChecked = share.IsReadOnly, IsEnabled = editable, VerticalAlignment = VerticalAlignment.Center };
+        Avalonia.Automation.AutomationProperties.SetName(readOnly, F("{0} nur lesen", "{0} read only", share.Name));
         readOnly.IsCheckedChanged += (_, _) => Apply(() => SettingsService.UpdateRemote(remote => remote with
         {
             Shares = [.. remote.Shares.Select(other => other.Name == share.Name ? other with { IsReadOnly = readOnly.IsChecked == true } : other)],
         }));
-        var remove = Ui.Button("trash", "Entfernen", "MatButton.Danger");
+        var remove = Ui.Button("trash", T("Entfernen", "Remove"), "MatButton.Danger");
         remove.IsEnabled = editable;
         remove.Margin = new Thickness(16, 0, 0, 0);
         remove.Click += (_, _) => Apply(() => SettingsService.UpdateRemote(remote => remote with { Shares = [.. remote.Shares.Where(other => other.Name != share.Name)] }));
@@ -263,12 +266,12 @@ public partial class SettingsPage : UserControl
 
     private Control PeerRow(RemotePeer peer, bool editable)
     {
-        var remove = Ui.Button("x", "Entfernen", "MatButton.Danger");
+        var remove = Ui.Button("x", T("Entfernen", "Remove"), "MatButton.Danger");
         remove.IsEnabled = editable;
         remove.Click += async (_, _) =>
         {
-            if (!await ConfirmDialog.AskAsync(Ui.WindowOf(this), "Kopplung entfernen?",
-                    $"{peer.DeviceName} kann sich danach nicht mehr mit diesem Computer verbinden, bis er neu gekoppelt wird.", "Entfernen", isDestructive: true))
+            if (!await ConfirmDialog.AskAsync(Ui.WindowOf(this), T("Kopplung entfernen?", "Remove pairing?"),
+                    F("{0} kann sich danach nicht mehr mit diesem Computer verbinden, bis er neu gekoppelt wird.", "{0} can no longer connect to this computer afterwards until it is paired again.", peer.DeviceName), T("Entfernen", "Remove"), isDestructive: true))
             {
                 return;
             }
@@ -276,23 +279,23 @@ public partial class SettingsPage : UserControl
             try
             {
                 RemoteServer.RemovePeer(peer.KeyId);
-                RemoteMessage.Show($"{peer.DeviceName} ist nicht mehr gekoppelt.", InfoSeverity.Success);
+                RemoteMessage.Show(F("{0} ist nicht mehr gekoppelt.", "{0} is no longer paired.", peer.DeviceName), InfoSeverity.Success);
             }
             catch (Exception exception) when (exception is BusinessException or NotImplementedException)
             {
-                RemoteMessage.Show(exception is NotImplementedException ? "Das Entfernen ist in dieser Version noch nicht verfügbar." : exception.Message, InfoSeverity.Error);
+                RemoteMessage.Show(exception is NotImplementedException ? T("Das Entfernen ist in dieser Version noch nicht verfügbar.", "Removing is not available in this version yet.") : exception.Message, InfoSeverity.Error);
             }
 
             Load();
         };
-        var seen = peer.LastSeen is { } last ? $" · zuletzt {Formats.Ago(last)}" : "";
+        var seen = peer.LastSeen is { } last ? F(" · zuletzt {0}", " · last seen {0}", Formats.Ago(last)) : "";
         var text = new StackPanel
         {
             VerticalAlignment = VerticalAlignment.Center,
             Children =
             {
                 new TextBlock { Text = peer.DeviceName, FontWeight = FontWeight.SemiBold },
-                new TextBlock { Text = $"gekoppelt {Formats.When(peer.PairedAt)}{seen}" }.Themed("MatText.Muted"),
+                new TextBlock { Text = F("gekoppelt {0}{1}", "paired {0}{1}", Formats.When(peer.PairedAt), seen) }.Themed("MatText.Muted"),
             },
         };
         var tile = Ui.IconTile("monitor", 36, 18);
@@ -335,7 +338,7 @@ public partial class SettingsPage : UserControl
         CloudLogin.IsEnabled = !AccessPolicy.IsCloudDisabled;
         if (AccessPolicy.IsCloudDisabled)
         {
-            CloudMessage.Show("Von deiner Organisation festgelegt: die Cloud-Synchronisierung ist ausgeschaltet (Richtlinie DisableCloud).", InfoSeverity.Warning);
+            CloudMessage.Show(T("Von deiner Organisation festgelegt: die Cloud-Synchronisierung ist ausgeschaltet (Richtlinie DisableCloud).", "Set by your organization: the cloud sync is turned off (policy DisableCloud)."), InfoSeverity.Warning);
         }
         else if (status.State == CloudState.SignedOut)
         {
@@ -408,7 +411,7 @@ public partial class SettingsPage : UserControl
             return;
         }
 
-        var folders = await storage.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = "Ordner freigeben" });
+        var folders = await storage.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = T("Ordner freigeben", "Share folder") });
         if (folders.Count > 0 && folders[0].TryGetLocalPath() is { } path)
         {
             SharePathBox.Text = path;
@@ -427,7 +430,7 @@ public partial class SettingsPage : UserControl
             FormErrors.ShowError(this, null, "");
             SettingsService.UpdateRemote(remote => remote with { Shares = [.. remote.Shares, share] });
             ShareNameBox.Text = SharePathBox.Text = "";
-            RemoteMessage.Show($"„{share.Name}“ ist freigegeben.", InfoSeverity.Success);
+            RemoteMessage.Show(F("„{0}“ ist freigegeben.", "“{0}” is shared.", share.Name), InfoSeverity.Success);
         }
         catch (BusinessException exception)
         {
@@ -450,7 +453,7 @@ public partial class SettingsPage : UserControl
         }
         catch (NotImplementedException)
         {
-            RemoteMessage.Show("Das Koppeln ist in dieser Version noch nicht verfügbar.", InfoSeverity.Warning);
+            RemoteMessage.Show(T("Das Koppeln ist in dieser Version noch nicht verfügbar.", "Pairing is not available in this version yet."), InfoSeverity.Warning);
         }
     }
 
@@ -458,7 +461,7 @@ public partial class SettingsPage : UserControl
     internal void ShowPairingCode(PairingCode code)
     {
         PairingCodeText.Text = code.Code;
-        PairingExpiryText.Text = $"Gilt bis {code.ExpiresAt.ToLocalTime().ToString("HH:mm", Formats.German)} Uhr. Ein neuer Code macht diesen ungültig.";
+        PairingExpiryText.Text = F("Gilt bis {0} Uhr. Ein neuer Code macht diesen ungültig.", "Valid until {0}. A new code makes this one invalid.", code.ExpiresAt.ToLocalTime().ToString("t", CultureInfo.CurrentCulture));
         PairingCard.IsVisible = true;
     }
 
@@ -478,14 +481,14 @@ public partial class SettingsPage : UserControl
                 BoxClientSecret = (BoxSecretBox.Text ?? "").Trim(),
             },
         });
-        PageMessage.Show("Die App-Registrierungen sind gespeichert.", InfoSeverity.Success);
+        PageMessage.Show(T("Die App-Registrierungen sind gespeichert.", "The app registrations are saved."), InfoSeverity.Success);
     });
 
     private async void OnResetClick(object? sender, RoutedEventArgs e)
     {
-        if (!await ConfirmDialog.AskAsync(Ui.WindowOf(this), "Einstellungen zurücksetzen?",
-                "Erscheinungsbild, Mitteilungen, Übertragung, Updates und App-Registrierungen gehen auf den Anfang. Aufträge, Verbindungen, Cloud und Remote bleiben.",
-                "Zurücksetzen", isDestructive: true))
+        if (!await ConfirmDialog.AskAsync(Ui.WindowOf(this), T("Einstellungen zurücksetzen?", "Reset settings?"),
+                T("Erscheinungsbild, Mitteilungen, Übertragung, Updates und App-Registrierungen gehen auf den Anfang. Aufträge, Verbindungen, Cloud und Remote bleiben.", "Appearance, notifications, transfers, updates and app registrations go back to the start. Jobs, connections, cloud and Remote stay."),
+                T("Zurücksetzen", "Reset"), isDestructive: true))
         {
             return;
         }
@@ -493,7 +496,7 @@ public partial class SettingsPage : UserControl
         Apply(() =>
         {
             SettingsService.Update(_ => new AppSettings());
-            PageMessage.Show("Die Einstellungen sind zurückgesetzt.", InfoSeverity.Success);
+            PageMessage.Show(T("Die Einstellungen sind zurückgesetzt.", "The settings are reset."), InfoSeverity.Success);
         });
     }
 
@@ -524,7 +527,7 @@ public partial class SettingsPage : UserControl
             if (await CloudSyncService.ConnectInBrowserAsync(ServerUrlBox.Text ?? "", DeviceNameBox.Text ?? "", start => Ui.Post(() => ShowBrowserCode(start)),
                     Ui.OpenExternal, _browserSignIn.Token))
             {
-                CloudMessage.Show("Verbunden. Deine Aufträge und Verbindungen werden jetzt mit der Cloud abgeglichen.", InfoSeverity.Success);
+                CloudMessage.Show(T("Verbunden. Deine Aufträge und Verbindungen werden jetzt mit der Cloud abgeglichen.", "Connected. Your jobs and connections are now synced with the cloud."), InfoSeverity.Success);
             }
         }
         catch (BusinessException exception)
@@ -598,7 +601,7 @@ public partial class SettingsPage : UserControl
             FormErrors.ShowError(this, null, "");
             await CloudSyncService.ConnectAsync(ServerUrlBox.Text ?? "", UserNameBox.Text ?? "", PasswordBox.Text ?? "", DeviceNameBox.Text ?? "");
             PasswordBox.Text = "";
-            CloudMessage.Show("Verbunden. Deine Aufträge und Verbindungen werden jetzt mit der Cloud abgeglichen.", InfoSeverity.Success);
+            CloudMessage.Show(T("Verbunden. Deine Aufträge und Verbindungen werden jetzt mit der Cloud abgeglichen.", "Connected. Your jobs and connections are now synced with the cloud."), InfoSeverity.Success);
         }
         catch (BusinessException exception)
         {
@@ -620,15 +623,15 @@ public partial class SettingsPage : UserControl
 
     private async void OnDisconnectClick(object? sender, RoutedEventArgs e)
     {
-        if (!await ConfirmDialog.AskAsync(Ui.WindowOf(this), "Von der Cloud abmelden?",
-                "Dieser Computer wird aus deinem Cloud-Konto entfernt und gleicht nicht mehr ab. Aufträge und Verbindungen auf diesem Computer bleiben erhalten.",
-                "Abmelden", isDestructive: true))
+        if (!await ConfirmDialog.AskAsync(Ui.WindowOf(this), T("Von der Cloud abmelden?", "Sign out of the cloud?"),
+                T("Dieser Computer wird aus deinem Cloud-Konto entfernt und gleicht nicht mehr ab. Aufträge und Verbindungen auf diesem Computer bleiben erhalten.", "This computer is removed from your cloud account and stops syncing. Jobs and connections on this computer are kept."),
+                T("Abmelden", "Sign out"), isDestructive: true))
         {
             return;
         }
 
         await CloudSyncService.DisconnectAsync();
-        CloudMessage.Show("Abgemeldet.", InfoSeverity.Info);
+        CloudMessage.Show(T("Abgemeldet.", "Signed out."), InfoSeverity.Info);
         LoadCloud();
     }
 
@@ -674,7 +677,7 @@ public partial class SettingsPage : UserControl
         }
         catch (Exception exception) when (exception is BusinessException or HttpRequestException or IOException)
         {
-            UpdateMessage.Show($"Das Update ist fehlgeschlagen: {exception.Message}", InfoSeverity.Error);
+            UpdateMessage.Show(F("Das Update ist fehlgeschlagen: {0}", "The update failed: {0}", exception.Message), InfoSeverity.Error);
             InstallUpdateButton.IsEnabled = CheckUpdateButton.IsEnabled = true;
             UpdateProgress.IsVisible = false;
         }

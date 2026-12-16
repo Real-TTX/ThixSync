@@ -33,14 +33,14 @@ public sealed class FolderBrowserDialog : MatWindow
     {
         _connection = connection;
         _isLocal = connection.Kind == ConnectionKind.Local;
-        Title = $"Ordner wählen – {connection.Name}";
+        Title = F("Ordner wählen – {0}", "Choose a folder – {0}", connection.Name);
         Width = 560;
         Height = 560;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         ShowInTaskbar = false;
         this.Use(BackgroundProperty, "Mat.Surface");
         _loading.Themed("MatProgress");
-        AutomationProperties.SetName(_path, "Ordner");
+        AutomationProperties.SetName(_path, T("Ordner", "Folder"));
         _path.Text = start;
         _path.KeyDown += (_, e) =>
         {
@@ -54,21 +54,21 @@ public sealed class FolderBrowserDialog : MatWindow
         _folders.Themed("MatList");
         _folders.ItemContainerTheme = Ui.Theme("MatChoiceRow");
         _folders.ItemTemplate = new FuncDataTemplate<string>((name, _) => new IconLabel { Icon = "folder", Text = DisplayName(name ?? "") }, supportsRecycling: false);
-        AutomationProperties.SetName(_folders, "Ordner");
+        AutomationProperties.SetName(_folders, T("Ordner", "Folders"));
         _folders.DoubleTapped += (_, _) => Open();
 
-        var up = Ui.Button("arrow-up", "Nach oben");
+        var up = Ui.Button("arrow-up", T("Nach oben", "Up"));
         up.Click += (_, _) => _ = ListAsync(ParentOf(_path.Text ?? ""));
-        var open = Ui.Button("folder-open", "Öffnen");
+        var open = Ui.Button("folder-open", T("Öffnen", "Open"));
         open.Click += (_, _) => Open();
-        var choose = Ui.Button("check", "Diesen Ordner wählen", "MatButton.Primary");
+        var choose = Ui.Button("check", T("Diesen Ordner wählen", "Choose this folder"), "MatButton.Primary");
         choose.IsDefault = true;
         choose.Click += (_, _) =>
         {
             _chosen = _folders.SelectedItem is string name ? Combine(_path.Text ?? "", name) : _path.Text ?? "";
             Close();
         };
-        var cancel = Ui.Button("x", "Abbrechen");
+        var cancel = Ui.Button("x", T("Abbrechen", "Cancel"));
         cancel.IsCancel = true;
         cancel.Click += (_, _) => Close();
 
@@ -152,7 +152,7 @@ public sealed class FolderBrowserDialog : MatWindow
             _folders.ItemsSource = folders;
             if (folders.Count == 0)
             {
-                _message.Show("Hier gibt es keine Unterordner.", InfoSeverity.Info);
+                _message.Show(T("Hier gibt es keine Unterordner.", "There are no subfolders here."), InfoSeverity.Info);
             }
         }
         catch (OperationCanceledException)

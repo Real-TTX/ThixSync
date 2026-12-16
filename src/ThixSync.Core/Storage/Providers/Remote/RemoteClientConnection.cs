@@ -93,7 +93,7 @@ internal sealed class RemoteClientConnection : IAsyncDisposable
                 }
                 catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
                 {
-                    throw new StorageException(StorageErrorKind.Unreachable, $"{host} antwortet nicht (Port {port}).");
+                    throw new StorageException(StorageErrorKind.Unreachable, F("{0} antwortet nicht (Port {1}).", "{0} does not answer (port {1}).", host, port));
                 }
             }
 
@@ -127,13 +127,15 @@ internal sealed class RemoteClientConnection : IAsyncDisposable
         {
             tcp.Dispose();
             throw new StorageException(StorageErrorKind.Authentication,
-                $"Der andere Computer hat sich verändert (Fingerabdruck stimmt nicht mehr). Wurde ThixSync auf {host} neu eingerichtet, die Verbindung " +
-                "neu koppeln – sonst könnte jemand dazwischen sein.", exception);
+                F("Der andere Computer hat sich verändert (Fingerabdruck stimmt nicht mehr). Wurde ThixSync auf {0} neu eingerichtet, die Verbindung " +
+                "neu koppeln – sonst könnte jemand dazwischen sein.",
+                "The other computer has changed (the fingerprint no longer matches). If ThixSync was set up again on {0}, pair the connection " +
+                "again – otherwise someone could be in between.", host), exception);
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
             tcp.Dispose();
-            throw new StorageException(StorageErrorKind.Unreachable, $"{host} hat die Anmeldung nicht rechtzeitig beantwortet.");
+            throw new StorageException(StorageErrorKind.Unreachable, F("{0} hat die Anmeldung nicht rechtzeitig beantwortet.", "{0} did not answer the sign-in in time.", host));
         }
         catch (Exception exception) when (exception is not StorageException and not OperationCanceledException)
         {
@@ -152,12 +154,12 @@ internal sealed class RemoteClientConnection : IAsyncDisposable
     {
         StorageException storage => storage,
         SocketException { SocketErrorCode: SocketError.HostNotFound or SocketError.NoData or SocketError.TryAgain } =>
-            new StorageException(StorageErrorKind.Unreachable, $"Den Computer „{host}“ gibt es im Netzwerk nicht (Name unbekannt).", exception),
+            new StorageException(StorageErrorKind.Unreachable, F("Den Computer „{0}“ gibt es im Netzwerk nicht (Name unbekannt).", "The computer “{0}” does not exist in the network (unknown name).", host), exception),
         SocketException { SocketErrorCode: SocketError.ConnectionRefused } =>
-            new StorageException(StorageErrorKind.Unreachable, $"{host} nimmt keine Verbindung an (Port {port}) – ist ThixSync Remote dort eingeschaltet?", exception),
-        SocketException => new StorageException(StorageErrorKind.Unreachable, $"{host} ist nicht erreichbar (Port {port}).", exception),
-        AuthenticationException => new StorageException(StorageErrorKind.Unreachable, $"Die verschlüsselte Verbindung zu {host} kam nicht zustande.", exception),
-        _ => new StorageException(StorageErrorKind.Transient, $"Die Verbindung zu {host} wurde unterbrochen.", exception),
+            new StorageException(StorageErrorKind.Unreachable, F("{0} nimmt keine Verbindung an (Port {1}) – ist ThixSync Remote dort eingeschaltet?", "{0} does not accept connections (port {1}) – is ThixSync Remote turned on there?", host, port), exception),
+        SocketException => new StorageException(StorageErrorKind.Unreachable, F("{0} ist nicht erreichbar (Port {1}).", "{0} cannot be reached (port {1}).", host, port), exception),
+        AuthenticationException => new StorageException(StorageErrorKind.Unreachable, F("Die verschlüsselte Verbindung zu {0} kam nicht zustande.", "The encrypted connection to {0} could not be established.", host), exception),
+        _ => new StorageException(StorageErrorKind.Transient, F("Die Verbindung zu {0} wurde unterbrochen.", "The connection to {0} was interrupted.", host), exception),
     };
 
     public async ValueTask DisposeAsync()
@@ -206,7 +208,7 @@ internal sealed class RemoteClientConnection : IAsyncDisposable
         var expected = RemoteCrypto.Proof(pairingKey, RemoteCrypto.Utf8("pair-server"), clientNonce, serverNonce, fingerprintBytes, RemoteCrypto.Utf8(newKeyId), newKey);
         if (!RemoteCrypto.Matches(expected, paired.Proof))
         {
-            throw new StorageException(StorageErrorKind.Authentication, $"{hello.Device} konnte nicht beweisen, dass es den Kopplungscode kennt – Kopplung abgebrochen.");
+            throw new StorageException(StorageErrorKind.Authentication, F("{0} konnte nicht beweisen, dass es den Kopplungscode kennt – Kopplung abgebrochen.", "{0} could not prove that it knows the pairing code – pairing canceled.", hello.Device));
         }
 
         return (hello.Device, new RemoteCredentials.DeviceKey(newKeyId, newKey));

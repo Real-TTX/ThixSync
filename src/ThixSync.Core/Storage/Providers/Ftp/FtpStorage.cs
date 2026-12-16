@@ -64,7 +64,7 @@ internal sealed class FtpStorage : IStorage
 
             if (!createRoot)
             {
-                throw new StorageException(StorageErrorKind.NotFound, $"Den Ordner {_root} gibt es auf dem Server nicht.");
+                throw new StorageException(StorageErrorKind.NotFound, F("Den Ordner {0} gibt es auf dem Server nicht.", "The folder {0} does not exist on the server.", _root));
             }
 
             await EnsureFolderAsync(client, _root, cancellationToken);
@@ -84,7 +84,7 @@ internal sealed class FtpStorage : IStorage
             if (items.Length == 0 && !await client.DirectoryExists(absolute, cancellationToken))
             {
                 // some servers answer a missing folder with an empty listing
-                throw new StorageException(StorageErrorKind.NotFound, $"Nicht gefunden ({folder}).");
+                throw new StorageException(StorageErrorKind.NotFound, F("Nicht gefunden ({0}).", "Not found ({0}).", folder));
             }
 
             var entries = new List<StorageEntry>(items.Length);
@@ -172,7 +172,7 @@ internal sealed class FtpStorage : IStorage
         var normalized = StoragePath.Normalize(path);
         if (normalized.Length == 0)
         {
-            throw new StorageException(StorageErrorKind.InvalidName, "Ohne Namen kann keine Datei geschrieben werden.");
+            throw new StorageException(StorageErrorKind.InvalidName, T("Ohne Namen kann keine Datei geschrieben werden.", "A file cannot be written without a name."));
         }
 
         var target = Absolute(normalized);
@@ -187,12 +187,12 @@ internal sealed class FtpStorage : IStorage
                 var status = await client.UploadStream(source, temp, FtpRemoteExists.NoCheck, false, null, cancellationToken);
                 if (status != FtpStatus.Success)
                 {
-                    throw new StorageException(StorageErrorKind.Transient, $"Der Server hat das Hochladen nicht bestätigt ({normalized}).");
+                    throw new StorageException(StorageErrorKind.Transient, F("Der Server hat das Hochladen nicht bestätigt ({0}).", "The server did not confirm the upload ({0}).", normalized));
                 }
 
                 if (source.BytesRead != length)
                 {
-                    throw new StorageException(StorageErrorKind.ChangedWhileReading, $"Die Datei ist kürzer geworden, während sie gelesen wurde ({normalized}).");
+                    throw new StorageException(StorageErrorKind.ChangedWhileReading, F("Die Datei ist kürzer geworden, während sie gelesen wurde ({0}).", "The file got shorter while it was being read ({0}).", normalized));
                 }
 
                 if (setTime)
@@ -230,7 +230,7 @@ internal sealed class FtpStorage : IStorage
         var normalized = StoragePath.Normalize(path);
         if (normalized.Length == 0)
         {
-            throw new StorageException(StorageErrorKind.AccessDenied, "Der Wurzelordner eines Auftrags wird nie gelöscht.");
+            throw new StorageException(StorageErrorKind.AccessDenied, T("Der Wurzelordner eines Auftrags wird nie gelöscht.", "The root folder of a job is never deleted."));
         }
 
         var absolute = Absolute(normalized);
@@ -323,7 +323,7 @@ internal sealed class FtpStorage : IStorage
         if (!await client.DirectoryExists(absolute, cancellationToken) && !await client.CreateDirectory(absolute, true, cancellationToken)
             && !await client.DirectoryExists(absolute, cancellationToken))
         {
-            throw new StorageException(StorageErrorKind.AccessDenied, "Ein Ordner konnte auf dem Server nicht angelegt werden.");
+            throw new StorageException(StorageErrorKind.AccessDenied, T("Ein Ordner konnte auf dem Server nicht angelegt werden.", "A folder could not be created on the server."));
         }
 
         _knownFolders[absolute] = true;
@@ -456,19 +456,19 @@ internal sealed class FtpStorage : IStorage
 
         return exception switch
         {
-            FtpAuthenticationException => new StorageException(StorageErrorKind.Authentication, "Der FTP-Server hat die Anmeldung abgelehnt – stimmen Benutzername und Passwort?", exception),
+            FtpAuthenticationException => new StorageException(StorageErrorKind.Authentication, T("Der FTP-Server hat die Anmeldung abgelehnt – stimmen Benutzername und Passwort?", "The FTP server rejected the sign-in – are the user name and password correct?"), exception),
             FtpInvalidCertificateException or AuthenticationException => new StorageException(StorageErrorKind.Authentication,
-                $"Die verschlüsselte Verbindung zu {_settings.Host} ist fehlgeschlagen (Zertifikat).", exception),
+                F("Die verschlüsselte Verbindung zu {0} ist fehlgeschlagen (Zertifikat).", "The encrypted connection to {0} failed (certificate).", _settings.Host), exception),
             FtpSecurityNotAvailableException => new StorageException(StorageErrorKind.Authentication,
-                $"{_settings.Host} bietet keine Verschlüsselung (FTPS) an. Falls das gewollt ist: Verschlüsselung „Keine“ wählen.", exception),
-            FtpMissingObjectException => new StorageException(StorageErrorKind.NotFound, $"Nicht gefunden{where}.", exception),
+                F("{0} bietet keine Verschlüsselung (FTPS) an. Falls das gewollt ist: Verschlüsselung „Keine“ wählen.", "{0} does not offer encryption (FTPS). If that is intended: choose the encryption “None”.", _settings.Host), exception),
+            FtpMissingObjectException => new StorageException(StorageErrorKind.NotFound, F("Nicht gefunden{0}.", "Not found{0}.", where), exception),
             FtpCommandException command => MapReply(command, where),
-            SocketException => new StorageException(StorageErrorKind.Unreachable, $"{_settings.Host} ist nicht erreichbar.", exception),
+            SocketException => new StorageException(StorageErrorKind.Unreachable, F("{0} ist nicht erreichbar.", "{0} cannot be reached.", _settings.Host), exception),
             TimeoutException or OperationCanceledException => new StorageException(connecting ? StorageErrorKind.Unreachable : StorageErrorKind.Transient,
-                $"{_settings.Host} antwortet nicht rechtzeitig{where}.", exception),
+                F("{0} antwortet nicht rechtzeitig{1}.", "{0} does not answer in time{1}.", _settings.Host, where), exception),
             IOException or ObjectDisposedException or FtpMissingSocketException => new StorageException(connecting ? StorageErrorKind.Unreachable : StorageErrorKind.Transient,
-                $"Die Verbindung zu {_settings.Host} wurde unterbrochen{where}.", exception),
-            FtpException => new StorageException(StorageErrorKind.Unknown, $"FTP-Fehler: {exception.Message}{where}", exception),
+                F("Die Verbindung zu {0} wurde unterbrochen{1}.", "The connection to {0} was interrupted{1}.", _settings.Host, where), exception),
+            FtpException => new StorageException(StorageErrorKind.Unknown, F("FTP-Fehler: {0}{1}", "FTP error: {0}{1}", exception.Message, where), exception),
             _ => exception,
         };
     }
@@ -480,28 +480,28 @@ internal sealed class FtpStorage : IStorage
         var text = exception.Message;
         if (code is "530" or "532")
         {
-            return new StorageException(StorageErrorKind.Authentication, "Der FTP-Server hat die Anmeldung abgelehnt – stimmen Benutzername und Passwort?", exception);
+            return new StorageException(StorageErrorKind.Authentication, T("Der FTP-Server hat die Anmeldung abgelehnt – stimmen Benutzername und Passwort?", "The FTP server rejected the sign-in – are the user name and password correct?"), exception);
         }
 
         if (code is "552" or "452")
         {
-            return new StorageException(StorageErrorKind.QuotaExceeded, "Auf dem FTP-Server ist kein Platz mehr (Speicher voll oder Kontingent erreicht).", exception);
+            return new StorageException(StorageErrorKind.QuotaExceeded, T("Auf dem FTP-Server ist kein Platz mehr (Speicher voll oder Kontingent erreicht).", "There is no space left on the FTP server (storage full or quota reached)."), exception);
         }
 
         if (code == "553")
         {
-            return new StorageException(StorageErrorKind.InvalidName, $"Der Server nimmt diesen Namen nicht an{where}.", exception);
+            return new StorageException(StorageErrorKind.InvalidName, F("Der Server nimmt diesen Namen nicht an{0}.", "The server does not accept this name{0}.", where), exception);
         }
 
         if (code == "550")
         {
             return text.Contains("denied", StringComparison.OrdinalIgnoreCase) || text.Contains("permission", StringComparison.OrdinalIgnoreCase)
-                ? new StorageException(StorageErrorKind.AccessDenied, $"Kein Zugriff{where}.", exception)
-                : new StorageException(StorageErrorKind.NotFound, $"Nicht gefunden oder nicht erlaubt{where}.", exception);
+                ? new StorageException(StorageErrorKind.AccessDenied, F("Kein Zugriff{0}.", "No access{0}.", where), exception)
+                : new StorageException(StorageErrorKind.NotFound, F("Nicht gefunden oder nicht erlaubt{0}.", "Not found or not allowed{0}.", where), exception);
         }
 
         return code.StartsWith('4')
-            ? new StorageException(StorageErrorKind.Transient, $"Der FTP-Server ist gerade nicht bereit ({code}){where}.", exception)
-            : new StorageException(StorageErrorKind.Unknown, $"Der FTP-Server hat abgelehnt ({code}){where}.", exception);
+            ? new StorageException(StorageErrorKind.Transient, F("Der FTP-Server ist gerade nicht bereit ({0}){1}.", "The FTP server is not ready right now ({0}){1}.", code, where), exception)
+            : new StorageException(StorageErrorKind.Unknown, F("Der FTP-Server hat abgelehnt ({0}){1}.", "The FTP server refused ({0}){1}.", code, where), exception);
     }
 }

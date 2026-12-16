@@ -104,7 +104,7 @@ internal sealed class CloudApi
                     continue;
                 }
 
-                throw new StorageException(StorageErrorKind.Transient, $"{ServiceName}: Die Anmeldung wurde erneuert – die Übertragung wird wiederholt.");
+                throw new StorageException(StorageErrorKind.Transient, F("{0}: Die Anmeldung wurde erneuert – die Übertragung wird wiederholt.", "{0}: The sign-in was renewed – the transfer is repeated.", ServiceName));
             }
 
             var error = await ErrorOfAsync(response, path, cancellationToken);
@@ -193,15 +193,15 @@ internal sealed class CloudApi
     {
         var text = kind switch
         {
-            StorageErrorKind.NotFound => "Nicht gefunden",
-            StorageErrorKind.AccessDenied => "Keine Berechtigung",
-            StorageErrorKind.Authentication => "Die Anmeldung ist abgelaufen oder wurde widerrufen – bitte die Verbindung neu anmelden",
-            StorageErrorKind.QuotaExceeded => "Der Speicherplatz ist voll",
-            StorageErrorKind.RateLimited => "Zu viele Anfragen – es geht gleich weiter",
-            StorageErrorKind.Transient => $"Ein vorübergehendes Problem des Dienstes (HTTP {status})",
-            StorageErrorKind.InvalidName => "Dieser Name ist hier nicht erlaubt",
-            StorageErrorKind.Locked => "Die Datei ist gesperrt",
-            _ => $"Die Anfrage wurde abgelehnt (HTTP {status})",
+            StorageErrorKind.NotFound => T("Nicht gefunden", "Not found"),
+            StorageErrorKind.AccessDenied => T("Keine Berechtigung", "No permission"),
+            StorageErrorKind.Authentication => T("Die Anmeldung ist abgelaufen oder wurde widerrufen – bitte die Verbindung neu anmelden", "The sign-in has expired or was revoked – please sign in to the connection again"),
+            StorageErrorKind.QuotaExceeded => T("Der Speicherplatz ist voll", "The storage space is full"),
+            StorageErrorKind.RateLimited => T("Zu viele Anfragen – es geht gleich weiter", "Too many requests – it continues shortly"),
+            StorageErrorKind.Transient => F("Ein vorübergehendes Problem des Dienstes (HTTP {0})", "A temporary problem of the service (HTTP {0})", status),
+            StorageErrorKind.InvalidName => T("Dieser Name ist hier nicht erlaubt", "This name is not allowed here"),
+            StorageErrorKind.Locked => T("Die Datei ist gesperrt", "The file is locked"),
+            _ => F("Die Anfrage wurde abgelehnt (HTTP {0})", "The request was rejected (HTTP {0})", status),
         };
         var where = string.IsNullOrEmpty(path) ? "" : $" – {path}";
         var why = detail.Length > 0 ? $" ({detail})" : "";
@@ -228,15 +228,15 @@ internal sealed class CloudApi
     {
         if (exception is HttpRequestException { HttpRequestError: HttpRequestError.NameResolutionError or HttpRequestError.ConnectionError })
         {
-            return new StorageException(StorageErrorKind.Unreachable, $"{ServiceName} ist nicht erreichbar ({exception.Message}).", exception);
+            return new StorageException(StorageErrorKind.Unreachable, F("{0} ist nicht erreichbar ({1}).", "{0} cannot be reached ({1}).", ServiceName, exception.Message), exception);
         }
 
         if (exception is TaskCanceledException)
         {
-            return new StorageException(StorageErrorKind.Unreachable, $"{ServiceName} antwortet nicht.", exception);
+            return new StorageException(StorageErrorKind.Unreachable, F("{0} antwortet nicht.", "{0} does not answer.", ServiceName), exception);
         }
 
-        return new StorageException(StorageErrorKind.Transient, $"{ServiceName}: Die Verbindung wurde unterbrochen ({exception.Message}).", exception);
+        return new StorageException(StorageErrorKind.Transient, F("{0}: Die Verbindung wurde unterbrochen ({1}).", "{0}: The connection was interrupted ({1}).", ServiceName, exception.Message), exception);
     }
 
     private static TimeSpan Backoff(int attempt) => FirstBackoff * Math.Pow(2, attempt - 1);

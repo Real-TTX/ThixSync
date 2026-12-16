@@ -46,7 +46,7 @@ internal sealed class UploadSource : Stream
         var read = await _source.ReadAsync(buffer[..wanted], cancellationToken);
         if (read == 0)
         {
-            throw new StorageException(StorageErrorKind.ChangedWhileReading, "Die Datei ist beim Lesen kleiner geworden.");
+            throw new StorageException(StorageErrorKind.ChangedWhileReading, T("Die Datei ist beim Lesen kleiner geworden.", "The file got smaller while it was being read."));
         }
 
         _position += read;
@@ -140,11 +140,11 @@ internal sealed class DownloadStream : Stream
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
-            throw new StorageException(StorageErrorKind.Transient, "Die MatCloud schickt die Datei nicht weiter (Zeitüberschreitung).");
+            throw new StorageException(StorageErrorKind.Transient, T("Die MatCloud schickt die Datei nicht weiter (Zeitüberschreitung).", "MatCloud stopped sending the file (timeout)."));
         }
         catch (Exception exception) when (exception is IOException or HttpRequestException)
         {
-            throw new StorageException(StorageErrorKind.Transient, "Die Verbindung zur MatCloud wurde beim Lesen unterbrochen.", exception);
+            throw new StorageException(StorageErrorKind.Transient, T("Die Verbindung zur MatCloud wurde beim Lesen unterbrochen.", "The connection to MatCloud was interrupted while reading."), exception);
         }
     }
 

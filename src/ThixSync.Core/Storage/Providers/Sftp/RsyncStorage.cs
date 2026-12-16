@@ -172,8 +172,8 @@ internal sealed class RsyncStorage : SftpStorage
             var relative = absolute.StartsWith(Root.TrimEnd('/') + "/", StringComparison.Ordinal) ? absolute[(Root.TrimEnd('/').Length + 1)..] : "";
             var kind = line.Contains("Permission denied", StringComparison.OrdinalIgnoreCase) ? StorageErrorKind.AccessDenied : StorageErrorKind.Unknown;
             onProblem(relative, new StorageException(kind, kind == StorageErrorKind.AccessDenied
-                ? $"Kein Zugriff{(relative.Length > 0 ? $" ({relative})" : "")}."
-                : "Ein Ordner auf dem Server konnte nicht gelesen werden."));
+                ? F("Kein Zugriff{0}.", "No access{0}.", (relative.Length > 0 ? $" ({relative})" : ""))
+                : T("Ein Ordner auf dem Server konnte nicht gelesen werden.", "A folder on the server could not be read.")));
         }
     }
 

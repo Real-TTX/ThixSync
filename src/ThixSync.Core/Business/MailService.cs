@@ -20,7 +20,7 @@ public static class MailService
         var at = text.LastIndexOf('@');
         if (at <= 0 || at == text.Length - 1 || text.Contains(' ', StringComparison.Ordinal))
         {
-            throw new BusinessException("Bitte eine E-Mail-Adresse eingeben (name@example.com).", ConnectionFields.Email);
+            throw new BusinessException(T("Bitte eine E-Mail-Adresse eingeben (name@example.com).", "Please enter an email address (name@example.com)."), ConnectionFields.Email);
         }
 
         return await MailDiscovery.FindAsync(text, cancellationToken);
@@ -32,27 +32,27 @@ public static class MailService
     /// </summary>
     public static SyncJob CreateMigration(Guid oldMailboxId, Guid newMailboxId, string name)
     {
-        var oldMailbox = ConnectionService.Find(oldMailboxId) ?? throw new BusinessException("Bitte das alte Postfach wählen.", nameof(SyncJob.SourceConnectionId));
-        var newMailbox = ConnectionService.Find(newMailboxId) ?? throw new BusinessException("Bitte das neue Postfach wählen.", nameof(SyncJob.TargetConnectionId));
+        var oldMailbox = ConnectionService.Find(oldMailboxId) ?? throw new BusinessException(T("Bitte das alte Postfach wählen.", "Please choose the old mailbox."), nameof(SyncJob.SourceConnectionId));
+        var newMailbox = ConnectionService.Find(newMailboxId) ?? throw new BusinessException(T("Bitte das neue Postfach wählen.", "Please choose the new mailbox."), nameof(SyncJob.TargetConnectionId));
         if (!IsMailbox(oldMailbox.Kind))
         {
-            throw new BusinessException("Das alte Postfach muss eine E-Mail-Verbindung sein.", nameof(SyncJob.SourceConnectionId));
+            throw new BusinessException(T("Das alte Postfach muss eine E-Mail-Verbindung sein.", "The old mailbox must be an email connection."), nameof(SyncJob.SourceConnectionId));
         }
 
         if (!IsMailbox(newMailbox.Kind))
         {
-            throw new BusinessException("Das neue Postfach muss eine E-Mail-Verbindung sein.", nameof(SyncJob.TargetConnectionId));
+            throw new BusinessException(T("Das neue Postfach muss eine E-Mail-Verbindung sein.", "The new mailbox must be an email connection."), nameof(SyncJob.TargetConnectionId));
         }
 
         if (oldMailbox.Id == newMailbox.Id)
         {
-            throw new BusinessException("Altes und neues Postfach müssen verschieden sein.", nameof(SyncJob.TargetConnectionId));
+            throw new BusinessException(T("Altes und neues Postfach müssen verschieden sein.", "The old and the new mailbox must be different."), nameof(SyncJob.TargetConnectionId));
         }
 
         return JobService.Save(new SyncJob
         {
-            Name = name.Trim().Length > 0 ? name.Trim() : $"Umzug {oldMailbox.Name} → {newMailbox.Name}",
-            Description = "Postfach umziehen: einmal alles, dann so oft wiederholen, bis am alten Postfach nichts Neues mehr ankommt.",
+            Name = name.Trim().Length > 0 ? name.Trim() : F("Umzug {0} → {1}", "Migration {0} → {1}", oldMailbox.Name, newMailbox.Name),
+            Description = T("Postfach umziehen: einmal alles, dann so oft wiederholen, bis am alten Postfach nichts Neues mehr ankommt.", "Migrate mailbox: everything once, then repeat until nothing new arrives at the old mailbox."),
             Mode = SyncMode.Backup,
             SourceConnectionId = oldMailbox.Id,
             TargetConnectionId = newMailbox.Id,

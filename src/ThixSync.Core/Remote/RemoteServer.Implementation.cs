@@ -79,7 +79,7 @@ public static partial class RemoteServer
         AccessPolicy.EnsureConfigurationEditable();
         if (!SettingsService.Get().Remote.IsEnabled)
         {
-            throw new BusinessException("ThixSync Remote ist ausgeschaltet – zuerst in Einstellungen › Remote einschalten.");
+            throw new BusinessException(T("ThixSync Remote ist ausgeschaltet – zuerst in Einstellungen › Remote einschalten.", "ThixSync Remote is off – turn it on first in Settings › Remote."));
         }
 
         var digits = RandomNumberGenerator.GetInt32(0, 100_000_000).ToString("D8", CultureInfo.InvariantCulture);

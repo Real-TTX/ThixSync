@@ -27,7 +27,7 @@ internal sealed class Transfers(RunContext run)
                 var now = await from.GetAsync(current.Path, token);
                 if (now is not { IsFolder: false } file)
                 {
-                    throw new StorageException(StorageErrorKind.NotFound, "Die Datei ist nicht mehr da.");
+                    throw new StorageException(StorageErrorKind.NotFound, T("Die Datei ist nicht mehr da.", "The file is no longer there."));
                 }
 
                 current = file;
@@ -108,7 +108,7 @@ internal sealed class Transfers(RunContext run)
 
         if (read != entry.Size)
         {
-            throw new StorageException(StorageErrorKind.ChangedWhileReading, "Die Datei hat sich während des Kopierens geändert.");
+            throw new StorageException(StorageErrorKind.ChangedWhileReading, T("Die Datei hat sich während des Kopierens geändert.", "The file changed while it was being copied."));
         }
 
         if (run.Verify)
@@ -128,12 +128,12 @@ internal sealed class Transfers(RunContext run)
     {
         if (written.Size != source.Size)
         {
-            throw new StorageException(StorageErrorKind.ChangedWhileReading, "Prüfung nach dem Kopieren: die Größe stimmt nicht.");
+            throw new StorageException(StorageErrorKind.ChangedWhileReading, T("Prüfung nach dem Kopieren: die Größe stimmt nicht.", "Check after copying: the size does not match."));
         }
 
         if (EngineText.AreComparable(source.Hash, written.Hash) && !EngineText.HashesEqual(source.Hash!, written.Hash!))
         {
-            throw new StorageException(StorageErrorKind.ChangedWhileReading, "Prüfung nach dem Kopieren: die Prüfsumme stimmt nicht.");
+            throw new StorageException(StorageErrorKind.ChangedWhileReading, T("Prüfung nach dem Kopieren: die Prüfsumme stimmt nicht.", "Check after copying: the checksum does not match."));
         }
 
         if (to is not ILocalStorage)
@@ -145,7 +145,7 @@ internal sealed class Transfers(RunContext run)
         var targetHash = await SHA256.HashDataAsync(check, cancellationToken);
         if (!targetHash.AsSpan().SequenceEqual(sourceHash))
         {
-            throw new StorageException(StorageErrorKind.ChangedWhileReading, "Prüfung nach dem Kopieren: der Inhalt stimmt nicht überein.");
+            throw new StorageException(StorageErrorKind.ChangedWhileReading, T("Prüfung nach dem Kopieren: der Inhalt stimmt nicht überein.", "Check after copying: the content does not match."));
         }
     }
 }

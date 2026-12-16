@@ -27,7 +27,7 @@ public sealed class SftpProvider : IStorageProvider, IFolderBrowser
         var connection = context.Connection;
         if (host.Trim().Length == 0)
         {
-            throw new StorageException(StorageErrorKind.Unreachable, "Der Server der Verbindung fehlt.");
+            throw new StorageException(StorageErrorKind.Unreachable, T("Der Server der Verbindung fehlt.", "The connection’s server is missing."));
         }
 
         var port = ServerPaths.PortOf(connection, defaultPort);

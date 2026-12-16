@@ -84,12 +84,12 @@ internal static class RunMonitor
         Start();
         if (JobService.Find(jobId) is not { } job)
         {
-            return (null, "Diesen Auftrag gibt es nicht mehr.");
+            return (null, T("Diesen Auftrag gibt es nicht mehr.", "This job no longer exists."));
         }
 
         if (!JobService.CanRunHere(job, out var reason))
         {
-            return (null, $"„{job.Name}“ kann auf diesem Computer nicht laufen. {reason}");
+            return (null, F("„{0}“ kann auf diesem Computer nicht laufen. {1}", "“{0}” can’t run on this computer. {1}", job.Name, reason));
         }
 
         Starting.Add(jobId);
@@ -105,11 +105,11 @@ internal static class RunMonitor
         }
         catch (NotImplementedException)
         {
-            return (null, "Die Synchronisation ist in dieser Version noch nicht verfügbar.");
+            return (null, T("Die Synchronisation ist in dieser Version noch nicht verfügbar.", "Syncing is not available in this version yet."));
         }
         catch (OperationCanceledException)
         {
-            return (null, "Abgebrochen.");
+            return (null, T("Abgebrochen.", "Cancelled."));
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidOperationException or NotSupportedException or HttpRequestException)
         {

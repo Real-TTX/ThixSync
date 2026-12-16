@@ -24,7 +24,7 @@ public sealed class JobsPage : UserControl
     private static readonly JobFilterKind[] Filters = [JobFilterKind.All, JobFilterKind.TwoWay, JobFilterKind.Mirror, JobFilterKind.Backup, JobFilterKind.Problems, JobFilterKind.Scheduled, JobFilterKind.Paused];
     private static readonly JobSort[] Sorts = [JobSort.Name, JobSort.LastRun, JobSort.NextRun, JobSort.Created];
 
-    private readonly ListToolbar _toolbar = new("Synchronisationen suchen");
+    private readonly ListToolbar _toolbar = new(T("Synchronisationen suchen", "Search syncs"));
     private readonly ComboBox _filter;
     private readonly ComboBox _sort;
     private readonly StackPanel _cards = new();
@@ -45,26 +45,26 @@ public sealed class JobsPage : UserControl
     public JobsPage()
     {
         this.Use(BackgroundProperty, "Mat.Surface");
-        _filter = _toolbar.AddChoice("Filter", ["Alle Synchronisationen", "Bidirektional", "Spiegeln", "Backup", "Mit Problemen", "Geplant", "Pausiert"], 210);
-        _sort = _toolbar.AddChoice("Sortierung", ["Sortiert nach Name", "Zuletzt synchronisiert", "Nächster Lauf", "Neueste zuerst"], 200);
+        _filter = _toolbar.AddChoice(T("Filter", "Filter"), [T("Alle Synchronisationen", "All syncs"), T("Bidirektional", "Two-way"), T("Spiegeln", "Mirror"), T("Backup", "Backup"), T("Mit Problemen", "With problems"), T("Geplant", "Scheduled"), T("Pausiert", "Paused")], 210);
+        _sort = _toolbar.AddChoice(T("Sortierung", "Sort"), [T("Sortiert nach Name", "Sorted by name"), T("Zuletzt synchronisiert", "Last synced"), T("Nächster Lauf", "Next run"), T("Neueste zuerst", "Newest first")], 200);
         _toolbar.Changed += (_, _) => Refresh();
         _count.Themed("MatText.Muted");
 
-        _createButton = Ui.Button("plus", "Synchronisation erstellen", "MatButton.Primary");
+        _createButton = Ui.Button("plus", T("Synchronisation erstellen", "Create sync"), "MatButton.Primary");
         _createButton.MinHeight = 44;
         _createButton.Padding = new Thickness(22, 0);
         _createButton.FontSize = MatTokens.Type.FsLg;
         _createButton.VerticalAlignment = VerticalAlignment.Center;
         _createButton.Click += (_, _) => Ui.MainOf(this)?.ShowJobForm(null);
-        _newButton = Ui.Button("plus", "Neue Synchronisation", "MatButton.Primary");
+        _newButton = Ui.Button("plus", T("Neue Synchronisation", "New sync"), "MatButton.Primary");
         _newButton.Click += (_, _) => Ui.MainOf(this)?.ShowJobForm(null);
-        _migrateButton = Ui.Button("mail", "Postfach umziehen");
+        _migrateButton = Ui.Button("mail", T("Postfach umziehen", "Migrate mailbox"));
         _migrateButton.Click += (_, _) => Ui.MainOf(this)?.ShowMailMigration();
 
         _scroller = new ScrollViewer { Content = _cards, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled, Padding = new Thickness(0, 0, 14, 0) };
-        _jobsTab = new TabItem { Header = TabHeader("Synchronisationen"), Content = ListView() };
-        _activityTab = new TabItem { Header = TabHeader("Aktivität"), Content = _activity };
-        _overviewTab = new TabItem { Header = TabHeader("Übersicht"), Content = _overview };
+        _jobsTab = new TabItem { Header = TabHeader(T("Synchronisationen", "Syncs")), Content = ListView() };
+        _activityTab = new TabItem { Header = TabHeader(T("Aktivität", "Activity")), Content = _activity };
+        _overviewTab = new TabItem { Header = TabHeader(T("Übersicht", "Overview")), Content = _overview };
         _activity.JobsRequested += (_, _) => SelectTab(JobsTab);
         _tabs.Items.Add(_jobsTab);
         _tabs.Items.Add(_activityTab);
@@ -122,7 +122,7 @@ public sealed class JobsPage : UserControl
         _migrateButton.IsVisible = !AccessPolicy.IsMailDisabled;
         if (locked)
         {
-            _policy.Show("Von deiner Organisation festgelegt: Synchronisationen lassen sich hier nicht anlegen oder ändern (Richtlinie LockConfiguration). Sie laufen weiter.", InfoSeverity.Info);
+            _policy.Show(T("Von deiner Organisation festgelegt: Synchronisationen lassen sich hier nicht anlegen oder ändern (Richtlinie LockConfiguration). Sie laufen weiter.", "Set by your organization: syncs can’t be created or changed here (policy LockConfiguration). They keep running."), InfoSeverity.Info);
         }
         else
         {
@@ -145,19 +145,20 @@ public sealed class JobsPage : UserControl
 
         if (all == 0)
         {
-            var create = Ui.Button("plus", "Erste Synchronisation erstellen", "MatButton.Primary");
+            var create = Ui.Button("plus", T("Erste Synchronisation erstellen", "Create the first sync"), "MatButton.Primary");
             create.IsEnabled = !locked;
             create.Click += (_, _) => Ui.MainOf(this)?.ShowJobForm(null);
-            _cards.Children.Add(new EmptyState("refresh", "Noch keine Synchronisation",
-                "Eine Synchronisation hält zwei Orte gleich – zum Beispiel deine Dokumente mit dem NAS, der Cloud oder einem anderen Computer. Oder sie sichert sie als Backup mit Versionen.",
+            _cards.Children.Add(new EmptyState("refresh", T("Noch keine Synchronisation", "No sync yet"),
+                T("Eine Synchronisation hält zwei Orte gleich – zum Beispiel deine Dokumente mit dem NAS, der Cloud oder einem anderen Computer. Oder sie sichert sie als Backup mit Versionen.",
+                    "A sync keeps two places the same – for example your documents with the NAS, the cloud or another computer. Or it backs them up with versions."),
                 create));
         }
         else if (jobs.Count == 0)
         {
-            _cards.Children.Add(new EmptyState("search", "Nichts gefunden", "Keine Synchronisation passt zu Suche und Filter."));
+            _cards.Children.Add(new EmptyState("search", T("Nichts gefunden", "Nothing found"), T("Keine Synchronisation passt zu Suche und Filter.", "No sync matches the search and filter.")));
         }
 
-        _count.Text = jobs.Count == all ? (all == 1 ? "1 Synchronisation" : $"{all} Synchronisationen") : $"{jobs.Count} von {all} Synchronisationen";
+        _count.Text = jobs.Count == all ? (all == 1 ? T("1 Synchronisation", "1 sync") : F("{0} Synchronisationen", "{0} syncs", all)) : F("{0} von {1} Synchronisationen", "{0} of {1} syncs", jobs.Count, all);
         RefreshTab();
     }
 
@@ -227,7 +228,7 @@ public sealed class JobsPage : UserControl
             Children =
             {
                 new TextBlock { Text = "ThixSync", FontSize = 34, FontWeight = FontWeight.SemiBold },
-                new TextBlock { Text = "Dateien sichern und abgleichen", FontSize = MatTokens.Type.FsXl }.Use(TextBlock.ForegroundProperty, "Mat.TextMuted"),
+                new TextBlock { Text = T("Dateien sichern und abgleichen", "Back up and sync files"), FontSize = MatTokens.Type.FsXl }.Use(TextBlock.ForegroundProperty, "Mat.TextMuted"),
             },
         };
         var header = new DockPanel { Margin = new Thickness(0, 0, 0, 8) };
@@ -262,7 +263,7 @@ public sealed class JobsPage : UserControl
                 break;
             case JobAction.Stop:
                 RunMonitor.Cancel(jobId);
-                _message.Show("Der Auftrag wird angehalten. Was schon kopiert ist, bleibt.", InfoSeverity.Info);
+                _message.Show(T("Der Auftrag wird angehalten. Was schon kopiert ist, bleibt.", "The job is being stopped. What has already been copied stays."), InfoSeverity.Info);
                 break;
             case JobAction.Schedule:
                 window?.ShowJobForm(jobId, JobForm.ScheduleTab);
@@ -298,12 +299,12 @@ internal static class JobCommands
     /// <summary>"Jetzt synchronisieren": runs the job and tells how it ended.</summary>
     public static async Task RunAsync(Control owner, Guid jobId, Action<string, InfoSeverity> tell, RunRequest? request = null)
     {
-        var name = JobService.Find(jobId)?.Name ?? "Der Auftrag";
-        tell($"„{name}“ läuft …", InfoSeverity.Info);
+        var name = JobService.Find(jobId)?.Name ?? T("Der Auftrag", "The job");
+        tell(F("„{0}“ läuft …", "“{0}” is running …", name), InfoSeverity.Info);
         var (run, error) = await RunMonitor.RunAsync(jobId, request ?? new RunRequest { Trigger = RunTrigger.Manual });
         if (error is not null || run is null)
         {
-            tell(error ?? "Der Auftrag konnte nicht starten.", InfoSeverity.Error);
+            tell(error ?? T("Der Auftrag konnte nicht starten.", "The job couldn’t start."), InfoSeverity.Error);
             return;
         }
 
@@ -322,7 +323,7 @@ internal static class JobCommands
         try
         {
             var copy = JobService.Duplicate(jobId);
-            tell($"„{copy.Name}“ wurde angelegt (pausiert, bis du ihn fortsetzt).", InfoSeverity.Success);
+            tell(F("„{0}“ wurde angelegt (pausiert, bis du ihn fortsetzt).", "“{0}” was created (paused until you resume it).", copy.Name), InfoSeverity.Success);
         }
         catch (BusinessException exception)
         {
@@ -336,7 +337,7 @@ internal static class JobCommands
         {
             var job = JobService.Get(jobId);
             var saved = JobService.SetPaused(jobId, !job.IsPaused);
-            tell(saved.IsPaused ? $"„{saved.Name}“ ist pausiert und läuft nicht mehr von selbst." : $"„{saved.Name}“ läuft wieder nach Zeitplan.", InfoSeverity.Success);
+            tell(saved.IsPaused ? F("„{0}“ ist pausiert und läuft nicht mehr von selbst.", "“{0}” is paused and no longer runs by itself.", saved.Name) : F("„{0}“ läuft wieder nach Zeitplan.", "“{0}” runs on schedule again.", saved.Name), InfoSeverity.Success);
         }
         catch (BusinessException exception)
         {
@@ -352,9 +353,10 @@ internal static class JobCommands
             return false;
         }
 
-        if (!await ConfirmDialog.AskAsync(Ui.WindowOf(owner), "Synchronisation löschen?",
-                $"„{job.Name}“ wird gelöscht – mit der Cloud auf all deinen Geräten. Die Dateien in Quelle und Ziel bleiben, wie sie sind; das Protokoll bleibt, bis es abläuft.",
-                "Löschen", isDestructive: true))
+        if (!await ConfirmDialog.AskAsync(Ui.WindowOf(owner), T("Synchronisation löschen?", "Delete sync?"),
+                F("„{0}“ wird gelöscht – mit der Cloud auf all deinen Geräten. Die Dateien in Quelle und Ziel bleiben, wie sie sind; das Protokoll bleibt, bis es abläuft.",
+                    "“{0}” will be deleted – through the cloud on all your devices. The files in the source and target stay as they are; the log stays until it expires.", job.Name),
+                T("Löschen", "Delete"), isDestructive: true))
         {
             return false;
         }
@@ -362,7 +364,7 @@ internal static class JobCommands
         try
         {
             JobService.Delete(jobId);
-            tell($"„{job.Name}“ wurde gelöscht.", InfoSeverity.Success);
+            tell(F("„{0}“ wurde gelöscht.", "“{0}” was deleted.", job.Name), InfoSeverity.Success);
             return true;
         }
         catch (BusinessException exception)

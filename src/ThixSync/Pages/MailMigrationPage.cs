@@ -18,11 +18,11 @@ public sealed class MailMigrationPage : UserControl
 {
     private readonly FormFields _fields = new();
     private readonly InfoBar _message = new();
-    private readonly TextBox _name = new() { Watermark = "Umzug altes → neues Postfach" };
-    private readonly ConnectionPicker _old = new("Altes Postfach");
-    private readonly ConnectionPicker _new = new("Neues Postfach");
-    private readonly Button _create = Ui.Button("route", "Anlegen und analysieren", "MatButton.Primary");
-    private readonly Button _back = Ui.Button("back", "Zurück");
+    private readonly TextBox _name = new() { Watermark = T("Umzug altes → neues Postfach", "Migration old → new mailbox") };
+    private readonly ConnectionPicker _old = new(T("Altes Postfach", "Old mailbox"));
+    private readonly ConnectionPicker _new = new(T("Neues Postfach", "New mailbox"));
+    private readonly Button _create = Ui.Button("route", T("Anlegen und analysieren", "Create and analyze"), "MatButton.Primary");
+    private readonly Button _back = Ui.Button("back", T("Zurück", "Back"));
 
     public MailMigrationPage()
     {
@@ -31,10 +31,11 @@ public sealed class MailMigrationPage : UserControl
         _create.Click += (_, _) => Create();
         _back.Click += (_, _) => Ui.MainOf(this)?.GoBack();
 
-        var title = new TextBlock { Text = "Postfach umziehen" }.Themed("MatText.PageTitle");
+        var title = new TextBlock { Text = T("Postfach umziehen", "Migrate mailbox") }.Themed("MatText.PageTitle");
         var subtitle = new TextBlock
         {
-            Text = "Alle Ordner und Mails eines Postfachs in ein anderes – mit gelesen, markiert und dem Eingangsdatum. Im alten Postfach wird nichts gelöscht.",
+            Text = T("Alle Ordner und Mails eines Postfachs in ein anderes – mit gelesen, markiert und dem Eingangsdatum. Im alten Postfach wird nichts gelöscht.",
+                "All folders and mails of one mailbox into another – with read, flagged and the date received. Nothing is deleted in the old mailbox."),
             TextWrapping = TextWrapping.Wrap,
         }.Themed("MatText.Muted");
         var head = new DockPanel
@@ -48,11 +49,16 @@ public sealed class MailMigrationPage : UserControl
 
         var steps = new TextBlock
         {
-            Text = "So geht ein Umzug:\n"
+            Text = T("So geht ein Umzug:\n"
                    + "1. Hier altes und neues Postfach wählen – ThixSync legt einen Auftrag „Backup“ an und zeigt, was er übertragen würde.\n"
                    + "2. Den Auftrag starten: das kann bei großen Postfächern Stunden dauern.\n"
                    + "3. Beim Anbieter der Domain die MX-Einträge auf den neuen Anbieter umstellen.\n"
                    + "4. Den Auftrag noch einige Male laufen lassen (oder einen Zeitplan geben), bis am alten Postfach nichts Neues mehr ankommt – jeder Lauf bringt nur das Neue.",
+                "How a migration works:\n"
+                   + "1. Choose the old and the new mailbox here – ThixSync creates a “Backup” job and shows what it would transfer.\n"
+                   + "2. Start the job: with large mailboxes this can take hours.\n"
+                   + "3. At the provider of the domain, switch the MX records to the new provider.\n"
+                   + "4. Run the job a few more times (or give it a schedule) until nothing new arrives at the old mailbox – each run brings only what is new."),
             TextWrapping = TextWrapping.Wrap,
             LineHeight = 22,
         };
@@ -61,9 +67,9 @@ public sealed class MailMigrationPage : UserControl
         {
             Children =
             {
-                _fields.Add(nameof(SyncJob.SourceConnectionId), "Altes Postfach", WithNew(_old, isOld: true), "Von hier wird gelesen; hier ändert sich nichts."),
-                _fields.Add(nameof(SyncJob.TargetConnectionId), "Neues Postfach", WithNew(_new, isOld: false), "Hierhin wird geschrieben; was schon da ist, kommt nicht doppelt."),
-                _fields.Add(nameof(SyncJob.Name), "Name des Auftrags", _name, "Leer: „Umzug altes → neues Postfach“."),
+                _fields.Add(nameof(SyncJob.SourceConnectionId), T("Altes Postfach", "Old mailbox"), WithNew(_old, isOld: true), T("Von hier wird gelesen; hier ändert sich nichts.", "Read from here; nothing changes here.")),
+                _fields.Add(nameof(SyncJob.TargetConnectionId), T("Neues Postfach", "New mailbox"), WithNew(_new, isOld: false), T("Hierhin wird geschrieben; was schon da ist, kommt nicht doppelt.", "Written to here; what is already there isn’t copied twice.")),
+                _fields.Add(nameof(SyncJob.Name), T("Name des Auftrags", "Name of the job"), _name, T("Leer: „Umzug altes → neues Postfach“.", "Empty: “Migration old → new mailbox”.")),
             },
         };
 
@@ -103,7 +109,7 @@ public sealed class MailMigrationPage : UserControl
         _new.SelectedId = Guid.Empty;
         if (ConnectionService.List().Count(connection => MailService.IsMailbox(connection.Kind)) < 2)
         {
-            _message.Show("Für einen Umzug braucht es zwei Postfächer – lege sie mit „Neue Verbindung“ an (Gruppe E-Mail).", InfoSeverity.Info);
+            _message.Show(T("Für einen Umzug braucht es zwei Postfächer – lege sie mit „Neue Verbindung“ an (Gruppe E-Mail).", "A migration needs two mailboxes – create them with “New connection” (group Email)."), InfoSeverity.Info);
         }
 
         _create.IsEnabled = !AccessPolicy.IsConfigurationLocked && !AccessPolicy.IsMailDisabled;
@@ -118,8 +124,8 @@ public sealed class MailMigrationPage : UserControl
 
     private Control WithNew(ConnectionPicker picker, bool isOld)
     {
-        var button = new Button { Content = new IconLabel { Icon = "plus", Text = "Neue Verbindung" }, Margin = new Thickness(8, 0, 0, 0) };
-        ToolTip.SetTip(button, isOld ? "Das alte Postfach als Verbindung anlegen" : "Das neue Postfach als Verbindung anlegen");
+        var button = new Button { Content = new IconLabel { Icon = "plus", Text = T("Neue Verbindung", "New connection") }, Margin = new Thickness(8, 0, 0, 0) };
+        ToolTip.SetTip(button, isOld ? T("Das alte Postfach als Verbindung anlegen", "Create the old mailbox as a connection") : T("Das neue Postfach als Verbindung anlegen", "Create the new mailbox as a connection"));
         button.Click += (_, _) => Ui.MainOf(this)?.ShowConnectionForm(null, saved =>
         {
             LoadMailboxes();

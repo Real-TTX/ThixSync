@@ -90,7 +90,7 @@ internal sealed class PCloudClient : IDisposable
         var root = await ReadAsync(response, path, cancellationToken);
         var metadata = root.TryGetProperty("metadata", out var list) && list.ValueKind == JsonValueKind.Array && list.GetArrayLength() > 0
             ? list[0]
-            : throw new StorageException(StorageErrorKind.Transient, $"pCloud hat den Upload nicht bestätigt{CloudHttp.Where(path)}.");
+            : throw new StorageException(StorageErrorKind.Transient, F("pCloud hat den Upload nicht bestätigt{0}.", "pCloud did not confirm the upload{0}.", CloudHttp.Where(path)));
         return metadata;
     }
 
@@ -102,7 +102,7 @@ internal sealed class PCloudClient : IDisposable
         var linkPath = link.TryGetProperty("path", out var value) ? value.GetString() : null;
         if (host is null || linkPath is null)
         {
-            throw new StorageException(StorageErrorKind.Transient, $"pCloud nannte keinen Download-Server{CloudHttp.Where(path)}.");
+            throw new StorageException(StorageErrorKind.Transient, F("pCloud nannte keinen Download-Server{0}.", "pCloud named no download server{0}.", CloudHttp.Where(path)));
         }
 
         var request = new HttpRequestMessage(HttpMethod.Get, $"https://{host}{linkPath}");
@@ -164,12 +164,12 @@ internal sealed class PCloudClient : IDisposable
         };
         var text = result switch
         {
-            2000 => "Die Anmeldung bei pCloud wurde abgelehnt: E-Mail oder Passwort stimmt nicht",
-            1000 or 2094 => "Die Anmeldung bei pCloud ist abgelaufen",
-            4000 => "Zu viele Anmeldeversuche – pCloud sperrt kurz",
-            2008 => "Der Speicherplatz bei pCloud ist voll",
+            2000 => T("Die Anmeldung bei pCloud wurde abgelehnt: E-Mail oder Passwort stimmt nicht", "Signing in to pCloud was rejected: the email or password is wrong"),
+            1000 or 2094 => T("Die Anmeldung bei pCloud ist abgelaufen", "The pCloud sign-in has expired"),
+            4000 => T("Zu viele Anmeldeversuche – pCloud sperrt kurz", "Too many sign-in attempts – pCloud blocks for a short while"),
+            2008 => T("Der Speicherplatz bei pCloud ist voll", "The storage space at pCloud is full"),
             _ when error?.Contains("location", StringComparison.OrdinalIgnoreCase) == true =>
-                "Das Konto liegt in einem anderen Rechenzentrum – bitte EU/USA in der Verbindung umstellen",
+                T("Das Konto liegt in einem anderen Rechenzentrum – bitte EU/USA in der Verbindung umstellen", "The account is in another data center – please switch EU/USA in the connection"),
             _ => CloudHttp.Describe(kind),
         };
         return new PCloudException(result, kind, $"{text}{CloudHttp.Where(path)} [pCloud {result.ToString(CultureInfo.InvariantCulture)}].")
@@ -197,7 +197,7 @@ internal sealed class PCloudClient : IDisposable
             _auth = user.TryGetProperty("auth", out var auth) ? auth.GetString() : null;
             if (_auth is null)
             {
-                throw new StorageException(StorageErrorKind.Authentication, "pCloud hat keine Anmeldung zurückgegeben.");
+                throw new StorageException(StorageErrorKind.Authentication, T("pCloud hat keine Anmeldung zurückgegeben.", "pCloud returned no sign-in."));
             }
         }
         finally
@@ -237,7 +237,7 @@ internal sealed class PCloudClient : IDisposable
         }
         catch (JsonException exception)
         {
-            throw new StorageException(StorageErrorKind.Transient, $"pCloud antwortete unverständlich{CloudHttp.Where(path)}.", exception);
+            throw new StorageException(StorageErrorKind.Transient, F("pCloud antwortete unverständlich{0}.", "pCloud answered in a way that cannot be understood{0}.", CloudHttp.Where(path)), exception);
         }
         catch (Exception exception) when (exception is HttpRequestException or IOException)
         {

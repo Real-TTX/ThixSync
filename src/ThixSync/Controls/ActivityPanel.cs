@@ -25,7 +25,7 @@ public sealed class ActivityPanel : Border
     private readonly TextBlock _percent = new() { FontWeight = FontWeight.SemiBold };
     private readonly TextBlock _counts = new() { TextWrapping = TextWrapping.Wrap };
     private readonly StackPanel _transfers = new() { Spacing = 10 };
-    private readonly TextBlock _noTransfers = new() { Text = "Gerade wird keine Datei übertragen." };
+    private readonly TextBlock _noTransfers = new() { Text = T("Gerade wird keine Datei übertragen.", "No file is being transferred right now.") };
 
     public ActivityPanel(SyncJob job)
     {
@@ -33,14 +33,14 @@ public sealed class ActivityPanel : Border
         this.Themed("MatCard");
         Padding = new Thickness(24, 20);
         Margin = new Thickness(0, 0, 0, 16);
-        AutomationProperties.SetName(this, $"Aktivität {job.Name}");
+        AutomationProperties.SetName(this, F("Aktivität {0}", "Activity {0}", job.Name));
         _phase.Themed("MatText.Muted");
         _bar.Themed("MatProgress");
         _bar.Height = 8;
         _counts.Themed("MatText.Muted");
         _noTransfers.Themed("MatText.Muted");
 
-        var stop = Ui.Button("stop", "Anhalten");
+        var stop = Ui.Button("stop", T("Anhalten", "Stop"));
         stop.Click += (_, _) => StopRequested?.Invoke(this, EventArgs.Empty);
         var title = new StackPanel
         {
@@ -52,10 +52,10 @@ public sealed class ActivityPanel : Border
         var header = new DockPanel { Margin = new Thickness(0, 0, 0, 18), Children = { Ui.Docked(stop, Dock.Right), Ui.Docked(spinner, Dock.Left), title } };
 
         var numbers = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,Auto,Auto,Auto,*"), Margin = new Thickness(0, 0, 0, 14) };
-        numbers.Children.Add(Ui.Cell(Number(_speed, "Übertragung", isBig: true), 0, 0));
-        numbers.Children.Add(Ui.Cell(Number(_fileSpeed, "Dateien", isBig: true), 0, 1));
-        numbers.Children.Add(Ui.Cell(Number(_remaining, "Verbleibend"), 0, 2));
-        numbers.Children.Add(Ui.Cell(Number(_workers, "Gleichzeitig"), 0, 3));
+        numbers.Children.Add(Ui.Cell(Number(_speed, T("Übertragung", "Transfer"), isBig: true), 0, 0));
+        numbers.Children.Add(Ui.Cell(Number(_fileSpeed, T("Dateien", "Files"), isBig: true), 0, 1));
+        numbers.Children.Add(Ui.Cell(Number(_remaining, T("Verbleibend", "Remaining")), 0, 2));
+        numbers.Children.Add(Ui.Cell(Number(_workers, T("Gleichzeitig", "Concurrent")), 0, 3));
 
         var graph = new Border { Padding = new Thickness(0, 4, 0, 0), Child = _graph, Margin = new Thickness(0, 0, 0, 16) };
         var progress = new StackPanel
@@ -63,7 +63,7 @@ public sealed class ActivityPanel : Border
             Spacing = 8,
             Children =
             {
-                new DockPanel { Children = { Ui.Docked(_percent, Dock.Right), new TextBlock { Text = "Fortschritt", FontWeight = FontWeight.SemiBold } } },
+                new DockPanel { Children = { Ui.Docked(_percent, Dock.Right), new TextBlock { Text = T("Fortschritt", "Progress"), FontWeight = FontWeight.SemiBold } } },
                 _bar,
                 _counts,
             },
@@ -73,7 +73,7 @@ public sealed class ActivityPanel : Border
         {
             Margin = new Thickness(0, 20, 0, 0),
             Spacing = 10,
-            Children = { new TextBlock { Text = "Aktive Übertragungen", FontWeight = FontWeight.SemiBold }, _transfers, _noTransfers },
+            Children = { new TextBlock { Text = T("Aktive Übertragungen", "Active transfers"), FontWeight = FontWeight.SemiBold }, _transfers, _noTransfers },
         };
 
         Child = new StackPanel { Children = { header, numbers, graph, progress, transfers } };
@@ -94,13 +94,13 @@ public sealed class ActivityPanel : Border
         _speed.Text = Formats.Speed(progress.BytesPerSecond);
         _fileSpeed.Text = Formats.FileSpeed(progress.FilesPerSecond);
         _remaining.Text = progress.Remaining is { } left ? Formats.Duration(left) : "–";
-        _workers.Text = progress.Workers == 1 ? "1 Datei" : $"{progress.Workers} Dateien";
+        _workers.Text = progress.Workers == 1 ? T("1 Datei", "1 file") : F("{0} Dateien", "{0} files", progress.Workers);
         _graph.Values = progress.SpeedHistory;
         _bar.IsIndeterminate = progress.Phase != RunPhase.Transferring && progress.Fraction <= 0;
         _bar.Value = progress.Fraction;
         _percent.Text = Formats.Percent(progress.Fraction);
-        _counts.Text = $"{Formats.Count(progress.FilesDone)} von {Formats.Files(progress.FilesTotal)} · {Formats.Bytes(progress.BytesDone)} von {Formats.Bytes(progress.BytesTotal)}"
-                       + $" · {(progress.Errors == 1 ? "1 Fehler" : $"{Formats.Count(progress.Errors)} Fehler")} · seit {Formats.Duration(progress.Elapsed)}";
+        _counts.Text = F("{0} von {1} · {2} von {3}", "{0} of {1} · {2} of {3}", Formats.Count(progress.FilesDone), Formats.Files(progress.FilesTotal), Formats.Bytes(progress.BytesDone), Formats.Bytes(progress.BytesTotal))
+                       + $" · {(progress.Errors == 1 ? T("1 Fehler", "1 error") : F("{0} Fehler", "{0} errors", Formats.Count(progress.Errors)))} · {F("seit {0}", "for {0}", Formats.Duration(progress.Elapsed))}";
 
         _transfers.Children.Clear();
         foreach (var transfer in progress.Active)
@@ -132,12 +132,12 @@ public sealed class ActivityPanel : Border
     {
         var (icon, direction) = transfer.Action switch
         {
-            PlanAction.CopyToSource => ("arrow-down", "zur Quelle"),
-            _ => ("upload", "zum Ziel"),
+            PlanAction.CopyToSource => ("arrow-down", T("zur Quelle", "to the source")),
+            _ => ("upload", T("zum Ziel", "to the target")),
         };
         var fraction = transfer.Bytes <= 0 ? 1 : Math.Clamp((double)transfer.Done / transfer.Bytes, 0, 1);
         var bar = new ProgressBar { Maximum = 1, Value = fraction, Width = 160, VerticalAlignment = VerticalAlignment.Center }.Themed("MatProgress");
-        var amount = new TextBlock { Text = $"{Formats.Bytes(transfer.Done)} von {Formats.Bytes(transfer.Bytes)}", Width = 150, TextAlignment = TextAlignment.Right, VerticalAlignment = VerticalAlignment.Center }.Themed("MatText.Muted");
+        var amount = new TextBlock { Text = F("{0} von {1}", "{0} of {1}", Formats.Bytes(transfer.Done), Formats.Bytes(transfer.Bytes)), Width = 150, TextAlignment = TextAlignment.Right, VerticalAlignment = VerticalAlignment.Center }.Themed("MatText.Muted");
         amount.TextWrapping = TextWrapping.NoWrap;
         var path = new TextBlock { Text = transfer.Path, TextTrimming = TextTrimming.PathSegmentEllipsis, VerticalAlignment = VerticalAlignment.Center };
         ToolTip.SetTip(path, $"{transfer.Path} ({direction})");

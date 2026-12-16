@@ -87,7 +87,7 @@ internal sealed class SyncSession
         catch (Exception exception) when (exception is not OutOfMemoryException)
         {
             Log.Error($"Run of job {_job.Id:D} failed", exception);
-            (outcome, summary) = Failed($"Unerwarteter Fehler: {exception.Message}");
+            (outcome, summary) = Failed(F("Unerwarteter Fehler: {0}", "Unexpected error: {0}", exception.Message));
         }
         finally
         {
@@ -195,7 +195,7 @@ internal sealed class SyncSession
         PrepareState();
         await new Executor(_context).ExecuteAsync(_analysis);
         _meter.Phase = RunPhase.Finishing;
-        _log.Info(null, "", 0, $"Bis zu {_meter.PeakWorkers} Vorgänge gleichzeitig ({_context.Degree} Arbeiter für kleine, {_context.LargeDegree} für große Dateien)");
+        _log.Info(null, "", 0, F("Bis zu {0} Vorgänge gleichzeitig ({1} Arbeiter für kleine, {2} für große Dateien)", "Up to {0} operations at once ({1} workers for small files, {2} for large ones)", _meter.PeakWorkers, _context.Degree, _context.LargeDegree));
         await PruneVersionsAsync();
         SaveCursors();
 
@@ -358,8 +358,8 @@ internal sealed class SyncSession
             if (deletes > 10 && deletes * 100 > percent * files)
             {
                 var share = files == 0 ? 100 : (int)Math.Round(deletes * 100.0 / files);
-                return $"Angehalten: {Format.Files(deletes)} würden {EngineText.InSide(side)} gelöscht ({share} % – mehr als die Grenze von {percent} %). " +
-                       "Bitte die Analyse prüfen und das Löschen bestätigen.";
+                return F("Angehalten: {0} würden {1} gelöscht ({2} % – mehr als die Grenze von {3} %). ", "Stopped: {0} would be deleted {1} ({2}% – more than the limit of {3}%). ", Format.Files(deletes), EngineText.InSide(side), share, percent) +
+                       T("Bitte die Analyse prüfen und das Löschen bestätigen.", "Please check the analysis and confirm the deletions.");
             }
         }
 
@@ -406,7 +406,7 @@ internal sealed class SyncSession
                 }
                 catch (Exception exception) when (exception is StorageException or IOException or UnauthorizedAccessException or NotSupportedException)
                 {
-                    _log.Warning(null, Versions.Root, $"Alte Versionen {EngineText.InSide(side)} konnten nicht aufgeräumt werden: {exception.Message}");
+                    _log.Warning(null, Versions.Root, F("Alte Versionen {0} konnten nicht aufgeräumt werden: {1}", "Old versions {0} could not be cleaned up: {1}", EngineText.InSide(side), exception.Message));
                 }
             }
 
@@ -544,7 +544,7 @@ internal sealed class SyncSession
             {
                 At = AppClock.UtcNow,
                 Level = RunEntryLevel.Error,
-                Message = _pairs.Count == 1 ? message : $"Ordnerpaar {pair.Index + 1}: {message}",
+                Message = _pairs.Count == 1 ? message : F("Ordnerpaar {0}: {1}", "Folder pair {0}: {1}", pair.Index + 1, message),
             });
         }
     }
@@ -557,13 +557,13 @@ internal sealed class SyncSession
         }
 
         throw new StorageException(StorageErrorKind.Unknown, _pairs.Select(pair => pair.Problem).FirstOrDefault(problem => problem is not null)
-            ?? "Kein Ordnerpaar ist erreichbar.");
+            ?? T("Kein Ordnerpaar ist erreichbar.", "No folder pair can be reached."));
     }
 
     private (RunOutcome, string) Failed(string message)
     {
         _log.Error(null, "", message);
-        return (RunOutcome.Failed, $"Fehlgeschlagen: {message}");
+        return (RunOutcome.Failed, F("Fehlgeschlagen: {0}", "Failed: {0}", message));
     }
 
     private string Summary(RunOutcome outcome)
@@ -574,46 +574,46 @@ internal sealed class SyncSession
         {
             if (counters.FilesCopied > 0)
             {
-                parts.Add($"{Format.Files(counters.FilesCopied)} kopiert ({Format.Bytes(counters.BytesCopied)})");
+                parts.Add(F("{0} kopiert ({1})", "{0} copied ({1})", Format.Files(counters.FilesCopied), Format.Bytes(counters.BytesCopied)));
             }
 
             if (counters.FilesDeleted > 0)
             {
-                parts.Add($"{Format.Count(counters.FilesDeleted)} gelöscht");
+                parts.Add(F("{0} gelöscht", "{0} deleted", Format.Count(counters.FilesDeleted)));
             }
 
             if (counters.FilesMoved > 0)
             {
-                parts.Add($"{Format.Count(counters.FilesMoved)} verschoben");
+                parts.Add(F("{0} verschoben", "{0} moved", Format.Count(counters.FilesMoved)));
             }
 
             if (counters.FoldersCreated > 0)
             {
-                parts.Add($"{Format.Count(counters.FoldersCreated)} Ordner angelegt");
+                parts.Add(F("{0} Ordner angelegt", counters.FoldersCreated == 1 ? "{0} folder created" : "{0} folders created", Format.Count(counters.FoldersCreated)));
             }
 
             if (counters.Conflicts > 0)
             {
-                parts.Add(counters.Conflicts == 1 ? "1 Konflikt" : $"{Format.Count(counters.Conflicts)} Konflikte");
+                parts.Add(counters.Conflicts == 1 ? T("1 Konflikt", "1 conflict") : F("{0} Konflikte", "{0} conflicts", Format.Count(counters.Conflicts)));
             }
 
             if (counters.Errors > 0)
             {
-                parts.Add($"{Format.Count(counters.Errors)} Fehler");
+                parts.Add(F("{0} Fehler", counters.Errors == 1 ? "{0} error" : "{0} errors", Format.Count(counters.Errors)));
             }
         }
 
         var open = _analysis?.Plan.OpenConflicts ?? 0;
         if (open > 0)
         {
-            parts.Add(open == 1 ? "1 Konflikt wartet auf Ihre Entscheidung" : $"{Format.Count(open)} Konflikte warten auf Ihre Entscheidung");
+            parts.Add(open == 1 ? T("1 Konflikt wartet auf Ihre Entscheidung", "1 conflict is waiting for your decision") : F("{0} Konflikte warten auf Ihre Entscheidung", "{0} conflicts are waiting for your decision", Format.Count(open)));
         }
 
-        var text = parts.Count == 0 ? "Keine Änderungen – alles auf dem neuesten Stand" : string.Join(", ", parts);
+        var text = parts.Count == 0 ? T("Keine Änderungen – alles auf dem neuesten Stand", "No changes – everything is up to date") : string.Join(", ", parts);
         return outcome switch
         {
-            RunOutcome.Cancelled => parts.Count == 0 ? "Abgebrochen" : $"Abgebrochen nach: {text}",
-            RunOutcome.Warnings when _analysis?.Warnings.Count > 0 && parts.Count == 0 => $"Mit Warnungen: {Format.Count(_analysis.Warnings.Count)} Hinweise im Protokoll",
+            RunOutcome.Cancelled => parts.Count == 0 ? T("Abgebrochen", "Cancelled") : F("Abgebrochen nach: {0}", "Cancelled after: {0}", text),
+            RunOutcome.Warnings when _analysis?.Warnings.Count > 0 && parts.Count == 0 => F("Mit Warnungen: {0} Hinweise im Protokoll", _analysis.Warnings.Count == 1 ? "With warnings: {0} note in the log" : "With warnings: {0} notes in the log", Format.Count(_analysis.Warnings.Count)),
             _ => text,
         };
     }
@@ -628,29 +628,29 @@ internal sealed class SyncSession
         var parts = new List<string>();
         if (copies > 0)
         {
-            parts.Add($"{Format.Count(copies)} zu kopieren ({Format.Bytes(plan.BytesToCopy)})");
+            parts.Add(F("{0} zu kopieren ({1})", "{0} to copy ({1})", Format.Count(copies), Format.Bytes(plan.BytesToCopy)));
         }
 
         if (deletes > 0)
         {
-            parts.Add($"{Format.Count(deletes)} zu löschen");
+            parts.Add(F("{0} zu löschen", "{0} to delete", Format.Count(deletes)));
         }
 
         if (moves > 0)
         {
-            parts.Add($"{Format.Count(moves)} zu verschieben");
+            parts.Add(F("{0} zu verschieben", "{0} to move", Format.Count(moves)));
         }
 
         if (folders > 0)
         {
-            parts.Add($"{Format.Count(folders)} Ordner anzulegen");
+            parts.Add(F("{0} Ordner anzulegen", folders == 1 ? "{0} folder to create" : "{0} folders to create", Format.Count(folders)));
         }
 
         if (conflicts > 0)
         {
-            parts.Add(conflicts == 1 ? "1 Konflikt" : $"{Format.Count(conflicts)} Konflikte");
+            parts.Add(conflicts == 1 ? T("1 Konflikt", "1 conflict") : F("{0} Konflikte", "{0} conflicts", Format.Count(conflicts)));
         }
 
-        return parts.Count == 0 ? "Analyse: alles auf dem neuesten Stand" : $"Analyse: {string.Join(", ", parts)}";
+        return parts.Count == 0 ? T("Analyse: alles auf dem neuesten Stand", "Analysis: everything is up to date") : F("Analyse: {0}", "Analysis: {0}", string.Join(", ", parts));
     }
 }

@@ -69,7 +69,7 @@ public static partial class NetworkShares
             return await ConnectMacAsync(address, userName, password, sourceId, cancellationToken);
         }
 
-        throw new StorageException(StorageErrorKind.Unreachable, "Netzwerkfreigaben werden auf diesem System nicht unterstützt.");
+        throw new StorageException(StorageErrorKind.Unreachable, T("Netzwerkfreigaben werden auf diesem System nicht unterstützt.", "Network shares are not supported on this system."));
     }
 
     /// <summary>The local path of the folder when the share is reachable without asking (macOS: mounted already); null otherwise.</summary>
@@ -111,7 +111,7 @@ public static partial class NetworkShares
             return await ConnectNfsMacAsync(server, export, subPath, version, connectionId, cancellationToken);
         }
 
-        throw new StorageException(StorageErrorKind.Unreachable, "NFS wird auf diesem System nicht unterstützt.");
+        throw new StorageException(StorageErrorKind.Unreachable, T("NFS wird auf diesem System nicht unterstützt.", "NFS is not supported on this system."));
     }
 
     /// <summary>True when the "Client für NFS" of Windows is installed (the NfsClnt service exists).</summary>
@@ -142,7 +142,7 @@ public static partial class NetworkShares
 
         if (!Directory.Exists(address.ShareUnc + @"\"))
         {
-            throw new StorageException(StorageErrorKind.Unreachable, $"{address.ShareUnc} ist nicht erreichbar. Stimmen Server, Freigabe und Anmeldung?");
+            throw new StorageException(StorageErrorKind.Unreachable, F("{0} ist nicht erreichbar. Stimmen Server, Freigabe und Anmeldung?", "{0} is not reachable. Are the server, the share and the sign-in correct?", address.ShareUnc));
         }
 
         return address.Unc;
@@ -151,10 +151,10 @@ public static partial class NetworkShares
     private static StorageException DescribeError(int code, ShareAddress address) => code switch
     {
         5 or 86 or 1326 or 1327 or 1330 or 1331 or 1909 => new StorageException(StorageErrorKind.Authentication,
-            "Benutzername oder Passwort stimmen nicht (oder der Zugriff auf die Freigabe ist nicht erlaubt)."),
-        53 or 67 or 1203 => new StorageException(StorageErrorKind.Unreachable, $"{address.ShareUnc} wurde nicht gefunden. Stimmen Server und Freigabe?"),
-        1311 or 1231 or 1222 => new StorageException(StorageErrorKind.Unreachable, $"Der Server {address.Server} ist nicht erreichbar."),
-        _ => new StorageException(StorageErrorKind.Unreachable, $"Die Verbindung zu {address.ShareUnc} ist fehlgeschlagen (Fehler {code})."),
+            T("Benutzername oder Passwort stimmen nicht (oder der Zugriff auf die Freigabe ist nicht erlaubt).", "The user name or password is wrong (or access to the share is not allowed).")),
+        53 or 67 or 1203 => new StorageException(StorageErrorKind.Unreachable, F("{0} wurde nicht gefunden. Stimmen Server und Freigabe?", "{0} was not found. Are the server and the share correct?", address.ShareUnc)),
+        1311 or 1231 or 1222 => new StorageException(StorageErrorKind.Unreachable, F("Der Server {0} ist nicht erreichbar.", "The server {0} is not reachable.", address.Server)),
+        _ => new StorageException(StorageErrorKind.Unreachable, F("Die Verbindung zu {0} ist fehlgeschlagen (Fehler {1}).", "The connection to {0} failed (error {1}).", address.ShareUnc, code)),
     };
 
     [SupportedOSPlatform("macos")]
@@ -192,13 +192,13 @@ public static partial class NetworkShares
         if (!IsWindowsNfsClientInstalled())
         {
             throw new StorageException(StorageErrorKind.Unreachable,
-                "Der „Client für NFS“ ist auf diesem Computer nicht installiert. Windows-Features aktivieren › „Dienste für NFS“ › „Client für NFS“, danach neu anmelden.");
+                T("Der „Client für NFS“ ist auf diesem Computer nicht installiert. Windows-Features aktivieren › „Dienste für NFS“ › „Client für NFS“, danach neu anmelden.", "The “Client for NFS” is not installed on this computer. Turn Windows features on or off › “Services for NFS” › “Client for NFS”, then sign in again."));
         }
 
         var share = NfsUnc(server, export, "");
         if (!Directory.Exists(share + @"\"))
         {
-            throw new StorageException(StorageErrorKind.Unreachable, $"{share} ist nicht erreichbar. Stimmen Server und Export (und darf dieser Computer ihn einbinden)?");
+            throw new StorageException(StorageErrorKind.Unreachable, F("{0} ist nicht erreichbar. Stimmen Server und Export (und darf dieser Computer ihn einbinden)?", "{0} is not reachable. Are the server and the export correct (and may this computer mount it)?", share));
         }
 
         return NfsUnc(server, export, subPath);
@@ -237,16 +237,16 @@ public static partial class NetworkShares
         }
 
         throw error.Contains("denied", StringComparison.OrdinalIgnoreCase)
-            ? new StorageException(StorageErrorKind.AccessDenied, $"Der Server {server} erlaubt diesem Computer den Export {exportPath} nicht.")
-            : new StorageException(StorageErrorKind.Unreachable, $"Der Export {server}:{exportPath} konnte nicht eingebunden werden.");
+            ? new StorageException(StorageErrorKind.AccessDenied, F("Der Server {0} erlaubt diesem Computer den Export {1} nicht.", "The server {0} does not allow this computer the export {1}.", server, exportPath))
+            : new StorageException(StorageErrorKind.Unreachable, F("Der Export {0}:{1} konnte nicht eingebunden werden.", "The export {0}:{1} could not be mounted.", server, exportPath));
     }
 
     private static StorageException DescribeNetFsError(int code, string url) => code switch
     {
-        1 or 13 or 80 or -6003 => new StorageException(StorageErrorKind.Authentication, "Benutzername oder Passwort stimmen nicht (oder der Zugriff auf die Freigabe ist nicht erlaubt)."),
-        2 => new StorageException(StorageErrorKind.Unreachable, $"{url} wurde nicht gefunden. Stimmen Server und Freigabe?"),
-        60 or 61 or 64 or 65 => new StorageException(StorageErrorKind.Unreachable, $"Der Server von {url} ist nicht erreichbar."),
-        _ => new StorageException(StorageErrorKind.Unreachable, $"{url} konnte nicht verbunden werden (Fehler {code})."),
+        1 or 13 or 80 or -6003 => new StorageException(StorageErrorKind.Authentication, T("Benutzername oder Passwort stimmen nicht (oder der Zugriff auf die Freigabe ist nicht erlaubt).", "The user name or password is wrong (or access to the share is not allowed).")),
+        2 => new StorageException(StorageErrorKind.Unreachable, F("{0} wurde nicht gefunden. Stimmen Server und Freigabe?", "{0} was not found. Are the server and the share correct?", url)),
+        60 or 61 or 64 or 65 => new StorageException(StorageErrorKind.Unreachable, F("Der Server von {0} ist nicht erreichbar.", "The server of {0} is not reachable.", url)),
+        _ => new StorageException(StorageErrorKind.Unreachable, F("{0} konnte nicht verbunden werden (Fehler {1}).", "{0} could not be connected (error {1}).", url, code)),
     };
 
     /// <summary>"DOMÄNE\benutzer" → ("DOMÄNE", "benutzer").</summary>
@@ -328,7 +328,7 @@ public static partial class NetworkShares
             startInfo.ArgumentList.Add(argument);
         }
 
-        using var process = Process.Start(startInfo) ?? throw new StorageException(StorageErrorKind.Unknown, $"{program} konnte nicht gestartet werden.");
+        using var process = Process.Start(startInfo) ?? throw new StorageException(StorageErrorKind.Unknown, F("{0} konnte nicht gestartet werden.", "{0} could not be started.", program));
         var error = await process.StandardError.ReadToEndAsync(cancellationToken);
         await process.WaitForExitAsync(cancellationToken);
         return (process.ExitCode, error);

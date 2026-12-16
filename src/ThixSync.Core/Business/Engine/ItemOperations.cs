@@ -21,8 +21,8 @@ internal sealed class ItemOperations(RunContext run)
         PlanAction.CreateFolderOnSource => CreateFolderAsync(work, Side.Source, lane),
         PlanAction.MoveOnTarget => MoveAsync(work, Side.Target, lane),
         PlanAction.MoveOnSource => MoveAsync(work, Side.Source, lane),
-        PlanAction.CopyToTarget => CopyAsync(work.Pair, Side.Source, work.Item, work.Item.Action, lane, "In das Ziel kopiert"),
-        PlanAction.CopyToSource => CopyAsync(work.Pair, Side.Target, work.Item, work.Item.Action, lane, "In die Quelle kopiert"),
+        PlanAction.CopyToTarget => CopyAsync(work.Pair, Side.Source, work.Item, work.Item.Action, lane, T("In das Ziel kopiert", "Copied to the target")),
+        PlanAction.CopyToSource => CopyAsync(work.Pair, Side.Target, work.Item, work.Item.Action, lane, T("In die Quelle kopiert", "Copied to the source")),
         PlanAction.DeleteOnTarget => DeleteAsync(work, Side.Target, lane),
         PlanAction.DeleteOnSource => DeleteAsync(work, Side.Source, lane),
         PlanAction.Conflict => ResolveAsync(work, lane),
@@ -40,7 +40,7 @@ internal sealed class ItemOperations(RunContext run)
         var pair = work.Pair;
         if (!pair.SourceListing.TryGet(item.Path, out var source) || !pair.TargetListing.TryGet(item.Path, out var target))
         {
-            throw new StorageException(StorageErrorKind.NotFound, "Die Datei ist nicht mehr da.");
+            throw new StorageException(StorageErrorKind.NotFound, T("Die Datei ist nicht mehr da.", "The file is no longer there."));
         }
 
         async Task<StorageEntry> SetAsync(Side side, StorageEntry entry, string tags)
@@ -74,7 +74,7 @@ internal sealed class ItemOperations(RunContext run)
         await run.Retry.RunAsync(lane, token => storage.CreateFolderAsync(work.Item.Path, token), run.Token);
         run.State.Set(RunContext.FolderRow(work.Pair.Index, work.Item.Path));
         run.Counters.FolderCreated();
-        run.Log.Info(work.Item.Action, work.Item.Path, 0, $"Ordner {EngineText.InSide(side)} angelegt");
+        run.Log.Info(work.Item.Action, work.Item.Path, 0, F("Ordner {0} angelegt", "Created folder {0}", EngineText.InSide(side)));
     }
 
     private async Task MoveAsync(WorkItem work, Side side, AdaptiveLimiter lane)
@@ -83,10 +83,10 @@ internal sealed class ItemOperations(RunContext run)
         var pair = work.Pair;
         var storage = pair.Storage(side);
         var listing = pair.Listing(side);
-        var fromKey = item.FromPath ?? throw new StorageException(StorageErrorKind.Unknown, "Verschieben ohne Ausgangspfad.");
+        var fromKey = item.FromPath ?? throw new StorageException(StorageErrorKind.Unknown, T("Verschieben ohne Ausgangspfad.", "Move without a source path."));
         if (!listing.TryGet(fromKey, out var old) || !pair.Listing(PairContext.Other(side)).TryGet(item.Path, out var moved))
         {
-            throw new StorageException(StorageErrorKind.NotFound, "Die Datei ist nicht mehr da.");
+            throw new StorageException(StorageErrorKind.NotFound, T("Die Datei ist nicht mehr da.", "The file is no longer there."));
         }
 
         await run.Retry.RunAsync(lane, token => storage.MoveAsync(old.Path, item.Path, token), run.Token);
@@ -96,7 +96,7 @@ internal sealed class ItemOperations(RunContext run)
             ? RunContext.FileRow(pair.Index, item.Path, moved, now)
             : RunContext.FileRow(pair.Index, item.Path, now, moved));
         run.Counters.Moved();
-        run.Log.Info(item.Action, item.Path, 0, $"{Capital(EngineText.InSide(side))} verschoben (vorher „{old.Path}“)");
+        run.Log.Info(item.Action, item.Path, 0, F("{0} verschoben (vorher „{1}“)", "Moved {2} (was “{1}”)", Capital(EngineText.InSide(side)), old.Path, EngineText.InSide(side)));
     }
 
     /// <summary>Copies the file at the item's path from <paramref name="from"/> to the other side (old version kept, if wanted).</summary>
@@ -106,7 +106,7 @@ internal sealed class ItemOperations(RunContext run)
         var to = PairContext.Other(from);
         if (!pair.Listing(from).TryGet(key, out var entry) || entry.IsFolder)
         {
-            throw new StorageException(StorageErrorKind.NotFound, "Die Datei ist nicht mehr da.");
+            throw new StorageException(StorageErrorKind.NotFound, T("Die Datei ist nicht mehr da.", "The file is no longer there."));
         }
 
         var hasExisting = pair.Listing(to).TryGet(key, out var existing) && !existing.IsFolder;
@@ -185,7 +185,7 @@ internal sealed class ItemOperations(RunContext run)
 
         run.State.Remove(pair.Index, item.Path);
         run.Counters.Deleted(1);
-        run.Log.Info(item.Action, item.Path, 0, $"{Capital(EngineText.InSide(side))} gelöscht{KeptText(storage, keepVersion)}");
+        run.Log.Info(item.Action, item.Path, 0, F("{0} gelöscht{1}", "Deleted {2}{1}", Capital(EngineText.InSide(side)), KeptText(storage, keepVersion), EngineText.InSide(side)));
     }
 
     /// <summary>
@@ -229,7 +229,7 @@ internal sealed class ItemOperations(RunContext run)
 
         if (!isSafe)
         {
-            run.Log.Warning(item.Action, item.Path, $"Ordner {EngineText.InSide(side)} nicht gelöscht – er enthält Dateien, die nicht gelöscht werden sollen");
+            run.Log.Warning(item.Action, item.Path, F("Ordner {0} nicht gelöscht – er enthält Dateien, die nicht gelöscht werden sollen", "Folder {0} not deleted – it contains files that must not be deleted", EngineText.InSide(side)));
             return;
         }
 
@@ -246,8 +246,8 @@ internal sealed class ItemOperations(RunContext run)
 
         Forget(pair, plan);
         run.Counters.Deleted(Math.Max(1, plan.Files));
-        var what = plan.Files > 0 ? $"Ordner mit {Format.Files(plan.Files)}" : "Ordner";
-        run.Log.Info(item.Action, item.Path, 0, $"{what} {EngineText.InSide(side)} gelöscht{KeptText(storage, keepVersion || run.KeepVersions)}");
+        var what = plan.Files > 0 ? F("Ordner mit {0}", "folder with {0}", Format.Files(plan.Files)) : T("Ordner", "folder");
+        run.Log.Info(item.Action, item.Path, 0, F("{0} {1} gelöscht{2}", "Deleted {0} {1}{2}", what, EngineText.InSide(side), KeptText(storage, keepVersion || run.KeepVersions)));
     }
 
     private async Task ResolveAsync(WorkItem work, AdaptiveLimiter lane)
@@ -256,10 +256,10 @@ internal sealed class ItemOperations(RunContext run)
         switch (item.Resolution)
         {
             case ConflictChoice.KeepSource:
-                await CopyAsync(work.Pair, Side.Source, item, PlanAction.Conflict, lane, "Konflikt: die Version der Quelle wurde behalten");
+                await CopyAsync(work.Pair, Side.Source, item, PlanAction.Conflict, lane, T("Konflikt: die Version der Quelle wurde behalten", "Conflict: the source version was kept"));
                 break;
             case ConflictChoice.KeepTarget:
-                await CopyAsync(work.Pair, Side.Target, item, PlanAction.Conflict, lane, "Konflikt: die Version des Ziels wurde behalten");
+                await CopyAsync(work.Pair, Side.Target, item, PlanAction.Conflict, lane, T("Konflikt: die Version des Ziels wurde behalten", "Conflict: the target version was kept"));
                 break;
             case ConflictChoice.KeepBoth:
                 await KeepBothAsync(work.Pair, item, lane);
@@ -276,7 +276,7 @@ internal sealed class ItemOperations(RunContext run)
         var key = item.Path;
         if (!pair.SourceListing.TryGet(key, out var source) || !pair.TargetListing.TryGet(key, out var target))
         {
-            throw new StorageException(StorageErrorKind.NotFound, "Die Datei ist nicht mehr da.");
+            throw new StorageException(StorageErrorKind.NotFound, T("Die Datei ist nicht mehr da.", "The file is no longer there."));
         }
 
         var conflictPath = ConflictPath(pair, source.Path);
@@ -300,7 +300,7 @@ internal sealed class ItemOperations(RunContext run)
         run.Counters.Copied(sourceRead.Size);
         run.Counters.Copied(renamedRead.Size);
         run.Log.Info(PlanAction.Conflict, key, sourceRead.Size + renamedRead.Size,
-            $"Konflikt: beide Versionen behalten – die Version des Ziels heißt jetzt „{StoragePath.NameOf(conflictPath)}“");
+            F("Konflikt: beide Versionen behalten – die Version des Ziels heißt jetzt „{0}“", "Conflict: both versions kept – the target version is now named “{0}”", StoragePath.NameOf(conflictPath)));
     }
 
     /// <summary>"name (Konflikt GERÄT 2026-11-23 10-24).ext", with a number when that name is taken.</summary>
@@ -348,5 +348,5 @@ internal sealed class ItemOperations(RunContext run)
 
     /// <summary>" (in den Papierkorb)" / " (als Version aufbewahrt)" / "".</summary>
     private static string KeptText(IStorage storage, bool keptVersion) =>
-        storage.Capabilities.Has(StorageFeatures.OwnTrash) ? " (in den Papierkorb)" : keptVersion ? " (als Version aufbewahrt)" : "";
+        storage.Capabilities.Has(StorageFeatures.OwnTrash) ? T(" (in den Papierkorb)", " (to the trash)") : keptVersion ? T(" (als Version aufbewahrt)", " (kept as a version)") : "";
 }

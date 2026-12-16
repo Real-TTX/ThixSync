@@ -98,12 +98,12 @@ internal sealed class WebDavStorage : IStorage
 
         if (root is not null)
         {
-            throw new StorageException(StorageErrorKind.NotFound, "Der Ordner ist auf dem Server eine Datei.");
+            throw new StorageException(StorageErrorKind.NotFound, T("Der Ordner ist auf dem Server eine Datei.", "The folder is a file on the server."));
         }
 
         if (!createRoot)
         {
-            throw new StorageException(StorageErrorKind.NotFound, $"Den Ordner {DisplayName} gibt es auf dem Server nicht.");
+            throw new StorageException(StorageErrorKind.NotFound, F("Den Ordner {0} gibt es auf dem Server nicht.", "The folder {0} does not exist on the server.", DisplayName));
         }
 
         await EnsureFolderAsync(_root, cancellationToken);
@@ -187,7 +187,7 @@ internal sealed class WebDavStorage : IStorage
         var normalized = StoragePath.Normalize(path);
         if (normalized.Length == 0)
         {
-            throw new StorageException(StorageErrorKind.InvalidName, "Ohne Namen kann keine Datei geschrieben werden.");
+            throw new StorageException(StorageErrorKind.InvalidName, T("Ohne Namen kann keine Datei geschrieben werden.", "A file cannot be written without a name."));
         }
 
         var target = Full(normalized);
@@ -241,7 +241,7 @@ internal sealed class WebDavStorage : IStorage
         }
 
         var written = await PropfindOneAsync(target, folder: false, cancellationToken)
-            ?? throw new StorageException(StorageErrorKind.Transient, $"Die Datei ist nach dem Hochladen nicht zu sehen ({normalized}).");
+            ?? throw new StorageException(StorageErrorKind.Transient, F("Die Datei ist nach dem Hochladen nicht zu sehen ({0}).", "The file cannot be seen after the upload ({0}).", normalized));
         return ToEntry(normalized, written with { ETag = written.ETag ?? etag });
     }
 
@@ -253,7 +253,7 @@ internal sealed class WebDavStorage : IStorage
         var normalized = StoragePath.Normalize(path);
         if (normalized.Length == 0)
         {
-            throw new StorageException(StorageErrorKind.AccessDenied, "Der Wurzelordner eines Auftrags wird nie gelöscht.");
+            throw new StorageException(StorageErrorKind.AccessDenied, T("Der Wurzelordner eines Auftrags wird nie gelöscht.", "The root folder of a job is never deleted."));
         }
 
         var full = Full(normalized);
@@ -367,7 +367,7 @@ internal sealed class WebDavStorage : IStorage
 
         if ((int)status is >= 300 and < 400)
         {
-            throw new StorageException(StorageErrorKind.Unknown, $"Der Server leitet auf eine andere Adresse um (HTTP {(int)status}) – stimmt die Adresse der Verbindung?");
+            throw new StorageException(StorageErrorKind.Unknown, F("Der Server leitet auf eine andere Adresse um (HTTP {0}) – stimmt die Adresse der Verbindung?", "The server redirects to another address (HTTP {0}) – is the connection’s address correct?", (int)status));
         }
 
         return item;
@@ -389,7 +389,7 @@ internal sealed class WebDavStorage : IStorage
         if (response.IsSuccessStatusCode || response.StatusCode == HttpStatusCode.MethodNotAllowed)
         {
             await response.Content.LoadIntoBufferAsync();
-            throw new StorageException(StorageErrorKind.Unknown, "Der Server antwortet nicht wie ein WebDAV-Server – stimmt die Adresse?");
+            throw new StorageException(StorageErrorKind.Unknown, T("Der Server antwortet nicht wie ein WebDAV-Server – stimmt die Adresse?", "The server does not answer like a WebDAV server – is the address correct?"));
         }
 
         throw HttpStorageClient.Map(response, path);
@@ -417,7 +417,7 @@ internal sealed class WebDavStorage : IStorage
         }
 
         throw new StorageException(status == HttpStatusCode.Conflict ? StorageErrorKind.NotFound : StorageErrorKind.Unknown,
-            $"Der Ordner konnte nicht angelegt werden (HTTP {(int)status}, {RelativeOf(full)}).");
+            F("Der Ordner konnte nicht angelegt werden (HTTP {0}, {1}).", "The folder could not be created (HTTP {0}, {1}).", (int)status, RelativeOf(full)));
     }
 
     private Task<HttpStatusCode> MkcolAsync(string full, CancellationToken cancellationToken) =>
@@ -442,7 +442,7 @@ internal sealed class WebDavStorage : IStorage
 
         if ((int)status is >= 300 and < 400)
         {
-            throw new StorageException(StorageErrorKind.Unknown, $"Der Server leitet das Verschieben um (HTTP {(int)status}, {path}).");
+            throw new StorageException(StorageErrorKind.Unknown, F("Der Server leitet das Verschieben um (HTTP {0}, {1}).", "The server redirects the move (HTTP {0}, {1}).", (int)status, path));
         }
     }
 

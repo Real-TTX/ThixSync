@@ -26,7 +26,7 @@ public sealed class NasProvider : IStorageProvider, IFolderBrowser
         var host = connection.Get(ConnectionFields.Host).Trim();
         if (host.Length == 0)
         {
-            throw new StorageException(StorageErrorKind.Unreachable, "Der Server der Verbindung fehlt.");
+            throw new StorageException(StorageErrorKind.Unreachable, T("Der Server der Verbindung fehlt.", "The connection’s server is missing."));
         }
 
         return ProtocolOf(connection) switch

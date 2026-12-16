@@ -101,7 +101,7 @@ internal sealed class GraphStorage : IStorage, IChangeFeed
 
                 if (!createRoot)
                 {
-                    throw new StorageException(StorageErrorKind.NotFound, $"Den Ordner „{walked}“ gibt es bei {ServiceName} nicht.");
+                    throw new StorageException(StorageErrorKind.NotFound, F("Den Ordner „{0}“ gibt es bei {1} nicht.", "The folder “{0}” does not exist in {1}.", walked, ServiceName));
                 }
 
                 id = await CreateFolderInAsync(id, part, walked, cancellationToken);
@@ -122,7 +122,7 @@ internal sealed class GraphStorage : IStorage, IChangeFeed
         var startItem = start.Length == 0 ? null : await GetItemAsync(ItemUrl(start), cancellationToken);
         if (start.Length > 0 && startItem?["folder"] is null)
         {
-            throw new StorageException(StorageErrorKind.NotFound, $"{ServiceName}: Den Ordner „{start}“ gibt es nicht.");
+            throw new StorageException(StorageErrorKind.NotFound, F("{0}: Den Ordner „{1}“ gibt es nicht.", "{0}: The folder “{1}” does not exist.", ServiceName, start));
         }
 
         var startId = startItem is null ? _rootId! : CloudJson.Text(startItem, "id");
@@ -203,7 +203,7 @@ internal sealed class GraphStorage : IStorage, IChangeFeed
         var normalized = StoragePath.Normalize(path);
         if (normalized.Length == 0)
         {
-            throw new StorageException(StorageErrorKind.AccessDenied, "Der Wurzelordner eines Auftrags wird nie gelöscht.");
+            throw new StorageException(StorageErrorKind.AccessDenied, T("Der Wurzelordner eines Auftrags wird nie gelöscht.", "The root folder of a job is never deleted."));
         }
 
         try
@@ -226,12 +226,12 @@ internal sealed class GraphStorage : IStorage, IChangeFeed
         var toParentId = await EnsureFolderAsync(StoragePath.ParentOf(to), cancellationToken);
         var existing = await GetItemAsync(ItemUrl(to), cancellationToken);
         var source = await GetItemAsync(ItemUrl(from), cancellationToken)
-            ?? throw new StorageException(StorageErrorKind.NotFound, $"{ServiceName}: „{from}“ gibt es nicht.");
+            ?? throw new StorageException(StorageErrorKind.NotFound, F("{0}: „{1}“ gibt es nicht.", "{0}: “{1}” does not exist.", ServiceName, from));
         if (existing is not null && CloudJson.Text(existing, "id") != CloudJson.Text(source, "id"))
         {
             if (existing["folder"] is not null)
             {
-                throw new StorageException(StorageErrorKind.Unknown, $"{ServiceName}: Am Ziel „{to}“ gibt es schon einen Ordner.");
+                throw new StorageException(StorageErrorKind.Unknown, F("{0}: Am Ziel „{1}“ gibt es schon einen Ordner.", "{0}: There is already a folder at the target “{1}”.", ServiceName, to));
             }
 
             await DeleteAsync(to, isFolder: false, cancellationToken);
@@ -317,7 +317,7 @@ internal sealed class GraphStorage : IStorage, IChangeFeed
         var item = normalized.Length == 0 ? new JsonObject { ["id"] = _rootId } : await GetItemAsync(ItemUrl(normalized), cancellationToken);
         if (item is null)
         {
-            throw new StorageException(StorageErrorKind.NotFound, $"{ServiceName}: Den Ordner „{normalized}“ gibt es nicht.");
+            throw new StorageException(StorageErrorKind.NotFound, F("{0}: Den Ordner „{1}“ gibt es nicht.", "{0}: The folder “{1}” does not exist.", ServiceName, normalized));
         }
 
         var children = await ListChildrenAsync(normalized, CloudJson.Text(item, "id"), cancellationToken);
@@ -371,7 +371,7 @@ internal sealed class GraphStorage : IStorage, IChangeFeed
             if (part.IndexOfAny(InvalidCharacters.ToCharArray()) >= 0 || part.EndsWith('.') || part.EndsWith(' ') || part.StartsWith(' '))
             {
                 throw new StorageException(StorageErrorKind.InvalidName,
-                    $"„{part}“ ist bei OneDrive/SharePoint nicht erlaubt (keine \" * : < > ? / \\ |, kein Punkt oder Leerzeichen am Ende).");
+                    F("„{0}“ ist bei OneDrive/SharePoint nicht erlaubt (keine \" * : < > ? / \\ |, kein Punkt oder Leerzeichen am Ende).", "“{0}” is not allowed in OneDrive/SharePoint (no \" * : < > ? / \\ |, no period or space at the end).", part));
             }
         }
     }
@@ -549,7 +549,7 @@ internal sealed class GraphStorage : IStorage, IChangeFeed
             var existing = await GetItemAsync($"{Graph}/drives/{_driveId}/items/{parentId}:/{Uri.EscapeDataString(name)}", cancellationToken);
             if (existing?["folder"] is null)
             {
-                throw new StorageException(StorageErrorKind.Unknown, $"{ServiceName}: „{path}“ ist eine Datei, kein Ordner.");
+                throw new StorageException(StorageErrorKind.Unknown, F("{0}: „{1}“ ist eine Datei, kein Ordner.", "{0}: “{1}” is a file, not a folder.", ServiceName, path));
             }
 
             return CloudJson.Text(existing, "id");
@@ -562,7 +562,7 @@ internal sealed class GraphStorage : IStorage, IChangeFeed
         var siteUrl = _context.Connection.Get(ConnectionFields.SiteUrl).Trim();
         if (!Uri.TryCreate(siteUrl, UriKind.Absolute, out var site) || site.Scheme != Uri.UriSchemeHttps)
         {
-            throw new StorageException(StorageErrorKind.NotFound, "SharePoint: Die Adresse der Website ist ungültig (https://firma.sharepoint.com/sites/Team).");
+            throw new StorageException(StorageErrorKind.NotFound, T("SharePoint: Die Adresse der Website ist ungültig (https://firma.sharepoint.com/sites/Team).", "SharePoint: The site address is invalid (https://company.sharepoint.com/sites/Team)."));
         }
 
         var segments = site.AbsolutePath.Split('/', StringSplitOptions.RemoveEmptyEntries).Select(Uri.UnescapeDataString).ToList();
@@ -599,7 +599,7 @@ internal sealed class GraphStorage : IStorage, IChangeFeed
             }
         }
 
-        throw new StorageException(StorageErrorKind.NotFound, $"SharePoint: Die Bibliothek „{library}“ gibt es auf dieser Website nicht.");
+        throw new StorageException(StorageErrorKind.NotFound, F("SharePoint: Die Bibliothek „{0}“ gibt es auf dieser Website nicht.", "SharePoint: The library “{0}” does not exist on this site.", library));
     }
 
     /// <summary>The names a library may have: the standard library is "Dokumente"/"Documents" (in the address "Shared Documents").</summary>
@@ -623,7 +623,7 @@ internal sealed class GraphStorage : IStorage, IChangeFeed
         var uploadUrl = CloudJson.Text(session, "uploadUrl");
         if (!Uri.TryCreate(uploadUrl, UriKind.Absolute, out _))
         {
-            throw new StorageException(StorageErrorKind.Transient, $"{ServiceName}: Der Upload von „{path}“ konnte nicht beginnen.");
+            throw new StorageException(StorageErrorKind.Transient, F("{0}: Der Upload von „{1}“ konnte nicht beginnen.", "{0}: The upload of “{1}” could not start.", ServiceName, path));
         }
 
         try
@@ -646,7 +646,7 @@ internal sealed class GraphStorage : IStorage, IChangeFeed
 
                 if (offset >= length)
                 {
-                    throw new StorageException(StorageErrorKind.Transient, $"{ServiceName}: Der Upload von „{path}“ wurde nicht abgeschlossen.");
+                    throw new StorageException(StorageErrorKind.Transient, F("{0}: Der Upload von „{1}“ wurde nicht abgeschlossen.", "{0}: The upload of “{1}” was not finished.", ServiceName, path));
                 }
             }
         }
@@ -685,7 +685,7 @@ internal sealed class GraphStorage : IStorage, IChangeFeed
                 if (expected is null || !long.TryParse(expected.Split('-')[0], System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var next)
                     || next < offset)
                 {
-                    throw new StorageException(StorageErrorKind.Transient, $"{ServiceName}: Der Upload von „{path}“ muss neu beginnen.");
+                    throw new StorageException(StorageErrorKind.Transient, F("{0}: Der Upload von „{1}“ muss neu beginnen.", "{0}: The upload of “{1}” has to start again.", ServiceName, path));
                 }
 
                 if (next >= offset + count)

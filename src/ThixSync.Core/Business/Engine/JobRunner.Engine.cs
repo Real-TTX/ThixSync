@@ -94,14 +94,14 @@ public static partial class JobRunner
     {
         if (!Enum.IsDefined(choice))
         {
-            throw new BusinessException("Diese Auswahl gibt es nicht.");
+            throw new BusinessException(T("Diese Auswahl gibt es nicht.", "This choice does not exist."));
         }
 
         lock (Gate)
         {
             if (!Plans.TryGetValue(jobId, out var kept))
             {
-                throw new BusinessException("Es gibt keine aktuelle Analyse dieses Auftrags.");
+                throw new BusinessException(T("Es gibt keine aktuelle Analyse dieses Auftrags.", "There is no current analysis of this job."));
             }
 
             var items = kept.Plan.Items.ToList();
@@ -115,7 +115,7 @@ public static partial class JobRunner
 
             if (index < 0)
             {
-                throw new BusinessException("Diesen Konflikt gibt es in der Analyse nicht (mehr).");
+                throw new BusinessException(T("Diesen Konflikt gibt es in der Analyse nicht (mehr).", "This conflict is not (or no longer) in the analysis."));
             }
 
             var item = items[index];
@@ -193,28 +193,28 @@ public static partial class JobRunner
         var job = JobService.Get(jobId);
         if (!JobService.CanRunHere(job, out var reason))
         {
-            throw new BusinessException($"„{job.Name}“ kann auf diesem Computer nicht laufen: {reason}");
+            throw new BusinessException(F("„{0}“ kann auf diesem Computer nicht laufen: {1}", "“{0}” can’t run on this computer: {1}", job.Name, reason));
         }
 
         AccessPolicy.EnsureConnectionKindAllowed(ConnectionService.Get(job.SourceConnectionId).Kind);
         AccessPolicy.EnsureConnectionKindAllowed(ConnectionService.Get(job.TargetConnectionId).Kind);
         if (job.Pairs.Count == 0)
         {
-            throw new BusinessException($"„{job.Name}“ hat kein Ordnerpaar.");
+            throw new BusinessException(F("„{0}“ hat kein Ordnerpaar.", "“{0}” has no folder pair.", job.Name));
         }
 
         if (request.UseLastPlan && LastPlan(jobId) is null)
         {
-            throw new BusinessException("Es gibt keine aktuelle Analyse dieses Auftrags – bitte zuerst analysieren.");
+            throw new BusinessException(T("Es gibt keine aktuelle Analyse dieses Auftrags – bitte zuerst analysieren.", "There is no current analysis of this job – please analyze it first."));
         }
 
         if (IsRunning(jobId))
         {
-            throw new BusinessException($"„{job.Name}“ läuft bereits.");
+            throw new BusinessException(F("„{0}“ läuft bereits.", "“{0}” is already running.", job.Name));
         }
 
         var fileLock = JobLock.TryAcquire(jobId)
-            ?? throw new BusinessException($"„{job.Name}“ läuft bereits (in einem anderen ThixSync-Fenster oder in der Kommandozeile).");
+            ?? throw new BusinessException(F("„{0}“ läuft bereits (in einem anderen ThixSync-Fenster oder in der Kommandozeile).", "“{0}” is already running (in another ThixSync window or on the command line).", job.Name));
         var slot = new RunSlot(job, request, fileLock);
         lock (Gate)
         {
@@ -225,7 +225,7 @@ public static partial class JobRunner
         }
 
         slot.Dispose();
-        throw new BusinessException($"„{job.Name}“ läuft bereits.");
+        throw new BusinessException(F("„{0}“ läuft bereits.", "“{0}” is already running.", job.Name));
     }
 
     private static async Task<SyncRun> ExecuteAsync(RunSlot slot)
@@ -283,7 +283,7 @@ public static partial class JobRunner
             Outcome = RunOutcome.Cancelled,
             StartedAt = now,
             FinishedAt = now,
-            Summary = "Abgebrochen, bevor der Auftrag an der Reihe war",
+            Summary = T("Abgebrochen, bevor der Auftrag an der Reihe war", "Cancelled before the job’s turn came"),
             DeviceName = AppInfo.MachineName,
         };
         SyncStore.SaveRun(run);

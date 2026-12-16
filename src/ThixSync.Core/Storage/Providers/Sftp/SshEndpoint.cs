@@ -99,8 +99,10 @@ internal sealed class SshEndpoint : IDisposable
             if (decision == HostKeyDecision.Mismatch)
             {
                 throw new StorageException(StorageErrorKind.Authentication,
-                    $"Der Server {_settings.Host} meldet sich mit einem anderen Fingerabdruck als bisher. Das kann ein fremder Server sein – ThixSync verbindet "
-                    + "deshalb nicht. Wurde der Server neu eingerichtet, den gemerkten Fingerabdruck in der Verbindung zurücksetzen.", exception);
+                    F("Der Server {0} meldet sich mit einem anderen Fingerabdruck als bisher. Das kann ein fremder Server sein – ThixSync verbindet "
+                    + "deshalb nicht. Wurde der Server neu eingerichtet, den gemerkten Fingerabdruck in der Verbindung zurücksetzen.",
+                    "The server {0} presents a different fingerprint than before. It could be an unknown server – so ThixSync does not "
+                    + "connect. If the server was set up again, reset the remembered fingerprint in the connection.", _settings.Host), exception);
             }
 
             throw SshErrors.Map(exception, "", cancellationToken, connecting: true, _settings.Host);
@@ -167,7 +169,7 @@ internal sealed class SshEndpoint : IDisposable
             var path = ExpandHome(_settings.KeyFile);
             if (path.Length == 0 || !File.Exists(path))
             {
-                throw new StorageException(StorageErrorKind.Authentication, "Die Schlüsseldatei der Verbindung gibt es auf diesem Computer nicht.");
+                throw new StorageException(StorageErrorKind.Authentication, T("Die Schlüsseldatei der Verbindung gibt es auf diesem Computer nicht.", "The connection’s key file does not exist on this computer."));
             }
 
             try
@@ -177,16 +179,16 @@ internal sealed class SshEndpoint : IDisposable
             }
             catch (SshPassPhraseNullOrEmptyException exception)
             {
-                throw new StorageException(StorageErrorKind.Authentication, "Die Schlüsseldatei ist mit einer Passphrase geschützt – bitte die Passphrase als Passwort eintragen.", exception);
+                throw new StorageException(StorageErrorKind.Authentication, T("Die Schlüsseldatei ist mit einer Passphrase geschützt – bitte die Passphrase als Passwort eintragen.", "The key file is protected with a passphrase – please enter the passphrase as the password."), exception);
             }
             catch (Exception exception) when (exception is SshException or InvalidOperationException or ArgumentException or FormatException or NotSupportedException
                 or System.Security.Cryptography.CryptographicException)
             {
-                throw new StorageException(StorageErrorKind.Authentication, "Die Schlüsseldatei konnte nicht gelesen werden (Format unbekannt oder Passphrase falsch).", exception);
+                throw new StorageException(StorageErrorKind.Authentication, T("Die Schlüsseldatei konnte nicht gelesen werden (Format unbekannt oder Passphrase falsch).", "The key file could not be read (unknown format or wrong passphrase)."), exception);
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
             {
-                throw new StorageException(StorageErrorKind.Authentication, "Die Schlüsseldatei lässt sich nicht öffnen.", exception);
+                throw new StorageException(StorageErrorKind.Authentication, T("Die Schlüsseldatei lässt sich nicht öffnen.", "The key file cannot be opened."), exception);
             }
         }
     }
@@ -210,27 +212,27 @@ internal static class SshErrors
     public static Exception Map(Exception exception, string path, CancellationToken cancellationToken, bool connecting = false, string host = "")
     {
         var where = path.Length == 0 ? "" : $" ({path})";
-        var server = host.Length > 0 ? host : "Der Server";
+        var server = host.Length > 0 ? host : T("Der Server", "The server");
         return exception switch
         {
             StorageException => exception,
             OperationCanceledException when cancellationToken.IsCancellationRequested => exception,
             SshAuthenticationException => new StorageException(StorageErrorKind.Authentication,
-                "Der SSH-Server hat die Anmeldung abgelehnt – stimmen Benutzername, Passwort oder Schlüssel?", exception),
-            SftpPathNotFoundException => new StorageException(StorageErrorKind.NotFound, $"Nicht gefunden{where}.", exception),
-            SftpPermissionDeniedException => new StorageException(StorageErrorKind.AccessDenied, $"Kein Zugriff{where}.", exception),
-            SftpException { StatusCode: StatusCode.NoSuchFile } => new StorageException(StorageErrorKind.NotFound, $"Nicht gefunden{where}.", exception),
-            SftpException { StatusCode: StatusCode.PermissionDenied } => new StorageException(StorageErrorKind.AccessDenied, $"Kein Zugriff{where}.", exception),
+                T("Der SSH-Server hat die Anmeldung abgelehnt – stimmen Benutzername, Passwort oder Schlüssel?", "The SSH server rejected the sign-in – are the user name, password or key correct?"), exception),
+            SftpPathNotFoundException => new StorageException(StorageErrorKind.NotFound, F("Nicht gefunden{0}.", "Not found{0}.", where), exception),
+            SftpPermissionDeniedException => new StorageException(StorageErrorKind.AccessDenied, F("Kein Zugriff{0}.", "No access{0}.", where), exception),
+            SftpException { StatusCode: StatusCode.NoSuchFile } => new StorageException(StorageErrorKind.NotFound, F("Nicht gefunden{0}.", "Not found{0}.", where), exception),
+            SftpException { StatusCode: StatusCode.PermissionDenied } => new StorageException(StorageErrorKind.AccessDenied, F("Kein Zugriff{0}.", "No access{0}.", where), exception),
             SftpException { StatusCode: StatusCode.ConnectionLost or StatusCode.NoConnection } =>
-                new StorageException(StorageErrorKind.Transient, $"Die Verbindung zum Server wurde unterbrochen{where}.", exception),
-            SftpException => new StorageException(StorageErrorKind.Unknown, $"Der Server hat die Aktion abgelehnt: {exception.Message}{where}", exception),
+                new StorageException(StorageErrorKind.Transient, F("Die Verbindung zum Server wurde unterbrochen{0}.", "The connection to the server was interrupted{0}.", where), exception),
+            SftpException => new StorageException(StorageErrorKind.Unknown, F("Der Server hat die Aktion abgelehnt: {0}{1}", "The server refused the action: {0}{1}", exception.Message, where), exception),
             SshOperationTimeoutException or TimeoutException or OperationCanceledException => new StorageException(connecting ? StorageErrorKind.Unreachable : StorageErrorKind.Transient,
-                $"{server} antwortet nicht rechtzeitig{where}.", exception),
-            SocketException => new StorageException(StorageErrorKind.Unreachable, $"{server} ist nicht erreichbar.", exception),
+                F("{0} antwortet nicht rechtzeitig{1}.", "{0} does not answer in time{1}.", server, where), exception),
+            SocketException => new StorageException(StorageErrorKind.Unreachable, F("{0} ist nicht erreichbar.", "{0} cannot be reached.", server), exception),
             SshConnectionException or ObjectDisposedException => new StorageException(connecting ? StorageErrorKind.Unreachable : StorageErrorKind.Transient,
-                connecting ? $"Die Verbindung zu {server} ist fehlgeschlagen." : $"Die Verbindung zum Server wurde unterbrochen{where}.", exception),
-            SshException => new StorageException(StorageErrorKind.Unknown, $"SSH-Fehler: {exception.Message}{where}", exception),
-            IOException => new StorageException(StorageErrorKind.Transient, $"Die Verbindung zum Server wurde unterbrochen{where}.", exception),
+                connecting ? F("Die Verbindung zu {0} ist fehlgeschlagen.", "The connection to {0} failed.", server) : F("Die Verbindung zum Server wurde unterbrochen{0}.", "The connection to the server was interrupted{0}.", where), exception),
+            SshException => new StorageException(StorageErrorKind.Unknown, F("SSH-Fehler: {0}{1}", "SSH error: {0}{1}", exception.Message, where), exception),
+            IOException => new StorageException(StorageErrorKind.Transient, F("Die Verbindung zum Server wurde unterbrochen{0}.", "The connection to the server was interrupted{0}.", where), exception),
             _ => exception,
         };
     }

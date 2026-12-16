@@ -45,7 +45,7 @@ public sealed class DataTable<T> : Border
             }
         };
         _empty.Themed("MatText.Muted");
-        EmptyText = "Keine Einträge.";
+        EmptyText = MatLanguage.T("Keine Einträge.", "No entries.");
 
         var headerLine = Ui.Docked(new Border { Child = _header, BorderThickness = new Thickness(0, 0, 0, 1) }.Use(Border.BorderBrushProperty, "Mat.Border"), Dock.Top);
         headerLine.Use(Border.BackgroundProperty, "Mat.Surface2");

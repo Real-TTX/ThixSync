@@ -38,7 +38,7 @@ public static class JobService
 
     public static SyncJob? Find(Guid id) => List().FirstOrDefault(job => job.Id == id);
 
-    public static SyncJob Get(Guid id) => Find(id) ?? throw new BusinessException("Diesen Auftrag gibt es nicht mehr.");
+    public static SyncJob Get(Guid id) => Find(id) ?? throw new BusinessException(T("Diesen Auftrag gibt es nicht mehr.", "This job no longer exists."));
 
     /// <summary>A job by its id or (for the CLI) its name, case-insensitive; null when none or several match.</summary>
     public static SyncJob? FindByIdOrName(string text)
@@ -107,26 +107,26 @@ public static class JobService
         var name = job.Name.Trim();
         if (name.Length == 0)
         {
-            throw new BusinessException("Bitte einen Namen eingeben.", nameof(SyncJob.Name));
+            throw new BusinessException(T("Bitte einen Namen eingeben.", "Please enter a name."), nameof(SyncJob.Name));
         }
 
         if (name.Length > 100)
         {
-            throw new BusinessException("Der Name ist zu lang (höchstens 100 Zeichen).", nameof(SyncJob.Name));
+            throw new BusinessException(T("Der Name ist zu lang (höchstens 100 Zeichen).", "The name is too long (at most 100 characters)."), nameof(SyncJob.Name));
         }
 
         if (List().Any(other => other.Id != job.Id && string.Equals(other.Name, name, StringComparison.CurrentCultureIgnoreCase)))
         {
-            throw new BusinessException("Einen Auftrag mit diesem Namen gibt es schon.", nameof(SyncJob.Name));
+            throw new BusinessException(T("Einen Auftrag mit diesem Namen gibt es schon.", "A job with this name already exists."), nameof(SyncJob.Name));
         }
 
         if (!Enum.IsDefined(job.Mode))
         {
-            throw new BusinessException("Diese Art der Synchronisation gibt es nicht.", nameof(SyncJob.Mode));
+            throw new BusinessException(T("Diese Art der Synchronisation gibt es nicht.", "This kind of sync does not exist."), nameof(SyncJob.Mode));
         }
 
-        var source = ConnectionService.Find(job.SourceConnectionId) ?? throw new BusinessException("Bitte eine Quelle wählen.", nameof(SyncJob.SourceConnectionId));
-        var target = ConnectionService.Find(job.TargetConnectionId) ?? throw new BusinessException("Bitte ein Ziel wählen.", nameof(SyncJob.TargetConnectionId));
+        var source = ConnectionService.Find(job.SourceConnectionId) ?? throw new BusinessException(T("Bitte eine Quelle wählen.", "Please choose a source."), nameof(SyncJob.SourceConnectionId));
+        var target = ConnectionService.Find(job.TargetConnectionId) ?? throw new BusinessException(T("Bitte ein Ziel wählen.", "Please choose a target."), nameof(SyncJob.TargetConnectionId));
         AccessPolicy.EnsureConnectionKindAllowed(source.Kind);
         AccessPolicy.EnsureConnectionKindAllowed(target.Kind);
 
@@ -168,10 +168,10 @@ public static class JobService
     public static SyncJob Duplicate(Guid id)
     {
         var job = Get(id);
-        var name = $"Kopie von {job.Name}";
+        var name = F("Kopie von {0}", "Copy of {0}", job.Name);
         for (var number = 2; List().Any(other => string.Equals(other.Name, name, StringComparison.CurrentCultureIgnoreCase)); number++)
         {
-            name = $"Kopie {number} von {job.Name}";
+            name = F("Kopie {0} von {1}", "Copy {0} of {1}", number, job.Name);
         }
 
         return Save(job with { Id = Guid.NewGuid(), Name = name, IsPaused = true, CreateDate = default });
@@ -184,7 +184,7 @@ public static class JobService
         Get(id);
         if (JobRunner.IsRunning(id))
         {
-            throw new BusinessException("Der Auftrag läuft gerade – bitte zuerst anhalten.");
+            throw new BusinessException(T("Der Auftrag läuft gerade – bitte zuerst anhalten.", "The job is running – please stop it first."));
         }
 
         SyncStore.DeleteJob(id, AppClock.UtcNow, CloudSyncService.IsConnected);
@@ -204,19 +204,19 @@ public static class JobService
         var target = ConnectionService.Find(job.TargetConnectionId);
         if (source is null || target is null)
         {
-            reason = "Eine Verbindung des Auftrags gibt es nicht mehr.";
+            reason = T("Eine Verbindung des Auftrags gibt es nicht mehr.", "A connection of the job no longer exists.");
             return false;
         }
 
         if (!ConnectionService.IsUsableHere(source, out var sourceReason))
         {
-            reason = $"Quelle: {sourceReason}";
+            reason = F("Quelle: {0}", "Source: {0}", sourceReason);
             return false;
         }
 
         if (!ConnectionService.IsUsableHere(target, out var targetReason))
         {
-            reason = $"Ziel: {targetReason}";
+            reason = F("Ziel: {0}", "Target: {0}", targetReason);
             return false;
         }
 
@@ -267,29 +267,29 @@ public static class JobService
     /// <summary>The schedule in words ("Täglich, 20:00", "Alle 15 Minuten · bei Änderungen", "Manuell").</summary>
     public static string DescribeSchedule(JobSchedule schedule)
     {
-        var culture = CultureInfo.GetCultureInfo("de-DE");
-        var time = schedule.TimeOfDay.ToString("HH:mm", culture);
+        var culture = CultureInfo.CurrentCulture;
+        var time = schedule.TimeOfDay.ToString("t", culture);
         var text = schedule.Kind switch
         {
             ScheduleKind.Interval when schedule.IntervalMinutes % 60 == 0 && schedule.IntervalMinutes >= 60 =>
-                schedule.IntervalMinutes == 60 ? "Stündlich" : $"Alle {schedule.IntervalMinutes / 60} Stunden",
-            ScheduleKind.Interval => $"Alle {schedule.IntervalMinutes} Minuten",
-            ScheduleKind.Daily => $"Täglich, {time}",
+                schedule.IntervalMinutes == 60 ? T("Stündlich", "Hourly") : F("Alle {0} Stunden", "Every {0} hours", schedule.IntervalMinutes / 60),
+            ScheduleKind.Interval => F("Alle {0} Minuten", schedule.IntervalMinutes == 1 ? "Every {0} minute" : "Every {0} minutes", schedule.IntervalMinutes),
+            ScheduleKind.Daily => F("Täglich, {0}", "Daily, {0}", time),
             ScheduleKind.Weekly when schedule.Days.Count == 5 && !schedule.Days.Contains(DayOfWeek.Saturday) && !schedule.Days.Contains(DayOfWeek.Sunday) =>
-                $"Werktags, {time}",
+                F("Werktags, {0}", "Weekdays, {0}", time),
             ScheduleKind.Weekly => $"{string.Join(", ", OrderedDays(schedule.Days).Select(day => culture.DateTimeFormat.GetAbbreviatedDayName(day)))}, {time}",
-            _ => schedule.RunOnChange ? "" : "Manuell",
+            _ => schedule.RunOnChange ? "" : T("Manuell", "Manual"),
         };
 
         var extras = new List<string>();
         if (schedule.RunOnChange)
         {
-            extras.Add("bei Änderungen");
+            extras.Add(T("bei Änderungen", "on changes"));
         }
 
         if (schedule.RunAtStartup)
         {
-            extras.Add("beim Start");
+            extras.Add(T("beim Start", "at start-up"));
         }
 
         if (extras.Count == 0)
@@ -304,9 +304,9 @@ public static class JobService
     /// <summary>The mode in words ("Bidirektionale Synchronisation" …).</summary>
     public static string DescribeMode(SyncMode mode) => mode switch
     {
-        SyncMode.TwoWay => "Bidirektionale Synchronisation",
-        SyncMode.Mirror => "Spiegelung (Quelle → Ziel)",
-        SyncMode.Backup => "Backup mit Versionen",
+        SyncMode.TwoWay => T("Bidirektionale Synchronisation", "Two-way sync"),
+        SyncMode.Mirror => T("Spiegelung (Quelle → Ziel)", "Mirror (source → target)"),
+        SyncMode.Backup => T("Backup mit Versionen", "Backup with versions"),
         _ => mode.ToString(),
     };
 
@@ -349,12 +349,12 @@ public static class JobService
     {
         if (pairs.Count == 0)
         {
-            throw new BusinessException("Bitte mindestens ein Ordnerpaar angeben.", nameof(SyncJob.Pairs));
+            throw new BusinessException(T("Bitte mindestens ein Ordnerpaar angeben.", "Please add at least one folder pair."), nameof(SyncJob.Pairs));
         }
 
         if (pairs.Count > MaxPairs)
         {
-            throw new BusinessException($"Höchstens {MaxPairs} Ordnerpaare je Auftrag.", nameof(SyncJob.Pairs));
+            throw new BusinessException(F("Höchstens {0} Ordnerpaare je Auftrag.", "At most {0} folder pairs per job.", MaxPairs), nameof(SyncJob.Pairs));
         }
 
         for (var index = 0; index < pairs.Count; index++)
@@ -362,34 +362,34 @@ public static class JobService
             var pair = pairs[index];
             if (source.Kind is ConnectionKind.Local && pair.SourcePath.Length == 0)
             {
-                throw new BusinessException($"Ordnerpaar {index + 1}: bitte den Ordner der Quelle wählen.", nameof(SyncJob.Pairs));
+                throw new BusinessException(F("Ordnerpaar {0}: bitte den Ordner der Quelle wählen.", "Folder pair {0}: please choose the source folder.", index + 1), nameof(SyncJob.Pairs));
             }
 
             if (target.Kind is ConnectionKind.Local && pair.TargetPath.Length == 0)
             {
-                throw new BusinessException($"Ordnerpaar {index + 1}: bitte den Ordner des Ziels wählen.", nameof(SyncJob.Pairs));
+                throw new BusinessException(F("Ordnerpaar {0}: bitte den Ordner des Ziels wählen.", "Folder pair {0}: please choose the target folder.", index + 1), nameof(SyncJob.Pairs));
             }
 
             if (source.Kind == ConnectionKind.Local && !Path.IsPathFullyQualified(pair.SourcePath))
             {
-                throw new BusinessException($"Ordnerpaar {index + 1}: der Ordner der Quelle muss ein vollständiger Pfad sein.", nameof(SyncJob.Pairs));
+                throw new BusinessException(F("Ordnerpaar {0}: der Ordner der Quelle muss ein vollständiger Pfad sein.", "Folder pair {0}: the source folder must be a full path.", index + 1), nameof(SyncJob.Pairs));
             }
 
             if (target.Kind == ConnectionKind.Local && !Path.IsPathFullyQualified(pair.TargetPath))
             {
-                throw new BusinessException($"Ordnerpaar {index + 1}: der Ordner des Ziels muss ein vollständiger Pfad sein.", nameof(SyncJob.Pairs));
+                throw new BusinessException(F("Ordnerpaar {0}: der Ordner des Ziels muss ein vollständiger Pfad sein.", "Folder pair {0}: the target folder must be a full path.", index + 1), nameof(SyncJob.Pairs));
             }
 
             if (source.Id == target.Id && Overlaps(source.Kind, pair.SourcePath, pair.TargetPath))
             {
-                throw new BusinessException($"Ordnerpaar {index + 1}: Quelle und Ziel dürfen nicht derselbe Ordner sein oder ineinander liegen.", nameof(SyncJob.Pairs));
+                throw new BusinessException(F("Ordnerpaar {0}: Quelle und Ziel dürfen nicht derselbe Ordner sein oder ineinander liegen.", "Folder pair {0}: source and target must not be the same folder or lie inside each other.", index + 1), nameof(SyncJob.Pairs));
             }
 
             for (var other = 0; other < index; other++)
             {
                 if (Overlaps(target.Kind, pairs[other].TargetPath, pair.TargetPath))
                 {
-                    throw new BusinessException($"Ordnerpaar {index + 1}: das Ziel überschneidet sich mit Ordnerpaar {other + 1}.", nameof(SyncJob.Pairs));
+                    throw new BusinessException(F("Ordnerpaar {0}: das Ziel überschneidet sich mit Ordnerpaar {1}.", "Folder pair {0}: the target overlaps with folder pair {1}.", index + 1, other + 1), nameof(SyncJob.Pairs));
                 }
             }
         }
@@ -407,27 +407,27 @@ public static class JobService
     {
         if (!Enum.IsDefined(schedule.Kind))
         {
-            throw new BusinessException("Diesen Zeitplan gibt es nicht.", nameof(SyncJob.Schedule));
+            throw new BusinessException(T("Diesen Zeitplan gibt es nicht.", "This schedule does not exist."), nameof(SyncJob.Schedule));
         }
 
         if (schedule.Kind == ScheduleKind.Interval && schedule.IntervalMinutes is < 1 or > 7 * 24 * 60)
         {
-            throw new BusinessException("Der Abstand muss zwischen 1 Minute und 7 Tagen liegen.", nameof(JobSchedule.IntervalMinutes));
+            throw new BusinessException(T("Der Abstand muss zwischen 1 Minute und 7 Tagen liegen.", "The interval must be between 1 minute and 7 days."), nameof(JobSchedule.IntervalMinutes));
         }
 
         if (schedule.Kind == ScheduleKind.Weekly && schedule.Days.Count == 0)
         {
-            throw new BusinessException("Bitte mindestens einen Wochentag wählen.", nameof(JobSchedule.Days));
+            throw new BusinessException(T("Bitte mindestens einen Wochentag wählen.", "Please choose at least one day of the week."), nameof(JobSchedule.Days));
         }
 
         if (schedule.ChangeDelaySeconds is < 1 or > 3600)
         {
-            throw new BusinessException("Die Wartezeit nach Änderungen muss zwischen 1 und 3600 Sekunden liegen.", nameof(JobSchedule.ChangeDelaySeconds));
+            throw new BusinessException(T("Die Wartezeit nach Änderungen muss zwischen 1 und 3600 Sekunden liegen.", "The wait after changes must be between 1 and 3600 seconds."), nameof(JobSchedule.ChangeDelaySeconds));
         }
 
         if (schedule.PollMinutes is < 1 or > 24 * 60)
         {
-            throw new BusinessException("Die Prüfung entfernter Seiten muss zwischen 1 Minute und 24 Stunden liegen.", nameof(JobSchedule.PollMinutes));
+            throw new BusinessException(T("Die Prüfung entfernter Seiten muss zwischen 1 Minute und 24 Stunden liegen.", "The check of remote sides must be between 1 minute and 24 hours."), nameof(JobSchedule.PollMinutes));
         }
 
         return schedule with { Days = [.. OrderedDays(schedule.Days)] };
@@ -437,27 +437,27 @@ public static class JobService
     {
         if (!Enum.IsDefined(options.Conflicts))
         {
-            throw new BusinessException("Diese Konfliktregel gibt es nicht.", nameof(JobOptions.Conflicts));
+            throw new BusinessException(T("Diese Konfliktregel gibt es nicht.", "This conflict rule does not exist."), nameof(JobOptions.Conflicts));
         }
 
         if (options.Parallelism is < 0 or > MaxParallelism)
         {
-            throw new BusinessException($"Gleichzeitige Übertragungen: 0 (automatisch) bis {MaxParallelism}.", nameof(JobOptions.Parallelism));
+            throw new BusinessException(F("Gleichzeitige Übertragungen: 0 (automatisch) bis {0}.", "Simultaneous transfers: 0 (automatic) to {0}.", MaxParallelism), nameof(JobOptions.Parallelism));
         }
 
         if (options.KeepVersionsDays is < 0 or > 3650 || options.KeepVersionsCount is < 0 or > 1000)
         {
-            throw new BusinessException("Versionen: höchstens 3650 Tage und 1000 Versionen je Datei.", nameof(JobOptions.KeepVersionsDays));
+            throw new BusinessException(T("Versionen: höchstens 3650 Tage und 1000 Versionen je Datei.", "Versions: at most 3650 days and 1000 versions per file."), nameof(JobOptions.KeepVersionsDays));
         }
 
         if (options.SafetyDeletePercent is < 0 or > 100)
         {
-            throw new BusinessException("Die Sicherheitsgrenze ist ein Prozentwert (0 bis 100).", nameof(JobOptions.SafetyDeletePercent));
+            throw new BusinessException(T("Die Sicherheitsgrenze ist ein Prozentwert (0 bis 100).", "The safety limit is a percentage (0 to 100)."), nameof(JobOptions.SafetyDeletePercent));
         }
 
         if (options.TimeToleranceSeconds is < 0 or > 7200)
         {
-            throw new BusinessException("Die Zeittoleranz muss zwischen 0 und 7200 Sekunden liegen.", nameof(JobOptions.TimeToleranceSeconds));
+            throw new BusinessException(T("Die Zeittoleranz muss zwischen 0 und 7200 Sekunden liegen.", "The time tolerance must be between 0 and 7200 seconds."), nameof(JobOptions.TimeToleranceSeconds));
         }
 
         // a backup never deletes on the target; the policy can forbid deleting at all
@@ -473,7 +473,7 @@ public static class JobService
 
         if (filter.MaxFileSizeBytes < 0 || filter.MaxAgeDays < 0)
         {
-            throw new BusinessException("Größe und Alter dürfen nicht negativ sein.", nameof(JobFilter.MaxFileSizeBytes));
+            throw new BusinessException(T("Größe und Alter dürfen nicht negativ sein.", "Size and age must not be negative."), nameof(JobFilter.MaxFileSizeBytes));
         }
 
         var include = Clean(filter.Include);
@@ -482,7 +482,7 @@ public static class JobService
         {
             if (pattern.Contains(".."))
             {
-                throw new BusinessException($"Das Muster „{pattern}“ ist ungültig (..).", nameof(JobFilter.Exclude));
+                throw new BusinessException(F("Das Muster „{0}“ ist ungültig (..).", "The pattern “{0}” is not valid (..).", pattern), nameof(JobFilter.Exclude));
             }
         }
 

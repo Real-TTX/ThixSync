@@ -37,7 +37,7 @@ public static class SettingsService
 
         if (remote.Port is < 1024 or > 65535)
         {
-            throw new BusinessException("Der Port muss zwischen 1024 und 65535 liegen.", nameof(RemoteSettings.Port));
+            throw new BusinessException(T("Der Port muss zwischen 1024 und 65535 liegen.", "The port must be between 1024 and 65535."), nameof(RemoteSettings.Port));
         }
 
         var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -45,22 +45,22 @@ public static class SettingsService
         {
             if (share.Name.Trim().Length == 0)
             {
-                throw new BusinessException("Jede Freigabe braucht einen Namen.", nameof(RemoteShare.Name));
+                throw new BusinessException(T("Jede Freigabe braucht einen Namen.", "Every share needs a name."), nameof(RemoteShare.Name));
             }
 
             if (share.Name.IndexOfAny(['/', '\\', ':']) >= 0)
             {
-                throw new BusinessException("Der Name einer Freigabe darf kein / \\ oder : enthalten.", nameof(RemoteShare.Name));
+                throw new BusinessException(T("Der Name einer Freigabe darf kein / \\ oder : enthalten.", "The name of a share must not contain / \\ or :."), nameof(RemoteShare.Name));
             }
 
             if (!names.Add(share.Name.Trim()))
             {
-                throw new BusinessException($"Die Freigabe „{share.Name}“ gibt es doppelt.", nameof(RemoteShare.Name));
+                throw new BusinessException(F("Die Freigabe „{0}“ gibt es doppelt.", "The share “{0}” exists twice.", share.Name), nameof(RemoteShare.Name));
             }
 
             if (!Path.IsPathFullyQualified(share.LocalPath) || !Directory.Exists(share.LocalPath))
             {
-                throw new BusinessException($"Der Ordner der Freigabe „{share.Name}“ gibt es auf diesem Computer nicht.", nameof(RemoteShare.LocalPath));
+                throw new BusinessException(F("Der Ordner der Freigabe „{0}“ gibt es auf diesem Computer nicht.", "The folder of the share “{0}” does not exist on this computer.", share.Name), nameof(RemoteShare.LocalPath));
             }
         }
 
@@ -109,37 +109,37 @@ public static class SettingsService
     {
         if (!AppSettings.KeepProtocolChoices.Contains(settings.KeepProtocolDays))
         {
-            throw new BusinessException("Diese Aufbewahrungszeit gibt es nicht.", nameof(AppSettings.KeepProtocolDays));
+            throw new BusinessException(T("Diese Aufbewahrungszeit gibt es nicht.", "This retention period does not exist."), nameof(AppSettings.KeepProtocolDays));
         }
 
         if (settings.DefaultParallelism is < 0 or > JobService.MaxParallelism)
         {
-            throw new BusinessException($"Gleichzeitige Übertragungen: 0 (automatisch) bis {JobService.MaxParallelism}.", nameof(AppSettings.DefaultParallelism));
+            throw new BusinessException(F("Gleichzeitige Übertragungen: 0 (automatisch) bis {0}.", "Simultaneous transfers: 0 (automatic) to {0}.", JobService.MaxParallelism), nameof(AppSettings.DefaultParallelism));
         }
 
         if (settings.MaxConcurrentJobs is < 1 or > 16)
         {
-            throw new BusinessException("Gleichzeitige Aufträge: 1 bis 16.", nameof(AppSettings.MaxConcurrentJobs));
+            throw new BusinessException(T("Gleichzeitige Aufträge: 1 bis 16.", "Simultaneous jobs: 1 to 16."), nameof(AppSettings.MaxConcurrentJobs));
         }
 
         if (settings.BandwidthLimitKiB is < 0 or > 10_000_000)
         {
-            throw new BusinessException("Die Bandbreite muss 0 (unbegrenzt) oder positiv sein.", nameof(AppSettings.BandwidthLimitKiB));
+            throw new BusinessException(T("Die Bandbreite muss 0 (unbegrenzt) oder positiv sein.", "The bandwidth must be 0 (unlimited) or positive."), nameof(AppSettings.BandwidthLimitKiB));
         }
 
         if (settings.Retries is < 0 or > 10)
         {
-            throw new BusinessException("Wiederholungen: 0 bis 10.", nameof(AppSettings.Retries));
+            throw new BusinessException(T("Wiederholungen: 0 bis 10.", "Retries: 0 to 10."), nameof(AppSettings.Retries));
         }
 
         if (settings.SmallFileThresholdKiB is < 0 or > 1024 * 1024)
         {
-            throw new BusinessException("Die Grenze für kleine Dateien ist ungültig.", nameof(AppSettings.SmallFileThresholdKiB));
+            throw new BusinessException(T("Die Grenze für kleine Dateien ist ungültig.", "The limit for small files is not valid."), nameof(AppSettings.SmallFileThresholdKiB));
         }
 
         if (!Enum.IsDefined(settings.Theme) || !Enum.IsDefined(settings.Notify))
         {
-            throw new BusinessException("Diese Auswahl gibt es nicht.");
+            throw new BusinessException(T("Diese Auswahl gibt es nicht.", "This choice does not exist."));
         }
     }
 }

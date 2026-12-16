@@ -139,7 +139,7 @@ internal sealed partial class ImapStorage
             index = await LoadIndexAsync(allMail, cancellationToken);
             var own = MessageNames.For(message.Headers, modified, size);
             written = index.Messages().FirstOrDefault(each => each.Name == own)
-                ?? throw new StorageException(StorageErrorKind.Unknown, "Die Nachricht wurde geschrieben, ist in Gmail aber nicht zu finden.");
+                ?? throw new StorageException(StorageErrorKind.Unknown, T("Die Nachricht wurde geschrieben, ist in Gmail aber nicht zu finden.", "The message was written but cannot be found in Gmail."));
             index.Rename(written.Key, name, folder);
             written = index.Find($"{folder}/{name}")!;
         }
@@ -183,7 +183,7 @@ internal sealed partial class ImapStorage
     private async Task MoveGmailAsync(string from, string to, CancellationToken cancellationToken)
     {
         var (allMail, message) = await LocateGmailAsync(from, cancellationToken)
-            ?? throw new StorageException(StorageErrorKind.NotFound, "Die Nachricht ist nicht mehr im Postfach.");
+            ?? throw new StorageException(StorageErrorKind.NotFound, T("Die Nachricht ist nicht mehr im Postfach.", "The message is no longer in the mailbox."));
         var index = _indexes[allMail.FullName!];
         var fromFolder = StoragePath.ParentOf(from);
         var toFolder = StoragePath.ParentOf(to);
@@ -220,7 +220,7 @@ internal sealed partial class ImapStorage
     {
         if (LabelOf(path) is null)
         {
-            throw new StorageException(StorageErrorKind.AccessDenied, $"Den Ordner „{path}“ des Postfachs löscht ThixSync nicht.");
+            throw new StorageException(StorageErrorKind.AccessDenied, F("Den Ordner „{0}“ des Postfachs löscht ThixSync nicht.", "ThixSync does not delete the mailbox folder “{0}”.", path));
         }
 
         var allMail = AllMail;

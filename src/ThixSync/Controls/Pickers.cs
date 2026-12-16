@@ -75,9 +75,9 @@ public sealed class WeekdayPicker : StackPanel
         Spacing = 6;
         foreach (var day in Order)
         {
-            var name = Formats.German.DateTimeFormat.GetAbbreviatedDayName(day).TrimEnd('.');
+            var name = Formats.Culture.DateTimeFormat.GetAbbreviatedDayName(day).TrimEnd('.');
             var toggle = new ToggleButton { Content = name, MinWidth = 44, HorizontalContentAlignment = HorizontalAlignment.Center };
-            AutomationProperties.SetName(toggle, Formats.German.DateTimeFormat.GetDayName(day));
+            AutomationProperties.SetName(toggle, Formats.Culture.DateTimeFormat.GetDayName(day));
             _toggles[day] = toggle;
             Children.Add(toggle);
         }
@@ -112,7 +112,7 @@ public sealed class ConnectionPicker : ComboBox
         HorizontalAlignment = HorizontalAlignment.Stretch;
         VerticalAlignment = VerticalAlignment.Stretch; // as tall as "Neue Verbindung" next to it
         AutomationProperties.SetName(this, name);
-        PlaceholderText = "Verbindung wählen …";
+        PlaceholderText = T("Verbindung wählen …", "Choose a connection …");
         ItemTemplate = new FuncDataTemplate<Entry>((entry, _) => entry switch
         {
             { Connection: { } connection } => Row(connection),
@@ -193,8 +193,8 @@ public sealed class FolderPairsEditor : StackPanel
     public FolderPairsEditor()
     {
         Spacing = 10;
-        var header = Ui.Text("Ordnerpaare", "MatText.FieldLabel");
-        _add = Ui.Button("plus", "Ordnerpaar hinzufügen");
+        var header = Ui.Text(T("Ordnerpaare", "Folder pairs"), "MatText.FieldLabel");
+        _add = Ui.Button("plus", T("Ordnerpaar hinzufügen", "Add folder pair"));
         _add.HorizontalAlignment = HorizontalAlignment.Left;
         _add.Click += (_, _) =>
         {
@@ -259,8 +259,8 @@ public sealed class FolderPairsEditor : StackPanel
         var source = new TextBox { Text = pair.SourcePath, Watermark = _sourceHint };
         var target = new TextBox { Text = pair.TargetPath, Watermark = _targetHint };
         var number = _pairs.Count + 1;
-        AutomationProperties.SetName(source, $"Ordner der Quelle {number}");
-        AutomationProperties.SetName(target, $"Ordner des Ziels {number}");
+        AutomationProperties.SetName(source, F("Ordner der Quelle {0}", "Source folder {0}", number));
+        AutomationProperties.SetName(target, F("Ordner des Ziels {0}", "Target folder {0}", number));
         // the arrow points from the source (above) down to the target
         var arrow = new SyncArrow
         {
@@ -270,15 +270,15 @@ public sealed class FolderPairsEditor : StackPanel
             RenderTransform = new RotateTransform(90),
         };
         var remove = new Button { Content = new MatIcon { Icon = "x", Size = 16 }, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0) }.Themed("MatButton.Icon");
-        AutomationProperties.SetName(remove, $"Ordnerpaar {number} entfernen");
-        ToolTip.SetTip(remove, "Ordnerpaar entfernen");
+        AutomationProperties.SetName(remove, F("Ordnerpaar {0} entfernen", "Remove folder pair {0}", number));
+        ToolTip.SetTip(remove, T("Ordnerpaar entfernen", "Remove folder pair"));
 
         var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("40,12,Auto,12,*,Auto"), RowDefinitions = new RowDefinitions("Auto,8,Auto") };
         grid.Children.Add(Ui.Cell(arrow, 0, 0));
         Grid.SetRowSpan(arrow, 3);
-        grid.Children.Add(Ui.Cell(SideLabel("Quelle"), 0, 2));
+        grid.Children.Add(Ui.Cell(SideLabel(T("Quelle", "Source")), 0, 2));
         grid.Children.Add(Ui.Cell(WithBrowse(source, isSource: true), 0, 4));
-        grid.Children.Add(Ui.Cell(SideLabel("Ziel"), 2, 2));
+        grid.Children.Add(Ui.Cell(SideLabel(T("Ziel", "Target")), 2, 2));
         grid.Children.Add(Ui.Cell(WithBrowse(target, isSource: false), 2, 4));
         grid.Children.Add(Ui.Cell(remove, 0, 5));
         Grid.SetRowSpan(remove, 3);
@@ -309,7 +309,7 @@ public sealed class FolderPairsEditor : StackPanel
 
     private Control WithBrowse(TextBox box, bool isSource)
     {
-        var browse = new Button { Content = new IconLabel { Icon = "folder-open", Text = "Durchsuchen …" }, Margin = new Thickness(8, 0, 0, 0) };
+        var browse = new Button { Content = new IconLabel { Icon = "folder-open", Text = T("Durchsuchen …", "Browse …") }, Margin = new Thickness(8, 0, 0, 0) };
         browse.Click += async (_, _) =>
         {
             if (Browse is { } pick && await pick(isSource, box.Text ?? "") is { } folder)

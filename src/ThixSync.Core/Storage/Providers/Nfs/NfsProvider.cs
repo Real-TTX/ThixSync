@@ -22,7 +22,7 @@ public sealed class NfsProvider : IStorageProvider, IFolderBrowser
         var export = connection.Get(ConnectionFields.Share).Trim();
         if (host.Length == 0 || export.Trim('/', '\\').Length == 0)
         {
-            throw new StorageException(StorageErrorKind.Unreachable, "Server und Export der Verbindung müssen angegeben sein.");
+            throw new StorageException(StorageErrorKind.Unreachable, T("Server und Export der Verbindung müssen angegeben sein.", "The connection’s server and export must be given."));
         }
 
         var sub = ServerPaths.RootOf(context);

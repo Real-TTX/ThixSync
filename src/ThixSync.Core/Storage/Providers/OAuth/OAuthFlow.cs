@@ -70,8 +70,10 @@ internal static class OAuthFlow
         }
         catch (SocketException)
         {
-            throw new BusinessException($"Die Anmeldung braucht den Port {app.RedirectPort} dieses Computers, ein anderes Programm belegt ihn gerade. " +
-                                        "Bitte das andere Programm schließen und erneut versuchen.");
+            throw new BusinessException(F("Die Anmeldung braucht den Port {0} dieses Computers, ein anderes Programm belegt ihn gerade. " +
+                                        "Bitte das andere Programm schließen und erneut versuchen.",
+                                        "Signing in needs port {0} of this computer, and another program is using it right now. " +
+                                        "Please close the other program and try again.", app.RedirectPort));
         }
 
         using (listener)
@@ -88,7 +90,7 @@ internal static class OAuthFlow
             }
             catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
             {
-                throw new BusinessException("Die Anmeldung wurde nicht innerhalb von 5 Minuten abgeschlossen.");
+                throw new BusinessException(T("Die Anmeldung wurde nicht innerhalb von 5 Minuten abgeschlossen.", "The sign-in was not completed within 5 minutes."));
             }
 
             if (answer.TryGetValue("error", out var error))
@@ -98,7 +100,7 @@ internal static class OAuthFlow
 
             if (answer.GetValueOrDefault("state") != state || !answer.TryGetValue("code", out var code) || code.Length == 0)
             {
-                throw new BusinessException("Die Antwort der Anmeldung passt nicht zu dieser Anfrage – bitte erneut anmelden.");
+                throw new BusinessException(T("Die Antwort der Anmeldung passt nicht zu dieser Anfrage – bitte erneut anmelden.", "The sign-in’s answer does not match this request – please sign in again."));
             }
 
             var form = new Dictionary<string, string>
@@ -191,13 +193,15 @@ internal static class OAuthFlow
     {
         if (app.ProviderName == "Microsoft" && NeedsAdminConsent(description))
         {
-            return "Deine Firma lässt ThixSync noch nicht zu. Ein Administrator von Microsoft 365 gibt ThixSync einmal für die ganze Firma frei: " +
-                   $"{AdminConsentUrl(app.ClientId)} öffnen und zustimmen. Danach klappt die Anmeldung für alle in der Firma.";
+            return F("Deine Firma lässt ThixSync noch nicht zu. Ein Administrator von Microsoft 365 gibt ThixSync einmal für die ganze Firma frei: " +
+                   "{0} öffnen und zustimmen. Danach klappt die Anmeldung für alle in der Firma.",
+                   "Your company does not allow ThixSync yet. An administrator of Microsoft 365 approves ThixSync once for the whole company: " +
+                   "open {0} and consent. After that, signing in works for everyone in the company.", AdminConsentUrl(app.ClientId));
         }
 
         return error == "access_denied"
-            ? "Die Anmeldung wurde abgebrochen oder der Zugriff nicht erlaubt."
-            : $"{app.ProviderName} hat die Anmeldung abgelehnt ({FirstLine(description.Length > 0 ? description : error)}).";
+            ? T("Die Anmeldung wurde abgebrochen oder der Zugriff nicht erlaubt.", "The sign-in was canceled or access was not allowed.")
+            : F("{0} hat die Anmeldung abgelehnt ({1}).", "{0} rejected the sign-in ({1}).", app.ProviderName, FirstLine(description.Length > 0 ? description : error));
     }
 
     private static async Task<OAuthTokens> RequestTokensAsync(OAuthApp app, Dictionary<string, string> form, CancellationToken cancellationToken)
@@ -214,11 +218,11 @@ internal static class OAuthFlow
         }
         catch (HttpRequestException exception)
         {
-            throw new StorageException(StorageErrorKind.Unreachable, $"{app.ProviderName} ist nicht erreichbar ({exception.Message}).", exception);
+            throw new StorageException(StorageErrorKind.Unreachable, F("{0} ist nicht erreichbar ({1}).", "{0} cannot be reached ({1}).", app.ProviderName, exception.Message), exception);
         }
         catch (TaskCanceledException exception) when (!cancellationToken.IsCancellationRequested)
         {
-            throw new StorageException(StorageErrorKind.Unreachable, $"{app.ProviderName} antwortet nicht.", exception);
+            throw new StorageException(StorageErrorKind.Unreachable, F("{0} antwortet nicht.", "{0} does not answer.", app.ProviderName), exception);
         }
 
         var accessToken = Text(body, "access_token");
@@ -242,24 +246,24 @@ internal static class OAuthFlow
         Log.Warning($"{app.ProviderName} token request failed: {error}");
         if ((int)status >= 500 || status == HttpStatusCode.TooManyRequests)
         {
-            throw new StorageException(StorageErrorKind.Transient, $"{app.ProviderName} kann die Anmeldung gerade nicht prüfen ({error}).");
+            throw new StorageException(StorageErrorKind.Transient, F("{0} kann die Anmeldung gerade nicht prüfen ({1}).", "{0} cannot check the sign-in right now ({1}).", app.ProviderName, error));
         }
 
         if (error is "invalid_client" or "unauthorized_client")
         {
             throw new StorageException(StorageErrorKind.Authentication,
-                $"{app.ProviderName} kennt die App-Registrierung nicht (Einstellungen › Erweitert › eigene App-Registrierung prüfen).");
+                F("{0} kennt die App-Registrierung nicht (Einstellungen › Erweitert › eigene App-Registrierung prüfen).", "{0} does not know the app registration (Settings › Advanced › check your own app registration).", app.ProviderName));
         }
 
         if (error is "invalid_grant" or "interaction_required" or "expired_token")
         {
             throw new StorageException(StorageErrorKind.Authentication,
-                $"Die Anmeldung bei {app.ProviderName} ist abgelaufen oder wurde widerrufen – bitte die Verbindung neu anmelden.");
+                F("Die Anmeldung bei {0} ist abgelaufen oder wurde widerrufen – bitte die Verbindung neu anmelden.", "The sign-in at {0} has expired or was revoked – please sign in to the connection again.", app.ProviderName));
         }
 
         var description = Text(body, "error_description");
         throw new StorageException(StorageErrorKind.Authentication,
-            $"{app.ProviderName} hat die Anmeldung abgelehnt ({error}{(description.Length > 0 ? ": " + FirstLine(description) : "")}).");
+            F("{0} hat die Anmeldung abgelehnt ({1}{2}).", "{0} rejected the sign-in ({1}{2}).", app.ProviderName, error, (description.Length > 0 ? ": " + FirstLine(description) : "")));
     }
 
     private static JsonObject ParseObject(string text)

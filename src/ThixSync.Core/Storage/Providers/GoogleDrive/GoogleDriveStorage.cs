@@ -83,7 +83,7 @@ internal sealed class GoogleDriveStorage : IStorage, IChangeFeed
 
                 if (!createRoot)
                 {
-                    throw new StorageException(StorageErrorKind.NotFound, $"Den Ordner „{walked}“ gibt es bei Google Drive nicht.");
+                    throw new StorageException(StorageErrorKind.NotFound, F("Den Ordner „{0}“ gibt es bei Google Drive nicht.", "The folder “{0}” does not exist in Google Drive.", walked));
                 }
 
                 id = await CreateFolderInAsync(id, part, cancellationToken);
@@ -104,7 +104,7 @@ internal sealed class GoogleDriveStorage : IStorage, IChangeFeed
         var startId = await ResolveAsync(start, cancellationToken);
         if (startId is not { IsFolder: true })
         {
-            throw new StorageException(StorageErrorKind.NotFound, $"Google Drive: Den Ordner „{start}“ gibt es nicht.");
+            throw new StorageException(StorageErrorKind.NotFound, F("Google Drive: Den Ordner „{0}“ gibt es nicht.", "Google Drive: The folder “{0}” does not exist.", start));
         }
 
         var items = new List<CloudItem>();
@@ -171,7 +171,7 @@ internal sealed class GoogleDriveStorage : IStorage, IChangeFeed
             var id = await ResolveAsync(normalized, cancellationToken);
             if (id is not { IsFolder: false })
             {
-                throw new StorageException(StorageErrorKind.NotFound, $"Google Drive: Die Datei „{normalized}“ gibt es nicht.");
+                throw new StorageException(StorageErrorKind.NotFound, F("Google Drive: Die Datei „{0}“ gibt es nicht.", "Google Drive: The file “{0}” does not exist.", normalized));
             }
 
             try
@@ -192,14 +192,14 @@ internal sealed class GoogleDriveStorage : IStorage, IChangeFeed
         var normalized = StoragePath.Normalize(path);
         if (normalized.Length == 0)
         {
-            throw new StorageException(StorageErrorKind.InvalidName, "Google Drive: Eine Datei braucht einen Namen.");
+            throw new StorageException(StorageErrorKind.InvalidName, T("Google Drive: Eine Datei braucht einen Namen.", "Google Drive: A file needs a name."));
         }
 
         var parentId = await EnsureFolderAsync(StoragePath.ParentOf(normalized), cancellationToken);
         var existing = await ResolveAsync(normalized, cancellationToken);
         if (existing is { IsFolder: true })
         {
-            throw new StorageException(StorageErrorKind.Unknown, $"Google Drive: „{normalized}“ ist ein Ordner.");
+            throw new StorageException(StorageErrorKind.Unknown, F("Google Drive: „{0}“ ist ein Ordner.", "Google Drive: “{0}” is a folder.", normalized));
         }
 
         var metadata = new JsonObject { ["name"] = StoragePath.NameOf(normalized), ["modifiedTime"] = CloudJson.Rfc3339(modified) };
@@ -233,7 +233,7 @@ internal sealed class GoogleDriveStorage : IStorage, IChangeFeed
         var normalized = StoragePath.Normalize(path);
         if (normalized.Length == 0)
         {
-            throw new StorageException(StorageErrorKind.AccessDenied, "Der Wurzelordner eines Auftrags wird nie gelöscht.");
+            throw new StorageException(StorageErrorKind.AccessDenied, T("Der Wurzelordner eines Auftrags wird nie gelöscht.", "The root folder of a job is never deleted."));
         }
 
         var id = await ResolveAsync(normalized, cancellationToken);
@@ -258,7 +258,7 @@ internal sealed class GoogleDriveStorage : IStorage, IChangeFeed
         var from = StoragePath.Normalize(fromPath);
         var to = StoragePath.Normalize(toPath);
         var source = await ResolveAsync(from, cancellationToken)
-            ?? throw new StorageException(StorageErrorKind.NotFound, $"Google Drive: „{from}“ gibt es nicht.");
+            ?? throw new StorageException(StorageErrorKind.NotFound, F("Google Drive: „{0}“ gibt es nicht.", "Google Drive: “{0}” does not exist.", from));
         var fromParent = await ResolveAsync(StoragePath.ParentOf(from), cancellationToken);
         var toParentId = await EnsureFolderAsync(StoragePath.ParentOf(to), cancellationToken);
         var target = await ResolveAsync(to, cancellationToken);
@@ -266,7 +266,7 @@ internal sealed class GoogleDriveStorage : IStorage, IChangeFeed
         {
             if (existing.IsFolder)
             {
-                throw new StorageException(StorageErrorKind.Unknown, $"Google Drive: Am Ziel „{to}“ gibt es schon einen Ordner.");
+                throw new StorageException(StorageErrorKind.Unknown, F("Google Drive: Am Ziel „{0}“ gibt es schon einen Ordner.", "Google Drive: There is already a folder at the target “{0}”.", to));
             }
 
             await TrashAsync(existing.Id, to, cancellationToken);
@@ -351,7 +351,7 @@ internal sealed class GoogleDriveStorage : IStorage, IChangeFeed
         var parent = await ResolveAsync(StoragePath.Normalize(folder), cancellationToken);
         if (parent is not { IsFolder: true })
         {
-            throw new StorageException(StorageErrorKind.NotFound, $"Google Drive: Den Ordner „{folder}“ gibt es nicht.");
+            throw new StorageException(StorageErrorKind.NotFound, F("Google Drive: Den Ordner „{0}“ gibt es nicht.", "Google Drive: The folder “{0}” does not exist.", folder));
         }
 
         var names = new List<string>();
@@ -460,7 +460,7 @@ internal sealed class GoogleDriveStorage : IStorage, IChangeFeed
         }
         while (pageToken is not null);
 
-        throw new StorageException(StorageErrorKind.NotFound, $"Die geteilte Ablage „{_sharedDrive}“ gibt es nicht (oder dieses Konto hat keinen Zugriff).");
+        throw new StorageException(StorageErrorKind.NotFound, F("Die geteilte Ablage „{0}“ gibt es nicht (oder dieses Konto hat keinen Zugriff).", "The shared drive “{0}” does not exist (or this account has no access).", _sharedDrive));
     }
 
     /// <summary>The id of a path: from the cache, else asked folder by folder (null: not there).</summary>
@@ -634,7 +634,7 @@ internal sealed class GoogleDriveStorage : IStorage, IChangeFeed
 
             if (offset >= length)
             {
-                throw new StorageException(StorageErrorKind.Transient, $"Google Drive: Der Upload von „{path}“ wurde nicht abgeschlossen.");
+                throw new StorageException(StorageErrorKind.Transient, F("Google Drive: Der Upload von „{0}“ wurde nicht abgeschlossen.", "Google Drive: The upload of “{0}” was not finished.", path));
             }
         }
     }
@@ -653,7 +653,7 @@ internal sealed class GoogleDriveStorage : IStorage, IChangeFeed
             return request;
         }, cancellationToken, path: path);
         return started.Headers.Location?.ToString()
-            ?? throw new StorageException(StorageErrorKind.Transient, $"Google Drive: Der Upload von „{path}“ konnte nicht beginnen.");
+            ?? throw new StorageException(StorageErrorKind.Transient, F("Google Drive: Der Upload von „{0}“ konnte nicht beginnen.", "Google Drive: The upload of “{0}” could not start.", path));
     }
 
     /// <summary>
@@ -700,7 +700,7 @@ internal sealed class GoogleDriveStorage : IStorage, IChangeFeed
 
                 if (status.Received < offset)
                 {
-                    throw new StorageException(StorageErrorKind.Transient, $"Google Drive: Der Upload von „{path}“ muss neu beginnen.");
+                    throw new StorageException(StorageErrorKind.Transient, F("Google Drive: Der Upload von „{0}“ muss neu beginnen.", "Google Drive: The upload of “{0}” has to start again.", path));
                 }
 
                 if (status.Received >= offset + count)

@@ -77,12 +77,12 @@ internal class SftpStorage : IStorage
 
             if (attributes is not null)
             {
-                throw new StorageException(StorageErrorKind.NotFound, $"{_root} ist auf dem Server eine Datei, kein Ordner.");
+                throw new StorageException(StorageErrorKind.NotFound, F("{0} ist auf dem Server eine Datei, kein Ordner.", "{0} is a file on the server, not a folder.", _root));
             }
 
             if (!createRoot)
             {
-                throw new StorageException(StorageErrorKind.NotFound, $"Den Ordner {_root} gibt es auf dem Server nicht.");
+                throw new StorageException(StorageErrorKind.NotFound, F("Den Ordner {0} gibt es auf dem Server nicht.", "The folder {0} does not exist on the server.", _root));
             }
 
             await EnsureFolderAsync(client, _root, cancellationToken);
@@ -161,7 +161,7 @@ internal class SftpStorage : IStorage
         var normalized = StoragePath.Normalize(path);
         if (normalized.Length == 0)
         {
-            throw new StorageException(StorageErrorKind.InvalidName, "Ohne Namen kann keine Datei geschrieben werden.");
+            throw new StorageException(StorageErrorKind.InvalidName, T("Ohne Namen kann keine Datei geschrieben werden.", "A file cannot be written without a name."));
         }
 
         var target = Absolute(normalized);
@@ -175,7 +175,7 @@ internal class SftpStorage : IStorage
                 await client.UploadFileAsync(source, temp, canOverride: true, uploadProgress: null, cancellationToken);
                 if (source.BytesRead != length)
                 {
-                    throw new StorageException(StorageErrorKind.ChangedWhileReading, $"Die Datei ist kürzer geworden, während sie gelesen wurde ({normalized}).");
+                    throw new StorageException(StorageErrorKind.ChangedWhileReading, F("Die Datei ist kürzer geworden, während sie gelesen wurde ({0}).", "The file got shorter while it was being read ({0}).", normalized));
                 }
 
                 await Task.Run(() => client.SetLastWriteTimeUtc(temp, modified.UtcDateTime), cancellationToken);
@@ -206,7 +206,7 @@ internal class SftpStorage : IStorage
         var normalized = StoragePath.Normalize(path);
         if (normalized.Length == 0)
         {
-            throw new StorageException(StorageErrorKind.AccessDenied, "Der Wurzelordner eines Auftrags wird nie gelöscht.");
+            throw new StorageException(StorageErrorKind.AccessDenied, T("Der Wurzelordner eines Auftrags wird nie gelöscht.", "The root folder of a job is never deleted."));
         }
 
         var absolute = Absolute(normalized);
@@ -370,7 +370,7 @@ internal class SftpStorage : IStorage
         }
         else if (!attributes.IsDirectory)
         {
-            throw new StorageException(StorageErrorKind.InvalidName, "Ein Ordner kann nicht angelegt werden: an seiner Stelle liegt eine Datei.");
+            throw new StorageException(StorageErrorKind.InvalidName, T("Ein Ordner kann nicht angelegt werden: an seiner Stelle liegt eine Datei.", "A folder cannot be created: there is a file in its place."));
         }
 
         _knownFolders[absolute] = true;

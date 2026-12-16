@@ -113,7 +113,7 @@ internal sealed class RemoteReadStream : Stream
                 await ReleaseAsync(reusable: true);
                 if (_received != _size)
                 {
-                    throw new StorageException(StorageErrorKind.ChangedWhileReading, "Die Datei hat sich auf dem anderen Computer beim Lesen geändert.");
+                    throw new StorageException(StorageErrorKind.ChangedWhileReading, T("Die Datei hat sich auf dem anderen Computer beim Lesen geändert.", "The file changed on the other computer while it was being read."));
                 }
 
                 return;

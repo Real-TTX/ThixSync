@@ -28,7 +28,7 @@ internal sealed class MegaStorage : IStorage
         _password = context.Secret ?? "";
         if (_email.Length == 0 || _password.Length == 0)
         {
-            throw new StorageException(StorageErrorKind.Authentication, "E-Mail oder Passwort für MEGA fehlen.");
+            throw new StorageException(StorageErrorKind.Authentication, T("E-Mail oder Passwort für MEGA fehlen.", "Email or password for MEGA is missing."));
         }
 
         _client = client ?? new MegaApiClient();
@@ -57,7 +57,7 @@ internal sealed class MegaStorage : IStorage
             }
             catch (ApiException exception) when (exception.ApiResultCode is ApiResultCode.ResourceNotExists or ApiResultCode.BadArguments or ApiResultCode.AccessDenied)
             {
-                throw new StorageException(StorageErrorKind.Authentication, "Die Anmeldung bei MEGA wurde abgelehnt: E-Mail oder Passwort stimmt nicht.", exception);
+                throw new StorageException(StorageErrorKind.Authentication, T("Die Anmeldung bei MEGA wurde abgelehnt: E-Mail oder Passwort stimmt nicht.", "Signing in to MEGA was rejected: the email or password is wrong."), exception);
             }
             catch (Exception exception) when (exception is not OperationCanceledException and not StorageException)
             {
@@ -75,7 +75,7 @@ internal sealed class MegaStorage : IStorage
 
         if (!createRoot)
         {
-            throw new StorageException(StorageErrorKind.NotFound, $"Den Ordner „{_rootPath}“ gibt es bei MEGA nicht.");
+            throw new StorageException(StorageErrorKind.NotFound, F("Den Ordner „{0}“ gibt es bei MEGA nicht.", "The folder “{0}” does not exist in MEGA.", _rootPath));
         }
 
         _root = await EnsureFolderAsync(_tree.Root!, _rootPath, cancellationToken);
@@ -93,7 +93,7 @@ internal sealed class MegaStorage : IStorage
         }
 
         var items = _tree.Walk(startNode, start, duplicate => onProblem?.Invoke(duplicate,
-            new StorageException(StorageErrorKind.InvalidName, $"„{duplicate}“ gibt es bei MEGA mehrmals; nur der neueste Eintrag wird abgeglichen.")));
+            new StorageException(StorageErrorKind.InvalidName, F("„{0}“ gibt es bei MEGA mehrmals; nur der neueste Eintrag wird abgeglichen.", "“{0}” exists more than once in MEGA; only the newest entry is synced.", duplicate))));
         foreach (var (path, node) in items)
         {
             yield return EntryOf(path, node);
@@ -113,7 +113,7 @@ internal sealed class MegaStorage : IStorage
         var node = _tree.Find(Root, normalized);
         if (node is not { Type: NodeType.File })
         {
-            throw new StorageException(StorageErrorKind.NotFound, $"Nicht gefunden{CloudHttp.Where(normalized)}.");
+            throw new StorageException(StorageErrorKind.NotFound, F("Nicht gefunden{0}.", "Not found{0}.", CloudHttp.Where(normalized)));
         }
 
         var stream = await RunAsync(() => _client.DownloadAsync(node, null, cancellationToken), normalized, cancellationToken);
@@ -125,7 +125,7 @@ internal sealed class MegaStorage : IStorage
         var normalized = StoragePath.Normalize(path);
         if (normalized.Length == 0)
         {
-            throw new StorageException(StorageErrorKind.InvalidName, "Der Wurzelordner ist keine Datei.");
+            throw new StorageException(StorageErrorKind.InvalidName, T("Der Wurzelordner ist keine Datei.", "The root folder is not a file."));
         }
 
         var parent = await EnsureFolderAsync(Root, StoragePath.ParentOf(normalized), cancellationToken);
@@ -151,7 +151,7 @@ internal sealed class MegaStorage : IStorage
         var normalized = StoragePath.Normalize(path);
         if (normalized.Length == 0)
         {
-            throw new StorageException(StorageErrorKind.AccessDenied, "Der Wurzelordner eines Auftrags wird nie gelöscht.");
+            throw new StorageException(StorageErrorKind.AccessDenied, T("Der Wurzelordner eines Auftrags wird nie gelöscht.", "The root folder of a job is never deleted."));
         }
 
         var node = _tree.Find(Root, normalized);
@@ -170,7 +170,7 @@ internal sealed class MegaStorage : IStorage
         var to = StoragePath.Normalize(toPath);
         if (from.Length == 0 || to.Length == 0)
         {
-            throw new StorageException(StorageErrorKind.InvalidName, "Der Wurzelordner wird nicht verschoben.");
+            throw new StorageException(StorageErrorKind.InvalidName, T("Der Wurzelordner wird nicht verschoben.", "The root folder is not moved."));
         }
 
         if (from == to)
@@ -178,7 +178,7 @@ internal sealed class MegaStorage : IStorage
             return;
         }
 
-        var node = _tree.Find(Root, from) ?? throw new StorageException(StorageErrorKind.NotFound, $"Nicht gefunden{CloudHttp.Where(from)}.");
+        var node = _tree.Find(Root, from) ?? throw new StorageException(StorageErrorKind.NotFound, F("Nicht gefunden{0}.", "Not found{0}.", CloudHttp.Where(from)));
         var parent = await EnsureFolderAsync(Root, StoragePath.ParentOf(to), cancellationToken);
         var name = StoragePath.NameOf(to);
         if (_tree.Child(parent, name) is { Type: NodeType.File } existing && existing.Id != node.Id)
@@ -242,23 +242,23 @@ internal sealed class MegaStorage : IStorage
             StorageException storage => storage,
             ApiException api => api.ApiResultCode switch
             {
-                ApiResultCode.ResourceNotExists => new StorageException(StorageErrorKind.NotFound, $"Nicht gefunden{where}.", exception),
-                ApiResultCode.AccessDenied or ApiResultCode.ResourceAdministrativelyBlocked => new StorageException(StorageErrorKind.AccessDenied, $"Kein Zugriff{where}.", exception),
-                ApiResultCode.BadSessionId => new StorageException(StorageErrorKind.Authentication, "Die Sitzung bei MEGA ist abgelaufen.", exception),
+                ApiResultCode.ResourceNotExists => new StorageException(StorageErrorKind.NotFound, F("Nicht gefunden{0}.", "Not found{0}.", where), exception),
+                ApiResultCode.AccessDenied or ApiResultCode.ResourceAdministrativelyBlocked => new StorageException(StorageErrorKind.AccessDenied, F("Kein Zugriff{0}.", "No access{0}.", where), exception),
+                ApiResultCode.BadSessionId => new StorageException(StorageErrorKind.Authentication, T("Die Sitzung bei MEGA ist abgelaufen.", "The MEGA session has expired."), exception),
                 ApiResultCode.TwoFactorAuthenticationError => new StorageException(StorageErrorKind.Authentication,
-                    "Das MEGA-Konto verlangt Zwei-Faktor-Anmeldung; das unterstützt ThixSync noch nicht.", exception),
-                ApiResultCode.QuotaExceeded => new StorageException(StorageErrorKind.QuotaExceeded, "Der Speicherplatz (oder das Transferkontingent) bei MEGA ist erschöpft.", exception),
+                    T("Das MEGA-Konto verlangt Zwei-Faktor-Anmeldung; das unterstützt ThixSync noch nicht.", "The MEGA account requires two-factor sign-in; ThixSync does not support that yet."), exception),
+                ApiResultCode.QuotaExceeded => new StorageException(StorageErrorKind.QuotaExceeded, T("Der Speicherplatz (oder das Transferkontingent) bei MEGA ist erschöpft.", "The storage space (or the transfer quota) at MEGA is used up."), exception),
                 ApiResultCode.TooManyRequests or ApiResultCode.ToManyRequestsForThisResource or ApiResultCode.TooManyConnectionsOnThisResource =>
-                    new StorageException(StorageErrorKind.RateLimited, $"MEGA bittet, langsamer zu machen{where}.", exception) { RetryAfter = TimeSpan.FromSeconds(30) },
+                    new StorageException(StorageErrorKind.RateLimited, F("MEGA bittet, langsamer zu machen{0}.", "MEGA asks to slow down{0}.", where), exception) { RetryAfter = TimeSpan.FromSeconds(30) },
                 ApiResultCode.RequestFailedRetry or ApiResultCode.ResourceTemporarilyNotAvailable or ApiResultCode.InternalError or ApiResultCode.RequestIncomplete =>
-                    new StorageException(StorageErrorKind.Transient, $"Vorübergehender Fehler bei MEGA{where}.", exception),
-                _ => new StorageException(StorageErrorKind.Unknown, $"MEGA meldet einen Fehler{where} [{(int)api.ApiResultCode}].", exception),
+                    new StorageException(StorageErrorKind.Transient, F("Vorübergehender Fehler bei MEGA{0}.", "Temporary error at MEGA{0}.", where), exception),
+                _ => new StorageException(StorageErrorKind.Unknown, F("MEGA meldet einen Fehler{0} [{1}].", "MEGA reports an error{0} [{1}].", where, (int)api.ApiResultCode), exception),
             },
-            UploadException or DownloadException => new StorageException(StorageErrorKind.Transient, $"Die Übertragung zu MEGA brach ab{where}.", exception),
-            NotSupportedException => new StorageException(StorageErrorKind.Transient, $"Die Übertragung zu MEGA brach ab und kann nicht fortgesetzt werden{where}.", exception),
+            UploadException or DownloadException => new StorageException(StorageErrorKind.Transient, F("Die Übertragung zu MEGA brach ab{0}.", "The transfer to MEGA broke off{0}.", where), exception),
+            NotSupportedException => new StorageException(StorageErrorKind.Transient, F("Die Übertragung zu MEGA brach ab und kann nicht fortgesetzt werden{0}.", "The transfer to MEGA broke off and cannot be resumed{0}.", where), exception),
             HttpRequestException or IOException or WebException => CloudHttp.MapTransport(exception, path),
-            TimeoutException => new StorageException(StorageErrorKind.Transient, $"MEGA antwortet nicht (Zeitüberschreitung){where}.", exception),
-            _ => new StorageException(StorageErrorKind.Unknown, $"MEGA meldet einen Fehler{where}.", exception),
+            TimeoutException => new StorageException(StorageErrorKind.Transient, F("MEGA antwortet nicht (Zeitüberschreitung){0}.", "MEGA does not answer (timeout){0}.", where), exception),
+            _ => new StorageException(StorageErrorKind.Unknown, F("MEGA meldet einen Fehler{0}.", "MEGA reports an error{0}.", where), exception),
         };
     }
 
@@ -270,12 +270,12 @@ internal sealed class MegaStorage : IStorage
         _tree.Load(nodes);
         if (_tree.Root is null)
         {
-            throw new StorageException(StorageErrorKind.Transient, "MEGA hat keinen Cloud-Drive-Ordner geliefert.");
+            throw new StorageException(StorageErrorKind.Transient, T("MEGA hat keinen Cloud-Drive-Ordner geliefert.", "MEGA did not deliver a Cloud Drive folder."));
         }
 
         if (_root is not null)
         {
-            _root = _tree.Find(_tree.Root, _rootPath) ?? throw new StorageException(StorageErrorKind.NotFound, $"Den Ordner „{_rootPath}“ gibt es bei MEGA nicht mehr.");
+            _root = _tree.Find(_tree.Root, _rootPath) ?? throw new StorageException(StorageErrorKind.NotFound, F("Den Ordner „{0}“ gibt es bei MEGA nicht mehr.", "The folder “{0}” no longer exists in MEGA.", _rootPath));
         }
     }
 

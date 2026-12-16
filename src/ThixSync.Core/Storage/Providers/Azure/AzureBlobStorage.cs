@@ -60,7 +60,7 @@ internal sealed class AzureBlobStorage : IStorage
         }
         catch (StorageException exception) when (exception.Kind == StorageErrorKind.AccessDenied)
         {
-            throw new StorageException(StorageErrorKind.Authentication, $"Der Schlüssel darf den Container „{_client.Container}“ nicht auflisten.", exception);
+            throw new StorageException(StorageErrorKind.Authentication, F("Der Schlüssel darf den Container „{0}“ nicht auflisten.", "The key may not list the container “{0}”.", _client.Container), exception);
         }
 
         if (_rootPrefix.Length == 0 || page.Blobs.Count > 0)
@@ -70,7 +70,7 @@ internal sealed class AzureBlobStorage : IStorage
 
         if (!createRoot)
         {
-            throw new StorageException(StorageErrorKind.NotFound, $"Den Ordner „{_rootPrefix.TrimEnd('/')}“ gibt es im Container „{_client.Container}“ nicht.");
+            throw new StorageException(StorageErrorKind.NotFound, F("Den Ordner „{0}“ gibt es im Container „{1}“ nicht.", "The folder “{0}” does not exist in the container “{1}”.", _rootPrefix.TrimEnd('/'), _client.Container));
         }
 
         await PutMarkerAsync(_rootPrefix, "", cancellationToken);
@@ -93,7 +93,7 @@ internal sealed class AzureBlobStorage : IStorage
 
             if (!IsPlainPath(path))
             {
-                onProblem?.Invoke(path, new StorageException(StorageErrorKind.InvalidName, $"Der Blob „{blob.Name}“ ist kein gültiger Pfad und wird übersprungen."));
+                onProblem?.Invoke(path, new StorageException(StorageErrorKind.InvalidName, F("Der Blob „{0}“ ist kein gültiger Pfad und wird übersprungen.", "The blob “{0}” is not a valid path and is skipped.", blob.Name)));
                 continue;
             }
 
@@ -170,7 +170,7 @@ internal sealed class AzureBlobStorage : IStorage
         var normalized = StoragePath.Normalize(path);
         if (normalized.Length == 0)
         {
-            throw new StorageException(StorageErrorKind.AccessDenied, "Der Wurzelordner eines Auftrags wird nie gelöscht.");
+            throw new StorageException(StorageErrorKind.AccessDenied, T("Der Wurzelordner eines Auftrags wird nie gelöscht.", "The root folder of a job is never deleted."));
         }
 
         var name = NameOf(normalized);
@@ -240,7 +240,7 @@ internal sealed class AzureBlobStorage : IStorage
 
         if (blobs.Count == 0 && blob is null)
         {
-            throw new StorageException(StorageErrorKind.NotFound, $"Nicht gefunden{CloudHttp.Where(from)}.");
+            throw new StorageException(StorageErrorKind.NotFound, F("Nicht gefunden{0}.", "Not found{0}.", CloudHttp.Where(from)));
         }
 
         // directories of an HNS account come into being with the blobs below them
@@ -395,7 +395,7 @@ internal sealed class AzureBlobStorage : IStorage
     private static string NotRoot(string path)
     {
         var normalized = StoragePath.Normalize(path);
-        return normalized.Length > 0 ? normalized : throw new StorageException(StorageErrorKind.InvalidName, "Der Wurzelordner ist keine Datei.");
+        return normalized.Length > 0 ? normalized : throw new StorageException(StorageErrorKind.InvalidName, T("Der Wurzelordner ist keine Datei.", "The root folder is not a file."));
     }
 
     private static bool IsPlainPath(string path)

@@ -50,7 +50,7 @@ public sealed class WebDavProvider : IStorageProvider, IFolderBrowser
 
         if (!Uri.TryCreate(trimmed, UriKind.Absolute, out var uri) || (uri.Scheme != Uri.UriSchemeHttps && uri.Scheme != Uri.UriSchemeHttp))
         {
-            throw new StorageException(StorageErrorKind.Unreachable, "Die Adresse des Servers fehlt oder ist ungültig (https://…).");
+            throw new StorageException(StorageErrorKind.Unreachable, T("Die Adresse des Servers fehlt oder ist ungültig (https://…).", "The server address is missing or invalid (https://…)."));
         }
 
         return uri;

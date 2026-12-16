@@ -114,7 +114,7 @@ internal class MailboxIndexStorage : IStorage, IItemTags
     public async Task<StorageEntry> SetTagsAsync(string path, string? tags, CancellationToken cancellationToken)
     {
         var entry = await _inner.GetAsync(path, cancellationToken)
-            ?? throw new StorageException(StorageErrorKind.NotFound, "Die Datei ist nicht mehr da.");
+            ?? throw new StorageException(StorageErrorKind.NotFound, T("Die Datei ist nicht mehr da.", "The file is no longer there."));
         var normalized = ItemTags.Normalize(tags);
         if (!IsMessage(path))
         {

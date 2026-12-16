@@ -94,26 +94,26 @@ public static class InstallService
     {
         var isUpdate = IsInstalled;
         var wanted = (choices ?? new InstallChoices()).Over(isUpdate ? InstallerOptions.Current() : InstallerOptions.Defaults);
-        log(isUpdate ? $"Aktualisiere ThixSync in {ProgramFolder}" : $"Installiere ThixSync nach {ProgramFolder}");
+        log(isUpdate ? F("Aktualisiere ThixSync in {0}", "Updating ThixSync in {0}", ProgramFolder) : F("Installiere ThixSync nach {0}", "Installing ThixSync to {0}", ProgramFolder));
         StopRunningInstances(log);
 
         Directory.CreateDirectory(ProgramFolder);
         if (!IsInstalledExecutable(sourceExecutable))
         {
             CopyWithRetry(sourceExecutable, InstalledExecutable);
-            log("Programmdatei kopiert");
+            log(T("Programmdatei kopiert", "Program file copied"));
         }
 
         ExtractCli(log);
-        CreateShortcut(StartMenuShortcut, "Synchronisation und Backup");
-        log("Startmenü-Eintrag angelegt");
+        CreateShortcut(StartMenuShortcut, T("Synchronisation und Backup", "Sync and backup"));
+        log(T("Startmenü-Eintrag angelegt", "Start menu entry created"));
 
         // also an update writes them again: the autostart points at the installed file
         InstallerOptions.Apply(wanted, InstalledExecutable, log);
 
         WriteUninstallEntry();
-        log("Eintrag unter „Installierte Apps“ geschrieben");
-        log(isUpdate ? "Update abgeschlossen" : "Installation abgeschlossen");
+        log(T("Eintrag unter „Installierte Apps“ geschrieben", "Entry under “Installed apps” written"));
+        log(isUpdate ? T("Update abgeschlossen", "Update finished") : T("Installation abgeschlossen", "Installation finished"));
     }
 
     /// <summary>
@@ -123,38 +123,38 @@ public static class InstallService
     /// </summary>
     public static bool Uninstall(bool deleteUserData, Action<string> log)
     {
-        log("Entferne ThixSync");
+        log(T("Entferne ThixSync", "Removing ThixSync"));
         StopRunningInstances(log);
 
         AutostartService.RemoveEntry();
-        log("Autostart entfernt");
+        log(T("Autostart entfernt", "Autostart removed"));
 
         DeleteFile(StartMenuShortcut);
         DeleteFile(DesktopShortcut);
-        log("Verknüpfungen entfernt");
+        log(T("Verknüpfungen entfernt", "Shortcuts removed"));
         if (RemoveFromUserPath(ProgramFolder))
         {
-            log("Befehlszeile thixsync-cli aus dem PATH entfernt");
+            log(T("Befehlszeile thixsync-cli aus dem PATH entfernt", "Command line thixsync-cli removed from the PATH"));
         }
 
         Registry.CurrentUser.DeleteSubKeyTree(UninstallKeyPath, throwOnMissingSubKey: false);
-        log("Eintrag unter „Installierte Apps“ entfernt");
+        log(T("Eintrag unter „Installierte Apps“ entfernt", "Entry under “Installed apps” removed"));
 
         if (deleteUserData)
         {
             DeleteFolder(AppPaths.DataDirectory);
-            log("Verbindungen, Aufträge, Einstellungen und Protokolle gelöscht");
+            log(T("Verbindungen, Aufträge, Einstellungen und Protokolle gelöscht", "Connections, jobs, settings and logs deleted"));
         }
 
         var runsFromProgramFolder = (Environment.ProcessPath ?? "").StartsWith(ProgramFolder + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
         if (runsFromProgramFolder)
         {
-            log("Programmordner wird nach dem Schließen gelöscht");
+            log(T("Programmordner wird nach dem Schließen gelöscht", "The program folder will be deleted after closing"));
             return true;
         }
 
         DeleteFolder(ProgramFolder);
-        log("Programmordner gelöscht");
+        log(T("Programmordner gelöscht", "Program folder deleted"));
         return false;
     }
 
@@ -213,14 +213,14 @@ public static class InstallService
 
             File.Move(fresh, InstalledCli);
             DeleteFile(aside);
-            log("Befehlszeile thixsync-cli eingerichtet");
+            log(T("Befehlszeile thixsync-cli eingerichtet", "Command line thixsync-cli set up"));
             return true;
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
             Log.Warning($"Could not place the command line: {exception.Message}");
             DeleteFile(fresh);
-            log("Die Befehlszeile thixsync-cli konnte nicht ersetzt werden");
+            log(T("Die Befehlszeile thixsync-cli konnte nicht ersetzt werden", "The command line thixsync-cli could not be replaced"));
             return File.Exists(InstalledCli);
         }
     }
@@ -230,16 +230,16 @@ public static class InstallService
     {
         if (!wanted)
         {
-            return RemoveFromUserPath(ProgramFolder) ? "Befehlszeile thixsync-cli aus dem PATH entfernt" : "Befehlszeile thixsync-cli nicht im PATH";
+            return RemoveFromUserPath(ProgramFolder) ? T("Befehlszeile thixsync-cli aus dem PATH entfernt", "Command line thixsync-cli removed from the PATH") : T("Befehlszeile thixsync-cli nicht im PATH", "Command line thixsync-cli not in the PATH");
         }
 
         if (!File.Exists(InstalledCli))
         {
-            return "Dieser Build enthält keine Befehlszeile (thixsync-cli)";
+            return T("Dieser Build enthält keine Befehlszeile (thixsync-cli)", "This build contains no command line (thixsync-cli)");
         }
 
         AddToUserPath(ProgramFolder);
-        return "Befehlszeile thixsync-cli im PATH (in neu geöffneten Terminals)";
+        return T("Befehlszeile thixsync-cli im PATH (in neu geöffneten Terminals)", "Command line thixsync-cli in the PATH (in newly opened terminals)");
     }
 
     /// <summary>Adds a folder to the user's PATH (HKCU\Environment) once and tells the running programs. Returns whether it was added.</summary>
@@ -342,7 +342,7 @@ public static class InstallService
             return;
         }
 
-        log("Beende das laufende ThixSync");
+        log(T("Beende das laufende ThixSync", "Quitting the running ThixSync"));
         if (_testLocations is null && EventWaitHandle.TryOpenExisting(ExitSignalName, out var exitSignal))
         {
             exitSignal.Set();
@@ -404,7 +404,7 @@ public static class InstallService
     {
         if (wanted)
         {
-            CreateShortcut(DesktopShortcut, "Synchronisation und Backup");
+            CreateShortcut(DesktopShortcut, T("Synchronisation und Backup", "Sync and backup"));
         }
         else
         {

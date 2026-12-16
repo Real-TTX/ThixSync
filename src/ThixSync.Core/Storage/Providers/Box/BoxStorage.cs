@@ -85,11 +85,11 @@ internal sealed class BoxStorage : IStorage, IChangeFeed
 
                 if (!createRoot)
                 {
-                    throw new StorageException(StorageErrorKind.NotFound, $"Den Ordner „{walked}“ gibt es bei Box nicht.");
+                    throw new StorageException(StorageErrorKind.NotFound, F("Den Ordner „{0}“ gibt es bei Box nicht.", "The folder “{0}” does not exist in Box.", walked));
                 }
 
                 id = await CreateFolderInAsync(id, part, walked, cancellationToken)
-                     ?? throw new StorageException(StorageErrorKind.Transient, $"Box: Der Ordner „{walked}“ konnte nicht angelegt werden.");
+                     ?? throw new StorageException(StorageErrorKind.Transient, F("Box: Der Ordner „{0}“ konnte nicht angelegt werden.", "Box: The folder “{0}” could not be created.", walked));
             }
 
             _rootId = id;
@@ -107,7 +107,7 @@ internal sealed class BoxStorage : IStorage, IChangeFeed
         var startId = await ResolveAsync(start, cancellationToken);
         if (startId is not { IsFolder: true })
         {
-            throw new StorageException(StorageErrorKind.NotFound, $"Box: Den Ordner „{start}“ gibt es nicht.");
+            throw new StorageException(StorageErrorKind.NotFound, F("Box: Den Ordner „{0}“ gibt es nicht.", "Box: The folder “{0}” does not exist.", start));
         }
 
         await foreach (var entry in CloudWalk.WalkAsync(start, startId.Value.Id, ListChildrenAsync, Capabilities.MaxParallelism, onProblem, cancellationToken))
@@ -148,7 +148,7 @@ internal sealed class BoxStorage : IStorage, IChangeFeed
             var id = await ResolveAsync(normalized, cancellationToken);
             if (id is not { IsFolder: false })
             {
-                throw new StorageException(StorageErrorKind.NotFound, $"Box: Die Datei „{normalized}“ gibt es nicht.");
+                throw new StorageException(StorageErrorKind.NotFound, F("Box: Die Datei „{0}“ gibt es nicht.", "Box: The file “{0}” does not exist.", normalized));
             }
 
             try
@@ -172,7 +172,7 @@ internal sealed class BoxStorage : IStorage, IChangeFeed
         var existing = await ResolveAsync(normalized, cancellationToken);
         if (existing is { IsFolder: true })
         {
-            throw new StorageException(StorageErrorKind.Unknown, $"Box: „{normalized}“ ist ein Ordner.");
+            throw new StorageException(StorageErrorKind.Unknown, F("Box: „{0}“ ist ein Ordner.", "Box: “{0}” is a folder.", normalized));
         }
 
         var file = length >= SessionUploadLimit
@@ -194,7 +194,7 @@ internal sealed class BoxStorage : IStorage, IChangeFeed
         var normalized = StoragePath.Normalize(path);
         if (normalized.Length == 0)
         {
-            throw new StorageException(StorageErrorKind.AccessDenied, "Der Wurzelordner eines Auftrags wird nie gelöscht.");
+            throw new StorageException(StorageErrorKind.AccessDenied, T("Der Wurzelordner eines Auftrags wird nie gelöscht.", "The root folder of a job is never deleted."));
         }
 
         var id = await ResolveAsync(normalized, cancellationToken);
@@ -221,14 +221,14 @@ internal sealed class BoxStorage : IStorage, IChangeFeed
         var to = StoragePath.Normalize(toPath);
         CheckName(to);
         var source = await ResolveAsync(from, cancellationToken)
-            ?? throw new StorageException(StorageErrorKind.NotFound, $"Box: „{from}“ gibt es nicht.");
+            ?? throw new StorageException(StorageErrorKind.NotFound, F("Box: „{0}“ gibt es nicht.", "Box: “{0}” does not exist.", from));
         var toParentId = await EnsureFolderAsync(StoragePath.ParentOf(to), cancellationToken);
         var target = await ResolveAsync(to, cancellationToken);
         if (target is { } existing && existing.Id != source.Id)
         {
             if (existing.IsFolder)
             {
-                throw new StorageException(StorageErrorKind.Unknown, $"Box: Am Ziel „{to}“ gibt es schon einen Ordner.");
+                throw new StorageException(StorageErrorKind.Unknown, F("Box: Am Ziel „{0}“ gibt es schon einen Ordner.", "Box: There is already a folder at the target “{0}”.", to));
             }
 
             await DeleteAsync(to, isFolder: false, cancellationToken);
@@ -302,7 +302,7 @@ internal sealed class BoxStorage : IStorage, IChangeFeed
         var id = await ResolveAsync(normalized, cancellationToken);
         if (id is not { IsFolder: true })
         {
-            throw new StorageException(StorageErrorKind.NotFound, $"Box: Den Ordner „{normalized}“ gibt es nicht.");
+            throw new StorageException(StorageErrorKind.NotFound, F("Box: Den Ordner „{0}“ gibt es nicht.", "Box: The folder “{0}” does not exist.", normalized));
         }
 
         var children = await ListChildrenAsync(normalized, id.Value.Id, cancellationToken);
@@ -341,14 +341,14 @@ internal sealed class BoxStorage : IStorage, IChangeFeed
     {
         if (path.Length == 0)
         {
-            throw new StorageException(StorageErrorKind.InvalidName, "Box: Eine Datei braucht einen Namen.");
+            throw new StorageException(StorageErrorKind.InvalidName, T("Box: Eine Datei braucht einen Namen.", "Box: A file needs a name."));
         }
 
         foreach (var part in path.Split('/'))
         {
             if (part.Contains('\\') || part.StartsWith(' ') || part.EndsWith(' ') || part.Length > 255)
             {
-                throw new StorageException(StorageErrorKind.InvalidName, $"„{part}“ ist bei Box nicht erlaubt (kein \\, kein Leerzeichen am Anfang oder Ende, höchstens 255 Zeichen).");
+                throw new StorageException(StorageErrorKind.InvalidName, F("„{0}“ ist bei Box nicht erlaubt (kein \\, kein Leerzeichen am Anfang oder Ende, höchstens 255 Zeichen).", "“{0}” is not allowed in Box (no \\, no space at the start or end, at most 255 characters).", part));
             }
         }
     }
@@ -454,7 +454,7 @@ internal sealed class BoxStorage : IStorage, IChangeFeed
 
         if (known is not null)
         {
-            throw new StorageException(StorageErrorKind.Unknown, $"Box: „{path}“ ist eine Datei, kein Ordner.");
+            throw new StorageException(StorageErrorKind.Unknown, F("Box: „{0}“ ist eine Datei, kein Ordner.", "Box: “{0}” is a file, not a folder.", path));
         }
 
         var parentPath = StoragePath.ParentOf(path);
@@ -472,7 +472,7 @@ internal sealed class BoxStorage : IStorage, IChangeFeed
                 await ListChildrenAsync(parentPath, parentId, cancellationToken); // made by someone else meanwhile
                 if (!_ids.TryGet(path, out cached) || !cached.IsFolder)
                 {
-                    throw new StorageException(StorageErrorKind.Unknown, $"Box: „{path}“ ist eine Datei, kein Ordner.");
+                    throw new StorageException(StorageErrorKind.Unknown, F("Box: „{0}“ ist eine Datei, kein Ordner.", "Box: “{0}” is a file, not a folder.", path));
                 }
 
                 return cached.Id;
@@ -532,7 +532,7 @@ internal sealed class BoxStorage : IStorage, IChangeFeed
             _ids.Invalidate(path); // the cache was out of date (deleted or made by someone else meanwhile)
             if (bytes is null)
             {
-                throw new StorageException(StorageErrorKind.Transient, $"Box: „{path}“ hat sich während des Uploads geändert.", exception);
+                throw new StorageException(StorageErrorKind.Transient, F("Box: „{0}“ hat sich während des Uploads geändert.", "Box: “{0}” changed during the upload.", path), exception);
             }
 
             var fresh = await ResolveAsync(path, cancellationToken);
@@ -545,7 +545,7 @@ internal sealed class BoxStorage : IStorage, IChangeFeed
         }
 
         return CloudJson.Items(answer, "entries").FirstOrDefault()
-               ?? throw new StorageException(StorageErrorKind.Transient, $"Box: Der Upload von „{path}“ gab keine Antwort.");
+               ?? throw new StorageException(StorageErrorKind.Transient, F("Box: Der Upload von „{0}“ gab keine Antwort.", "Box: The upload of “{0}” gave no answer.", path));
     }
 
     private async Task<JsonNode> UploadInSessionAsync(string path, string parentId, string? existingId, Stream content, long length, DateTimeOffset modified,
@@ -567,7 +567,7 @@ internal sealed class BoxStorage : IStorage, IChangeFeed
         var partSize = (int)CloudJson.Number(session, "part_size");
         if (sessionId.Length == 0 || partSize <= 0)
         {
-            throw new StorageException(StorageErrorKind.Transient, $"Box: Der Upload von „{path}“ konnte nicht beginnen.");
+            throw new StorageException(StorageErrorKind.Transient, F("Box: Der Upload von „{0}“ konnte nicht beginnen.", "Box: The upload of “{0}” could not start.", path));
         }
 
         var sessionUrl = $"{UploadApi}/files/upload_sessions/{sessionId}";
@@ -643,14 +643,14 @@ internal sealed class BoxStorage : IStorage, IChangeFeed
             {
                 var answer = await CloudApi.ReadJsonAsync(response, cancellationToken);
                 return CloudJson.Items(answer, "entries").FirstOrDefault()
-                       ?? throw new StorageException(StorageErrorKind.Transient, $"Box: Der Upload von „{path}“ gab keine Antwort.");
+                       ?? throw new StorageException(StorageErrorKind.Transient, F("Box: Der Upload von „{0}“ gab keine Antwort.", "Box: The upload of “{0}” gave no answer.", path));
             }
 
             var wait = CloudHttp.RetryAfter(response) ?? TimeSpan.FromSeconds(1);
             await Task.Delay(wait < CommitWait ? wait : CommitWait, cancellationToken);
         }
 
-        throw new StorageException(StorageErrorKind.Transient, $"Box: Der Upload von „{path}“ wurde nicht rechtzeitig abgeschlossen.");
+        throw new StorageException(StorageErrorKind.Transient, F("Box: Der Upload von „{0}“ wurde nicht rechtzeitig abgeschlossen.", "Box: The upload of “{0}” did not finish in time.", path));
     }
 
     private async Task AbortSessionAsync(string sessionUrl)

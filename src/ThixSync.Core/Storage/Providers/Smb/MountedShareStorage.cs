@@ -27,7 +27,7 @@ internal sealed class MountedShareStorage : LocalStorage
         if (!string.Equals(mounted.TrimEnd('/', '\\'), Root.TrimEnd('/', '\\'), comparison))
         {
             // the share was mounted somewhere else in the meantime (Finder): the next attempt opens it there
-            throw new StorageException(StorageErrorKind.Transient, "Die Freigabe wurde inzwischen an anderer Stelle verbunden – bitte erneut versuchen.");
+            throw new StorageException(StorageErrorKind.Transient, T("Die Freigabe wurde inzwischen an anderer Stelle verbunden – bitte erneut versuchen.", "The share has been connected elsewhere in the meantime – please try again."));
         }
 
         await base.ConnectAsync(createRoot, cancellationToken);

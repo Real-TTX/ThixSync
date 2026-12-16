@@ -209,10 +209,10 @@ internal static class EngineText
 
     public static FileFacts Facts(StorageEntry entry) => new(entry.Size, entry.Modified, entry.IsFolder);
 
-    public static string SideName(Side side) => side == Side.Source ? "Quelle" : "Ziel";
+    public static string SideName(Side side) => side == Side.Source ? T("Quelle", "source") : T("Ziel", "target");
 
     /// <summary>"in der Quelle" / "im Ziel".</summary>
-    public static string InSide(Side side) => side == Side.Source ? "in der Quelle" : "im Ziel";
+    public static string InSide(Side side) => side == Side.Source ? T("in der Quelle", "in the source") : T("im Ziel", "in the target");
 
     /// <summary>An error for the log file: its kind only (messages of storages may name files and servers).</summary>
     public static string ForLog(Exception exception) => exception is Storage.StorageException storage

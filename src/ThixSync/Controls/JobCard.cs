@@ -95,7 +95,7 @@ public sealed class JobCard : Border
     public void ShowProgress(RunProgress? progress)
     {
         var running = progress is not null || RunMonitor.IsRunning(_job.Id);
-        _runButton.Content = running ? new IconLabel { Icon = "stop", Text = "Anhalten" } : new IconLabel { Icon = "refresh", Text = "Jetzt synchronisieren" };
+        _runButton.Content = running ? new IconLabel { Icon = "stop", Text = T("Anhalten", "Stop") } : new IconLabel { Icon = "refresh", Text = T("Jetzt synchronisieren", "Sync now") };
         _progressBox.IsVisible = running;
         if (!running)
         {
@@ -105,7 +105,7 @@ public sealed class JobCard : Border
         if (progress is null)
         {
             _progressBar.IsIndeterminate = true;
-            _progressText.Text = "Startet …";
+            _progressText.Text = T("Startet …", "Starting …");
             _progressDetail.Text = "";
             _progressPercent.Text = "";
             return;
@@ -116,18 +116,18 @@ public sealed class JobCard : Border
         _progressText.Text = progress.Text.Length > 0 ? progress.Text : PhaseText(progress.Phase);
         _progressPercent.Text = Formats.Percent(progress.Fraction);
         _progressDetail.Text = progress.Phase == RunPhase.Transferring
-            ? $"{Formats.Speed(progress.BytesPerSecond)} · {Formats.FileSpeed(progress.FilesPerSecond)} · {Formats.Count(progress.FilesDone)} von {Formats.Files(progress.FilesTotal)} · {Formats.Bytes(progress.BytesDone)} von {Formats.Bytes(progress.BytesTotal)} · {Formats.Remaining(progress.Remaining)}"
-            : $"{Formats.Files(progress.FilesScannedSource)} in der Quelle, {Formats.Files(progress.FilesScannedTarget)} im Ziel angesehen";
+            ? F("{0} · {1} · {2} von {3} · {4} von {5} · {6}", "{0} · {1} · {2} of {3} · {4} of {5} · {6}", Formats.Speed(progress.BytesPerSecond), Formats.FileSpeed(progress.FilesPerSecond), Formats.Count(progress.FilesDone), Formats.Files(progress.FilesTotal), Formats.Bytes(progress.BytesDone), Formats.Bytes(progress.BytesTotal), Formats.Remaining(progress.Remaining))
+            : F("{0} in der Quelle, {1} im Ziel angesehen", "Looked at {0} in the source, {1} in the target", Formats.Files(progress.FilesScannedSource), Formats.Files(progress.FilesScannedTarget));
     }
 
     /// <summary>The word of a phase of a run.</summary>
     public static string PhaseText(RunPhase phase) => phase switch
     {
-        RunPhase.Connecting => "Verbinde …",
-        RunPhase.Scanning => "Durchsuche beide Seiten …",
-        RunPhase.Comparing => "Vergleiche …",
-        RunPhase.Transferring => "Übertrage …",
-        RunPhase.Finishing => "Schließe ab …",
+        RunPhase.Connecting => T("Verbinde …", "Connecting …"),
+        RunPhase.Scanning => T("Durchsuche beide Seiten …", "Scanning both sides …"),
+        RunPhase.Comparing => T("Vergleiche …", "Comparing …"),
+        RunPhase.Transferring => T("Übertrage …", "Transferring …"),
+        RunPhase.Finishing => T("Schließe ab …", "Finishing …"),
         _ => phase.ToString(),
     };
 
@@ -166,15 +166,15 @@ public sealed class JobCard : Border
         };
 
         var more = new Button { Content = new MatIcon { Icon = "more-horizontal", Size = 18 }, Width = 40, Padding = new Thickness(0), VerticalAlignment = VerticalAlignment.Top };
-        AutomationProperties.SetName(more, $"Weitere Aktionen für {job.Name}");
-        ToolTip.SetTip(more, "Weitere Aktionen");
+        AutomationProperties.SetName(more, F("Weitere Aktionen für {0}", "More actions for {0}", job.Name));
+        ToolTip.SetTip(more, T("Weitere Aktionen", "More actions"));
         var menu = new MenuFlyout { Placement = PlacementMode.BottomEdgeAlignedRight };
-        menu.Items.Add(MenuItem("edit", "Bearbeiten", JobAction.Edit, !isLocked));
-        menu.Items.Add(MenuItem("search", "Analysieren (Vorschau)", JobAction.Analyse));
-        menu.Items.Add(MenuItem("copy", "Duplizieren", JobAction.Duplicate, !isLocked));
-        menu.Items.Add(MenuItem(job.IsPaused ? "play" : "pause", job.IsPaused ? "Fortsetzen" : "Pausieren", JobAction.TogglePause, !isLocked));
+        menu.Items.Add(MenuItem("edit", T("Bearbeiten", "Edit"), JobAction.Edit, !isLocked));
+        menu.Items.Add(MenuItem("search", T("Analysieren (Vorschau)", "Analyze (preview)"), JobAction.Analyse));
+        menu.Items.Add(MenuItem("copy", T("Duplizieren", "Duplicate"), JobAction.Duplicate, !isLocked));
+        menu.Items.Add(MenuItem(job.IsPaused ? "play" : "pause", job.IsPaused ? T("Fortsetzen", "Resume") : T("Pausieren", "Pause"), JobAction.TogglePause, !isLocked));
         menu.Items.Add(new Separator());
-        menu.Items.Add(MenuItem("trash", "Löschen", JobAction.Delete, !isLocked));
+        menu.Items.Add(MenuItem("trash", T("Löschen", "Delete"), JobAction.Delete, !isLocked));
         more.Flyout = menu;
 
         var header = new DockPanel { Margin = new Thickness(0, 0, 0, 18) };
@@ -194,9 +194,9 @@ public sealed class JobCard : Border
     private static Control Sides(SyncJob job, Connection? source, Connection? target)
     {
         var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("*,72,*") };
-        grid.Children.Add(Ui.Cell(Side("Quelle", source, job.Pairs.Select(pair => pair.SourcePath).ToList()), 0, 0));
+        grid.Children.Add(Ui.Cell(Side(T("Quelle", "Source"), source, job.Pairs.Select(pair => pair.SourcePath).ToList()), 0, 0));
         grid.Children.Add(Ui.Cell(new SyncArrow { IsTwoWay = job.Mode == SyncMode.TwoWay, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center }, 0, 1));
-        grid.Children.Add(Ui.Cell(Side("Ziel", target, job.Pairs.Select(pair => pair.TargetPath).ToList()), 0, 2));
+        grid.Children.Add(Ui.Cell(Side(T("Ziel", "Target"), target, job.Pairs.Select(pair => pair.TargetPath).ToList()), 0, 2));
         return grid;
     }
 
@@ -206,7 +206,7 @@ public sealed class JobCard : Border
         var type = connection is null ? null : ConnectionCatalog.Get(connection.Kind);
         var rows = new StackPanel { Spacing = 7 };
         rows.Children.Add(new TextBlock { Text = title, FontWeight = FontWeight.SemiBold, FontSize = MatTokens.Type.FsLg, Margin = new Thickness(0, 0, 0, 3) });
-        rows.Children.Add(Line(type?.Icon ?? "alert", connection?.Name ?? "Verbindung fehlt", ConnectionDetail(connection)));
+        rows.Children.Add(Line(type?.Icon ?? "alert", connection?.Name ?? T("Verbindung fehlt", "Connection missing"), ConnectionDetail(connection)));
         foreach (var folder in folders.Take(FoldersShown))
         {
             rows.Children.Add(Line("folder", FolderName(folder), folder, indent: true));
@@ -214,7 +214,7 @@ public sealed class JobCard : Border
 
         if (folders.Count > FoldersShown)
         {
-            var more = new TextBlock { Text = $"+ {folders.Count - FoldersShown} weitere", Margin = new Thickness(30, 0, 0, 0) }.Themed("MatText.Muted");
+            var more = new TextBlock { Text = F("+ {0} weitere", "+ {0} more", folders.Count - FoldersShown), Margin = new Thickness(30, 0, 0, 0) }.Themed("MatText.Muted");
             rows.Children.Add(more);
         }
 
@@ -263,7 +263,7 @@ public sealed class JobCard : Border
         var trimmed = path.Trim().TrimEnd('/', '\\');
         if (trimmed.Length == 0)
         {
-            return "Basisordner";
+            return T("Basisordner", "Base folder");
         }
 
         var name = trimmed[(trimmed.LastIndexOfAny(['/', '\\']) + 1)..];
@@ -274,13 +274,13 @@ public sealed class JobCard : Border
     {
         var next = SchedulerService.NextRunOf(job);
         var schedule = JobService.DescribeSchedule(job.Schedule);
-        var planned = job.IsPaused ? "Pausiert" : schedule;
+        var planned = job.IsPaused ? T("Pausiert", "Paused") : schedule;
         var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,Auto,Auto,Auto,Auto,*") };
-        grid.Children.Add(Ui.Cell(Fact("clock", "Letzte Synchronisation", status.LastRun?.StartedAt is { } last ? Formats.When(last) : "Noch nie"), 0, 0));
+        grid.Children.Add(Ui.Cell(Fact("clock", T("Letzte Synchronisation", "Last sync"), status.LastRun?.StartedAt is { } last ? Formats.When(last) : T("Noch nie", "Never")), 0, 0));
         grid.Children.Add(Ui.Cell(Divider(), 0, 1));
-        grid.Children.Add(Ui.Cell(Fact("calendar", "Geplant", planned, tip: next is { } nextRun ? $"Nächster Lauf: {Formats.When(nextRun)}" : null), 0, 2));
+        grid.Children.Add(Ui.Cell(Fact("calendar", T("Geplant", "Scheduled"), planned, tip: next is { } nextRun ? F("Nächster Lauf: {0}", "Next run: {0}", Formats.When(nextRun)) : null), 0, 2));
         grid.Children.Add(Ui.Cell(Divider(), 0, 3));
-        grid.Children.Add(Ui.Cell(Fact("alert", "Konflikte", Formats.Count(status.OpenConflicts), status.OpenConflicts > 0 ? "Mat.WarningText" : "Mat.SuccessText"), 0, 4));
+        grid.Children.Add(Ui.Cell(Fact("alert", T("Konflikte", "Conflicts"), Formats.Count(status.OpenConflicts), status.OpenConflicts > 0 ? "Mat.WarningText" : "Mat.SuccessText"), 0, 4));
         grid.Children.Add(Ui.Cell(_pill, 0, 5));
         return grid;
     }
@@ -323,7 +323,7 @@ public sealed class JobCard : Border
         ToolTip.SetTip(_runButton, canRunHere ? null : notHereReason);
         _runButton.Click += (_, _) => ActionRequested?.Invoke(this, RunMonitor.IsRunning(_job.Id) ? JobAction.Stop : JobAction.Run);
         var bar = new ActionBar { Spacing = 10, Children = { _runButton } };
-        foreach (var (icon, text, action) in new[] { ("calendar", "Zeitplan", JobAction.Schedule), ("info", "Details", JobAction.Details), ("list", "Verlauf", JobAction.History) })
+        foreach (var (icon, text, action) in new[] { ("calendar", T("Zeitplan", "Schedule"), JobAction.Schedule), ("info", T("Details", "Details"), JobAction.Details), ("list", T("Verlauf", "History"), JobAction.History) })
         {
             var button = Ui.Button(icon, text);
             button.MinHeight = 40;

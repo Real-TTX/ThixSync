@@ -68,7 +68,7 @@ internal sealed class RemoteStorage : IStorage
     {
         if (_host.Length == 0 || _share.Length == 0)
         {
-            throw new StorageException(StorageErrorKind.NotFound, "Computer und Freigabe der Verbindung fehlen.");
+            throw new StorageException(StorageErrorKind.NotFound, T("Computer und Freigabe der Verbindung fehlen.", "The connection’s computer and share are missing."));
         }
 
         var share = await RequestAsync(new RemoteRequest { Op = "share", Share = _share }, cancellationToken);
@@ -91,12 +91,12 @@ internal sealed class RemoteStorage : IStorage
 
         if (root.Entry is not null)
         {
-            throw new StorageException(StorageErrorKind.NotFound, $"{DisplayName} ist eine Datei, kein Ordner.");
+            throw new StorageException(StorageErrorKind.NotFound, F("{0} ist eine Datei, kein Ordner.", "{0} is a file, not a folder.", DisplayName));
         }
 
         if (!createRoot)
         {
-            throw new StorageException(StorageErrorKind.NotFound, $"Den Ordner {DisplayName} gibt es nicht.");
+            throw new StorageException(StorageErrorKind.NotFound, F("Den Ordner {0} gibt es nicht.", "The folder {0} does not exist.", DisplayName));
         }
 
         await RequestAsync(new RemoteRequest { Op = "mkdir", Share = _share, Path = _folder }, cancellationToken);
@@ -180,7 +180,7 @@ internal sealed class RemoteStorage : IStorage
             await SendContentAsync(connection, content, length, progress, cancellationToken);
             var reply = await ReadReplyAsync(connection, cancellationToken);
             reusable = true;
-            return reply.Entry?.ToEntry(relative) ?? throw new StorageException(StorageErrorKind.Unknown, "Der andere Computer hat keinen Eintrag geschickt.");
+            return reply.Entry?.ToEntry(relative) ?? throw new StorageException(StorageErrorKind.Unknown, T("Der andere Computer hat keinen Eintrag geschickt.", "The other computer sent no entry."));
         }
         catch (RemoteRefusedException exception)
         {
@@ -201,7 +201,7 @@ internal sealed class RemoteStorage : IStorage
         var relative = StoragePath.Normalize(path);
         if (relative.Length == 0)
         {
-            throw new StorageException(StorageErrorKind.AccessDenied, "Der Wurzelordner eines Auftrags wird nie gelöscht.");
+            throw new StorageException(StorageErrorKind.AccessDenied, T("Der Wurzelordner eines Auftrags wird nie gelöscht.", "The root folder of a job is never deleted."));
         }
 
         return RequestAsync(new RemoteRequest { Op = "delete", Share = _share, Path = Full(relative), IsFolder = isFolder }, cancellationToken);
@@ -262,7 +262,7 @@ internal sealed class RemoteStorage : IStorage
         ObjectDisposedException.ThrowIf(_disposed, this);
         if (AccessPolicy.IsRemoteDisabled)
         {
-            throw new StorageException(StorageErrorKind.AccessDenied, "ThixSync Remote wurde von einem Administrator deaktiviert (Richtlinie DisableRemote).");
+            throw new StorageException(StorageErrorKind.AccessDenied, T("ThixSync Remote wurde von einem Administrator deaktiviert (Richtlinie DisableRemote).", "ThixSync Remote was turned off by an administrator (policy DisableRemote)."));
         }
 
         await _slots.WaitAsync(cancellationToken);
@@ -328,7 +328,7 @@ internal sealed class RemoteStorage : IStorage
         }
 
         var credentials = _credentials ?? throw new StorageException(StorageErrorKind.Authentication,
-            "Bitte den Kopplungscode des anderen Computers eingeben (dort: Einstellungen › Remote › Computer koppeln).");
+            T("Bitte den Kopplungscode des anderen Computers eingeben (dort: Einstellungen › Remote › Computer koppeln).", "Please enter the pairing code of the other computer (there: Settings › Remote › Pair computer)."));
         return await OpenAndLearnAsync(credentials, cancellationToken);
     }
 
@@ -479,7 +479,7 @@ internal sealed class RemoteStorage : IStorage
             sent += read;
             if (sent > length)
             {
-                throw new StorageException(StorageErrorKind.ChangedWhileReading, "Die Datei ist beim Lesen größer geworden.");
+                throw new StorageException(StorageErrorKind.ChangedWhileReading, T("Die Datei ist beim Lesen größer geworden.", "The file got larger while it was being read."));
             }
 
             try
@@ -496,7 +496,7 @@ internal sealed class RemoteStorage : IStorage
 
         if (sent != length)
         {
-            throw new StorageException(StorageErrorKind.ChangedWhileReading, "Die Datei ist beim Lesen kleiner geworden.");
+            throw new StorageException(StorageErrorKind.ChangedWhileReading, T("Die Datei ist beim Lesen kleiner geworden.", "The file got smaller while it was being read."));
         }
 
         try

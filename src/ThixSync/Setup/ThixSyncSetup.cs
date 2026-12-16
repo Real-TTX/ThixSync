@@ -47,7 +47,7 @@ internal static class ThixSyncSetup
                                                   or System.Runtime.InteropServices.COMException or System.Security.SecurityException)
             {
                 Log.Error(isUninstall ? "Uninstall failed" : "Setup failed", exception);
-                throw new InvalidOperationException($"{exception.Message}\n\nDetails stehen im Protokoll ({AppPaths.LogDirectory}).", exception);
+                throw new InvalidOperationException(F("{0}\n\nDetails stehen im Protokoll ({1}).", "{0}\n\nDetails are in the log ({1}).", exception.Message, AppPaths.LogDirectory), exception);
             }
         });
 
@@ -76,35 +76,35 @@ internal static class ThixSyncSetup
         {
             MatSetupMode.Uninstall =>
             [
-                MatSetupStep.Uninstall("Programm, Startmenü-Eintrag, Desktop-Verknüpfung und Autostart werden entfernt. Deine Dateien bleiben, wo sie sind; Aufträge und Verbindungen in der MatCloud bleiben in der Cloud."),
+                MatSetupStep.Uninstall(T("Programm, Startmenü-Eintrag, Desktop-Verknüpfung und Autostart werden entfernt. Deine Dateien bleiben, wo sie sind; Aufträge und Verbindungen in der MatCloud bleiben in der Cloud.", "The program, the Start menu entry, the desktop shortcut and the autostart will be removed. Your files stay where they are; jobs and connections in MatCloud stay in the cloud.")),
             ],
             MatSetupMode.Update =>
             [
-                MatSetupStep.Welcome(string.Empty, Note("Ein laufendes ThixSync wird beendet und danach wieder gestartet. Laufende Synchronisationen setzen danach fort; Aufträge und Verbindungen bleiben erhalten.")),
+                MatSetupStep.Welcome(string.Empty, Note(T("Ein laufendes ThixSync wird beendet und danach wieder gestartet. Laufende Synchronisationen setzen danach fort; Aufträge und Verbindungen bleiben erhalten.", "A running ThixSync will be closed and started again afterwards. Running syncs then continue; jobs and connections are kept."))),
             ],
             _ =>
             [
                 // SETUP-03: for the user, without administrator rights, and where to. The folder on a line of its own: wrapped
                 // inside a sentence the path breaks after "C:".
                 MatSetupStep.Welcome(
-                    "ThixSync hält deine Ordner gleich und sichert sie – zwischen diesem Computer, externen Laufwerken, NAS, Servern, Cloud-Speichern und anderen Computern. Nach Zeitplan, bei Änderungen oder auf Knopfdruck.",
-                    Note($"Wird für dein Benutzerkonto installiert – ohne Administratorrechte – nach\n{programFolder}")),
+                    T("ThixSync hält deine Ordner gleich und sichert sie – zwischen diesem Computer, externen Laufwerken, NAS, Servern, Cloud-Speichern und anderen Computern. Nach Zeitplan, bei Änderungen oder auf Knopfdruck.", "ThixSync keeps your folders in sync and backs them up – between this computer, external drives, NAS, servers, cloud storage and other computers. On a schedule, on changes or at the push of a button."),
+                    Note(F("Wird für dein Benutzerkonto installiert – ohne Administratorrechte – nach\n{0}", "Will be installed for your user account – without administrator rights – to\n{0}", programFolder))),
                 MatSetupStep.WithOptions(null, [.. Options()]),
             ],
         };
 
         var finish = isUninstall
             ? MatSetupStep.Finish(UninstalledText(deleteData: false), offersStart: false)
-            : MatSetupStep.Finish($"ThixSync {AppInfo.Version} ist installiert. Öffne es über das Startmenü oder das Symbol im Infobereich.");
+            : MatSetupStep.Finish(F("ThixSync {0} ist installiert. Öffne es über das Startmenü oder das Symbol im Infobereich.", "ThixSync {0} is installed. Open it from the Start menu or the icon in the notification area.", AppInfo.Version));
         var version = isUninstall ? installedVersion ?? AppInfo.Version : AppInfo.Version;
         var window = new MatSetupWindow(new MatSetup(AppInfo.ProductName, version, AppInfo.Channel, mode, steps, work)
         {
             Logo = Ui.Logo,
             WordMark = WordMark(),
-            InstalledVersion = installedVersion ?? "eine ältere Version",
+            InstalledVersion = installedVersion ?? T("eine ältere Version", "an older version"),
             Finish = finish,
-            DeleteDataText = "Auch meine Aufträge, Verbindungen und Protokolle löschen",
-            DeleteDataDescription = "Aufträge, Verbindungen, Passwörter, Protokolle und Einstellungen auf diesem Computer. Ohne Haken bleiben sie für eine spätere Installation erhalten. Deine synchronisierten Dateien werden nie gelöscht.",
+            DeleteDataText = T("Auch meine Aufträge, Verbindungen und Protokolle löschen", "Also delete my jobs, connections and logs"),
+            DeleteDataDescription = T("Aufträge, Verbindungen, Passwörter, Protokolle und Einstellungen auf diesem Computer. Ohne Haken bleiben sie für eine spätere Installation erhalten. Deine synchronisierten Dateien werden nie gelöscht.", "Jobs, connections, passwords, logs and settings on this computer. Unchecked, they are kept for a later installation. Your synced files are never deleted."),
         });
         return window;
     }
@@ -118,7 +118,7 @@ internal static class ThixSyncSetup
         var config = InstallerOptions.Config;
         if (config.Autostart is { } autostart)
         {
-            yield return MatSetupOption.Autostart("Im Infobereich, ohne Fenster – damit Zeitpläne laufen") with { IsOn = autostart.Default };
+            yield return MatSetupOption.Autostart(T("Im Infobereich, ohne Fenster – damit Zeitpläne laufen", "In the notification area, without a window – so schedules run")) with { IsOn = autostart.Default };
         }
 
         if (config.MinimizeToTray is { } tray)
@@ -128,18 +128,18 @@ internal static class ThixSyncSetup
 
         if (config.DesktopShortcut is { } shortcut)
         {
-            yield return MatSetupOption.DesktopShortcut("Ein Startmenü-Eintrag wird immer angelegt") with { IsOn = shortcut.Default };
+            yield return MatSetupOption.DesktopShortcut(T("Ein Startmenü-Eintrag wird immer angelegt", "A Start menu entry is always created")) with { IsOn = shortcut.Default };
         }
 
         if (config.AutomaticUpdates is { } updates)
         {
-            yield return MatSetupOption.AutomaticUpdates("Neue Versionen ohne Rückfrage, ThixSync startet danach neu") with { IsOn = updates.Default };
+            yield return MatSetupOption.AutomaticUpdates(T("Neue Versionen ohne Rückfrage, ThixSync startet danach neu", "New versions without asking, ThixSync restarts afterwards")) with { IsOn = updates.Default };
         }
 
         if (config.CliPath is { } cliPath && OperatingSystem.IsWindows())
         {
-            yield return new MatSetupOption(CliOptionKey, "Befehlszeile thixsync-cli zum PATH hinzufügen",
-                "Damit „thixsync-cli“ in jeder Eingabeaufforderung und PowerShell bereitsteht", cliPath.Default);
+            yield return new MatSetupOption(CliOptionKey, T("Befehlszeile thixsync-cli zum PATH hinzufügen", "Add the command line thixsync-cli to the PATH"),
+                T("Damit „thixsync-cli“ in jeder Eingabeaufforderung und PowerShell bereitsteht", "So “thixsync-cli” is ready in every command prompt and PowerShell"), cliPath.Default);
         }
 
         // ThixSync opens no files: installer.json offers no file types, so there is no switch for them.
@@ -175,5 +175,5 @@ internal static class ThixSyncSetup
     }
 
     private static string UninstalledText(bool deleteData) =>
-        deleteData ? "Programm, Aufträge und Verbindungen wurden entfernt. Deine Dateien sind unberührt." : "Das Programm wurde entfernt. Deine Aufträge und Verbindungen bleiben erhalten.";
+        deleteData ? T("Programm, Aufträge und Verbindungen wurden entfernt. Deine Dateien sind unberührt.", "The program, jobs and connections were removed. Your files are untouched.") : T("Das Programm wurde entfernt. Deine Aufträge und Verbindungen bleiben erhalten.", "The program was removed. Your jobs and connections are kept.");
 }

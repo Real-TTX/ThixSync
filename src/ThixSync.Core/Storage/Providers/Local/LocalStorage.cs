@@ -63,7 +63,7 @@ public class LocalStorage : ILocalStorage
 
         if (!createRoot)
         {
-            throw new StorageException(StorageErrorKind.NotFound, $"Den Ordner {DisplayName} gibt es nicht (oder das Laufwerk ist nicht angeschlossen).");
+            throw new StorageException(StorageErrorKind.NotFound, F("Den Ordner {0} gibt es nicht (oder das Laufwerk ist nicht angeschlossen).", "The folder {0} does not exist (or the drive is not connected).", DisplayName));
         }
 
         return Run(() => Directory.CreateDirectory(_root), "");
@@ -197,7 +197,7 @@ public class LocalStorage : ILocalStorage
         var normalized = StoragePath.Normalize(path);
         if (normalized.Length == 0)
         {
-            throw new StorageException(StorageErrorKind.AccessDenied, "Der Wurzelordner eines Auftrags wird nie gelöscht.");
+            throw new StorageException(StorageErrorKind.AccessDenied, T("Der Wurzelordner eines Auftrags wird nie gelöscht.", "The root folder of a job is never deleted."));
         }
 
         var full = GetLocalPath(normalized);
@@ -259,17 +259,17 @@ public class LocalStorage : ILocalStorage
         return exception switch
         {
             StorageException storage => storage,
-            UnauthorizedAccessException => new StorageException(StorageErrorKind.AccessDenied, $"Kein Zugriff{where}.", exception),
-            FileNotFoundException or DirectoryNotFoundException => new StorageException(StorageErrorKind.NotFound, $"Nicht gefunden{where}.", exception),
-            PathTooLongException => new StorageException(StorageErrorKind.InvalidName, $"Der Pfad ist zu lang{where}.", exception),
+            UnauthorizedAccessException => new StorageException(StorageErrorKind.AccessDenied, F("Kein Zugriff{0}.", "No access{0}.", where), exception),
+            FileNotFoundException or DirectoryNotFoundException => new StorageException(StorageErrorKind.NotFound, F("Nicht gefunden{0}.", "Not found{0}.", where), exception),
+            PathTooLongException => new StorageException(StorageErrorKind.InvalidName, F("Der Pfad ist zu lang{0}.", "The path is too long{0}.", where), exception),
             IOException io when io.HResult is SharingViolation or LockViolation =>
-                new StorageException(StorageErrorKind.Locked, $"Die Datei wird gerade von einem anderen Programm verwendet{where}.", exception),
+                new StorageException(StorageErrorKind.Locked, F("Die Datei wird gerade von einem anderen Programm verwendet{0}.", "The file is being used by another program right now{0}.", where), exception),
             IOException io when io.HResult is DiskFull or HandleDiskFull || io.HResult == 28 /* ENOSPC */ =>
-                new StorageException(StorageErrorKind.QuotaExceeded, "Auf dem Laufwerk ist kein Platz mehr.", exception),
+                new StorageException(StorageErrorKind.QuotaExceeded, T("Auf dem Laufwerk ist kein Platz mehr.", "There is no space left on the drive."), exception),
             IOException io when io.HResult is NetworkNameDeleted or BadNetPath =>
-                new StorageException(StorageErrorKind.Unreachable, $"Die Netzwerkverbindung ist weg{where}.", exception),
+                new StorageException(StorageErrorKind.Unreachable, F("Die Netzwerkverbindung ist weg{0}.", "The network connection is gone{0}.", where), exception),
             IOException => new StorageException(StorageErrorKind.Transient, $"{exception.Message}{where}", exception),
-            ArgumentException => new StorageException(StorageErrorKind.InvalidName, $"Ungültiger Name{where}.", exception),
+            ArgumentException => new StorageException(StorageErrorKind.InvalidName, F("Ungültiger Name{0}.", "Invalid name{0}.", where), exception),
             _ => new StorageException(StorageErrorKind.Unknown, $"{exception.Message}{where}", exception),
         };
     }

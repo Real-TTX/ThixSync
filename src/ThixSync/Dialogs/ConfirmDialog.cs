@@ -36,7 +36,7 @@ public sealed class ConfirmDialog : MatWindow
         var actions = new ActionBar { Children = { confirm } };
         if (hasCancel)
         {
-            var cancel = new Button { Content = new IconLabel { Icon = "x", Text = "Abbrechen" }, IsCancel = true, IsDefault = isDestructive };
+            var cancel = new Button { Content = new IconLabel { Icon = "x", Text = T("Abbrechen", "Cancel") }, IsCancel = true, IsDefault = isDestructive };
             cancel.Click += (_, _) => Close();
             actions.Children.Add(cancel);
         }
