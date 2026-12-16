@@ -27,6 +27,9 @@ public sealed record AppSettings
 
     public ThemeChoice Theme { get; init; } = ThemeChoice.System;
 
+    /// <summary>The language of the program: null = the system, "de" or "en" (MatDesign docs/LANGUAGES.md); it takes effect at the next start.</summary>
+    public string? Language { get; init; }
+
     // ---- Transfers ----
 
     /// <summary>Files copied at the same time by a job set to "automatic" (0: by the storages, see the engine).</summary>

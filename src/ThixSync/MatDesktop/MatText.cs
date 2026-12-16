@@ -1,4 +1,4 @@
-// MatDesktop 0.5.1 – a copy from MatDesign, do not edit here
+// MatDesktop 0.6.1 – a copy from MatDesign, do not edit here
 // Plain C#, only System: a WinForms tray can take it too.
 using System.Globalization;
 
@@ -6,7 +6,7 @@ namespace MatDesktop;
 
 /// <summary>
 /// Every text that MatDesktop shows, in English and German (DESK-08): German when the language of the user interface is German, English for every other. <see cref="Language"/> overrides the
-/// choice (a setting of the program). Texts with a <c>{0}</c> take the name of the program or a value. A test holds both languages to the same keys and every key the code asks for.
+/// choice (<see cref="MatLanguage.Apply"/> sets it from the setting of the program). Texts with a <c>{0}</c> take the name of the program or a value. A test holds both languages to the same keys and every key the code asks for.
 /// </summary>
 public static class MatText
 {
@@ -128,6 +128,13 @@ public static class MatText
         ["status.zoom"] = "Zoom",
         ["status.zoomLevel"] = "Zoom level",
         ["status.percent"] = "{0}%",
+
+        // the setting of the language (DESK-08, MatLanguageRow)
+        ["language.title"] = "Language",
+        ["language.description"] = "The language of the program.",
+        ["language.system"] = "Like the system ({0})",
+        ["language.restart"] = "Takes effect after a restart.",
+        ["language.restartNow"] = "Restart now",
     };
 
     private static readonly Dictionary<string, string> De = new(StringComparer.Ordinal)
@@ -238,6 +245,12 @@ public static class MatText
         ["status.zoom"] = "Zoom",
         ["status.zoomLevel"] = "Zoomfaktor",
         ["status.percent"] = "{0} %",
+
+        ["language.title"] = "Sprache",
+        ["language.description"] = "Die Sprache des Programms.",
+        ["language.system"] = "Wie das System ({0})",
+        ["language.restart"] = "Gilt nach einem Neustart.",
+        ["language.restartNow"] = "Jetzt neu starten",
     };
 
     /// <summary>The texts in English, by key.</summary>
@@ -250,7 +263,7 @@ public static class MatText
     public static string? Language { get; set; }
 
     /// <summary>True when the texts are German.</summary>
-    public static bool IsGerman => ChoosesGerman(Language, CultureInfo.CurrentUICulture);
+    public static bool IsGerman => ChoosesGerman(Language, CultureInfo.DefaultThreadCurrentUICulture ?? CultureInfo.CurrentUICulture);
 
     /// <summary>The choice: the language of the setting when there is one, else German for a German user interface (<c>de</c>, <c>de-AT</c> ...) and English for every other.</summary>
     public static bool ChoosesGerman(string? language, CultureInfo culture)

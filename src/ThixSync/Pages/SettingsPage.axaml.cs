@@ -59,6 +59,8 @@ public partial class SettingsPage : UserControl
         });
         TrayRow.Description = TrayBehavior.Description;
         TraySwitch.IsCheckedChanged += (_, _) => Apply(() => SettingsService.Update(settings => settings with { MinimizeToTray = TraySwitch.IsChecked == true }));
+        LanguageRow.LanguageChanged += (_, language) => Apply(() => SettingsService.Update(settings => settings with { Language = language }));
+        LanguageRow.RestartRequested += (_, _) => App.Instance.Restart();
         ThemeChoice.SelectionChanged += (_, _) => Apply(() => SettingsService.Update(settings => settings with { Theme = (ThemeChoice)Math.Max(0, ThemeChoice.SelectedIndex) }));
         NotifyChoice.SelectionChanged += (_, _) => Apply(() => SettingsService.Update(settings => settings with { Notify = (NotifyChoice)Math.Max(0, NotifyChoice.SelectedIndex) }));
         KeepProtocolChoice.SelectionChanged += (_, _) => Apply(() =>
@@ -139,6 +141,7 @@ public partial class SettingsPage : UserControl
             TraySwitch.IsChecked = settings.MinimizeToTray;
             TraySwitch.IsEnabled = !locked;
             ThemeChoice.SelectedIndex = (int)settings.Theme;
+            LanguageRow.Show(settings.Language);
             NotifyChoice.SelectedIndex = (int)settings.Notify;
             KeepProtocolChoice.SelectedIndex = AppSettings.KeepProtocolChoices.ToList().IndexOf(settings.KeepProtocolDays);
             ParallelismBox.Value = settings.DefaultParallelism;
@@ -151,7 +154,7 @@ public partial class SettingsPage : UserControl
             AutoInstallSwitch.IsChecked = settings.InstallUpdatesAutomatically;
             foreach (var control in new Control[]
                      {
-                         ThemeChoice, NotifyChoice, KeepProtocolChoice, ParallelismBox, ConcurrentJobsBox, BandwidthBox, RetriesBox, SmallFilesBox, BatterySwitch,
+                         ThemeChoice, LanguageRow, NotifyChoice, KeepProtocolChoice, ParallelismBox, ConcurrentJobsBox, BandwidthBox, RetriesBox, SmallFilesBox, BatterySwitch,
                          GoogleIdBox, GoogleSecretBox, MicrosoftIdBox, DropboxIdBox, BoxIdBox, BoxSecretBox, SaveOAuthButton, ResetButton,
                      })
             {

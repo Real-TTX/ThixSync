@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using ThixSync.Cli;
 
@@ -11,5 +12,11 @@ catch (IOException)
 {
     // no console at all (a service, a scheduled task): the output goes to files, the default encoding stays
 }
+
+// The command line speaks German whatever the system (MatDesign docs/LANGUAGES.md: its output is not part of the languages of the window):
+// the texts of the core library it prints (CoreLanguage) and their numbers follow this culture.
+var german = CultureInfo.GetCultureInfo("de-DE");
+CultureInfo.DefaultThreadCurrentUICulture = CultureInfo.CurrentUICulture = german;
+CultureInfo.DefaultThreadCurrentCulture = CultureInfo.CurrentCulture = german;
 
 return await CliApp.RunAsync(args, CliHost.ForConsole());

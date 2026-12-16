@@ -24,6 +24,7 @@
                   <ComboBoxItem Content="Dunkel" />
                 </ComboBox>
               </mat:MatSettingRow>
+              <mat:MatLanguageRow x:Name="LanguageRow" />
               <mat:MatSettingRow Title="Mitteilungen" Description="Wann ThixSync nach einem Lauf Bescheid gibt, den du nicht selbst gestartet hast.">
                 <ComboBox x:Name="NotifyChoice" MinWidth="220" AutomationProperties.Name="Mitteilungen">
                   <ComboBoxItem Content="Nie" />

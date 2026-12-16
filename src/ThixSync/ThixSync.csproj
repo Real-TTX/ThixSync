@@ -60,6 +60,8 @@
   <ItemGroup>
     <Using Include="System.IO" />
     <Using Include="System.Net.Http" />
+    <!-- the texts of the windows, German first: T("Speichern", "Save"), F(...) (MatDesign docs/LANGUAGES.md) -->
+    <Using Include="MatDesktop.MatLanguage" Static="true" />
   </ItemGroup>
 
   <ItemGroup>
