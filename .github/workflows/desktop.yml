@@ -182,7 +182,7 @@ jobs:
 
   macos:
     needs: version
-    runs-on: macos-latest
+    runs-on: ${{ github.event_name == 'pull_request' && 'macos-latest' || fromJSON('["self-hosted","macOS","ARM64","mac-mini"]') }}
     steps:
       - uses: actions/checkout@v4
 
