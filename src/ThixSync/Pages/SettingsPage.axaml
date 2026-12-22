@@ -141,7 +141,7 @@
 
               <!-- Not connected: sign in, in the browser (every account, also MatIdentity) or with user name and password -->
               <StackPanel x:Name="CloudLogin" MaxWidth="520" HorizontalAlignment="Left">
-                <mat:MatFormField Label="{mat:T 'Adresse der Cloud', 'Address of the cloud'}" controls:FormErrors.Field="ServerUrl" Hint="{mat:T 'Die Adresse deiner MatCloud, z. B. https://cloud.example.com', 'The address of your MatCloud, e.g. https://cloud.example.com'}">
+                <mat:MatFormField Label="{mat:T 'Adresse der Cloud', 'Address of the cloud'}" controls:FormErrors.Field="ServerUrl" Hint="{mat:T 'Nur ändern, wenn du eine eigene MatCloud betreibst.', 'Change it only if you run a MatCloud of your own.'}">
                   <TextBox x:Name="ServerUrlBox" Watermark="https://" />
                 </mat:MatFormField>
                 <mat:MatFormField Label="{mat:T 'Name dieses Geräts', 'Name of this device'}" controls:FormErrors.Field="DeviceName" Hint="{mat:T 'So erscheint dieser Computer in der MatCloud unter „Geräte“.', 'This is how this computer appears in MatCloud under “Devices”.'}">

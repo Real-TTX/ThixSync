@@ -350,7 +350,7 @@ public partial class SettingsPage : UserControl
         {
             if (string.IsNullOrEmpty(ServerUrlBox.Text))
             {
-                ServerUrlBox.Text = cloud.ServerUrl;
+                ServerUrlBox.Text = cloud.ServerUrl.Length > 0 ? cloud.ServerUrl : CloudSyncService.DefaultServerUrl;
             }
 
             if (string.IsNullOrEmpty(UserNameBox.Text))
@@ -366,6 +366,7 @@ public partial class SettingsPage : UserControl
             return;
         }
 
+        ServerUrlBox.Text = cloud.ServerUrl; // not shown now: after signing out the sign-in starts with it
         CloudServerText.Text = cloud.ServerUrl;
         CloudAccountText.Text = cloud.DisplayName.Length > 0 && cloud.DisplayName != cloud.UserName ? $"{cloud.DisplayName} ({cloud.UserName})" : cloud.UserName;
         CloudDeviceText.Text = cloud.DeviceName;

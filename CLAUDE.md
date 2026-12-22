@@ -14,6 +14,7 @@ Storage, MEGA, pCloud, Box, Seafile, **ThixSync Remote** (PC to PC), **MatCloud*
 Microsoft 365 – docs/MAIL.md: a folder of the mailbox is a folder, a message an .eml file; backup, restore, migration). **MatCloud** (sibling repository
 `../MatCloud`, app id `sync`, the general sync) keeps jobs and connections (never their secrets) the same on every device.
 UI in **German and English** (MatDesign docs/LANGUAGES.md): the system decides, the setting Sprache/Language (Einstellungen › Allgemein) overrides it at the next start; the command line stays German; code, comments and identifiers English.
+The sign-in at MatCloud starts with `https://matcloud.info` (`CloudSyncService.DefaultServerUrl`) while no cloud was used yet; the address used before stays, also after signing out.
 
 Tray-Standard (entschieden 13.12.2026): "Anwendung ins Tray minimieren" on and the autostart on (schedules and runs on changes
 need the process); a settings.json without the value keeps the default (no migration).
