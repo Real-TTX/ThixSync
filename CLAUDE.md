@@ -4,7 +4,7 @@ Guidance for working in this repository. Keep it in sync with the code: update i
 
 ## What ThixSync is
 
-File **synchronisation and backup** for **Windows and macOS** (desktop app with a window, tray / menu bar icon, plus the command line
+File **synchronisation and backup** for **Windows, macOS and Linux** (desktop app with a window, tray / menu bar icon, plus the command line
 `thixsync-cli`), functionally like GoodSync: **jobs** keep one or more folder pairs of a **source** and a **target** in step –
 two-way, as a mirror or as a backup with versions – with conflict detection, a preview of the changes, schedules, runs on changes,
 progress with speed (MB/s and files/s) and a protocol. Source and target are **connections** of 30 types (every type can be both):
@@ -60,6 +60,11 @@ updates, autostart, tray, self test, snapshots, CI) comes from ThixSpace / ThixC
   (Einstellungen › Erweitert, `AppSettings.OAuthClients`).
 - `scripts/package-macos.sh` builds `ThixSync.app` (+ `Contents/MacOS/thixsync-cli`), the update zip, the dmg and the CLI tar.gz. Whether
   the app shows in the Dock is not in Info.plist: "Anwendung ins Tray minimieren" decides at run time (`TrayBehavior`).
+- **Linux** (x86-64): `scripts/package-linux.sh` builds `ThixSync-linux-x64.tar.gz` with its `install.sh` (no root,
+  `~/.local/opt/ThixSync`; the app's own values in `scripts/linux-app.conf`), `scripts/smoke-linux.sh` installs and starts it on an empty
+  desktop in the CI job `linux`. A share of the network is one the file manager has mounted (`LinuxShares`). The three scripts and
+  `LinuxApp.cs`, `LinuxShares.cs` are COPIES from MatLauncher (`tools/linux`; package, places and limits: its docs/LINUX.md): never edit
+  them here, change them there and run `node tools/linux/copy.mjs ../ThixSync`.
 - **CLI** `src/ThixSync.Cli` → `thixsync-cli` (never `thixsync`: it would clash with ThixSync.exe, names ignore case): `list`,
   `run <job> [--preview [--all]] [--confirm-deletes] [--json] [--quiet]`, `restore <job> [path …] [--version <stamp>] [--to <connection>:<folder>]
   [--existing skip|copy|replace] [--pair <n>] [--preview] [--json]`, `status`, `runs`, `log <run>`, `connections`, `test`,
@@ -183,7 +188,7 @@ tests/ThixSync.UiTests the UI headless
   names (also not in branch names), no "generated with" lines.**
 - `.github/workflows/desktop.yml` (every branch; publishing only main/dev): Windows (`dotnet test ThixSync.slnx`, CLI + smoke test,
   win-x64 single file with the CLI embedded = `ThixSyncSetup.exe`, self test, `ThixSync-CLI-win-x64.zip`), macOS (test, CLI + app for
-  osx-arm64 + osx-x64, `package-macos.sh` → dmg/zip/CLI tar.gz), publish (manifest `thixsync-update.json` with `installer`, rolling
+  osx-arm64 + osx-x64, `package-macos.sh` → dmg/zip/CLI tar.gz), Linux (test, publish linux-x64, `package-linux.sh` → tar.gz, `smoke-linux.sh`), publish (manifest `thixsync-update.json` with `installer`, rolling
   releases `release-channel` / `nightly-channel`, versioned release `v<version>` on main).
 - MatCloud knows the app id `sync` since contract 1.7.0 (general sync + the Drive as a guest); MatLauncher lists ThixSync in its
   catalog (`thixsync`, CloudApp Sync, manifest `thixsync-update.json`, `ThixSyncSetup.exe --update`).
