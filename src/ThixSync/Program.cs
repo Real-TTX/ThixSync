@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using MatDesktop;
 
 namespace ThixSync;
 
@@ -41,6 +42,7 @@ internal static class Program
     public static AppBuilder BuildAvaloniaApp() =>
         AppBuilder.Configure<App>()
             .UsePlatformDetect()
+            .UseMatFonts()
             // "Anwendung ins Tray minimieren" on: it starts in the menu bar only, the Dock shows it while its window is open (TrayBehavior);
             // off: an ordinary app in the Dock.
             // DisableDefaultApplicationMenuItems: the menu of the program in German, without "About Avalonia" (MatAppMenu) – set here and
