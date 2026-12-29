@@ -4,7 +4,7 @@ using ThixSync.Core.Infrastructure;
 
 namespace ThixSync.Core.Business.Engine;
 
-/// <summary>Whether the computer runs on battery (best effort: Windows GetSystemPowerStatus, macOS <c>pmset -g batt</c>; cached for a minute).</summary>
+/// <summary>Whether the computer runs on battery (best effort: Windows GetSystemPowerStatus, macOS <c>pmset -g batt</c>, Linux /sys/class/power_supply; cached for a minute).</summary>
 internal static class PowerStatus
 {
     private static readonly Lock Gate = new();
@@ -59,8 +59,15 @@ internal static class PowerStatus
                 process.WaitForExit(5000);
                 return output.Contains("'Battery Power'", StringComparison.Ordinal);
             }
+
+            if (OperatingSystem.IsLinux() && Directory.Exists("/sys/class/power_supply"))
+            {
+                // the mains tell whether they are plugged in; without any, a battery that empties does
+                var supplies = Directory.GetDirectories("/sys/class/power_supply").Where(supply => ReadLine(supply, "scope") != "Device").Select(supply => (Type: ReadLine(supply, "type"), Online: ReadLine(supply, "online"), Status: ReadLine(supply, "status"))).ToList();
+                return supplies.Any(supply => supply.Type == "Battery") && !supplies.Any(supply => supply.Online is "1" or "2") && supplies.Any(supply => supply.Status == "Discharging");
+            }
         }
-        catch (Exception exception) when (exception is IOException or InvalidOperationException or System.ComponentModel.Win32Exception or DllNotFoundException
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidOperationException or System.ComponentModel.Win32Exception or DllNotFoundException
                                            or EntryPointNotFoundException)
         {
             Log.Warning($"The power status could not be read: {exception.Message}");
@@ -68,6 +75,8 @@ internal static class PowerStatus
 
         return false;
     }
+
+    private static string ReadLine(string folder, string name) => File.Exists(Path.Combine(folder, name)) ? File.ReadAllText(Path.Combine(folder, name)).Trim() : "";
 
     [StructLayout(LayoutKind.Sequential)]
     private struct SystemPowerStatus

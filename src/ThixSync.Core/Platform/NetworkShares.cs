@@ -69,6 +69,12 @@ public static partial class NetworkShares
             return await ConnectMacAsync(address, userName, password, sourceId, cancellationToken);
         }
 
+        if (OperatingSystem.IsLinux())
+        {
+            var (folder, failure) = await LinuxShares.MountAsync(address.Server, address.Share, nfs: false, userName, password, cancellationToken);
+            return folder is not null ? Join(folder, address.SubPath) : throw LinuxError(failure, address.Url);
+        }
+
         throw new StorageException(StorageErrorKind.Unreachable, T("Netzwerkfreigaben werden auf diesem System nicht unterstützt.", "Network shares are not supported on this system."));
     }
 
@@ -78,6 +84,11 @@ public static partial class NetworkShares
         if (OperatingSystem.IsWindows())
         {
             return address.Unc;
+        }
+
+        if (OperatingSystem.IsLinux())
+        {
+            return LinuxShares.Find(address.Server, address.Share, nfs: false) is { } linux ? Join(linux, address.SubPath) : null;
         }
 
         return OperatingSystem.IsMacOS() && FindMacMount(address) is { } mount ? Join(mount, address.SubPath) : null;
@@ -93,7 +104,8 @@ public static partial class NetworkShares
 
     /// <summary>The local path of an NFS export mounted already (macOS), or null.</summary>
     public static string? NfsLocalPathIfConnected(string server, string export, string subPath) =>
-        OperatingSystem.IsMacOS() && FindMacNfsMount(server, export) is { } mount ? Join(mount, subPath) : null;
+        OperatingSystem.IsLinux() ? LinuxShares.Find(server, export, nfs: true) is { } linux ? Join(linux, subPath) : null
+        : OperatingSystem.IsMacOS() && FindMacNfsMount(server, export) is { } mount ? Join(mount, subPath) : null;
 
     /// <summary>
     /// Makes an NFS export readable and returns the local path of <paramref name="subPath"/> in it (Windows: \\server\export\sub;
@@ -109,6 +121,12 @@ public static partial class NetworkShares
         if (OperatingSystem.IsMacOS())
         {
             return await ConnectNfsMacAsync(server, export, subPath, version, connectionId, cancellationToken);
+        }
+
+        if (OperatingSystem.IsLinux())
+        {
+            var (folder, failure) = await LinuxShares.MountAsync(server, export, nfs: true, "", null, cancellationToken);
+            return folder is not null ? Join(folder, subPath) : throw LinuxError(failure, $"{server}:{export}");
         }
 
         throw new StorageException(StorageErrorKind.Unreachable, T("NFS wird auf diesem System nicht unterstützt.", "NFS is not supported on this system."));
@@ -333,6 +351,14 @@ public static partial class NetworkShares
         await process.WaitForExitAsync(cancellationToken);
         return (process.ExitCode, error);
     }
+
+    [SupportedOSPlatform("linux")]
+    private static Exception LinuxError(LinuxShares.Failure failure, string name) => failure switch
+    {
+        LinuxShares.Failure.SignIn => new StorageException(StorageErrorKind.Authentication, T("Benutzername oder Passwort stimmen nicht (oder der Zugriff auf die Freigabe ist nicht erlaubt).", "The user name or password is wrong (or access to the share isn’t allowed).")),
+        LinuxShares.Failure.NoGvfs => new StorageException(StorageErrorKind.Unreachable, T("Dieses Linux kann Freigaben nicht selbst verbinden. Installiere gvfs-backends und gvfs-fuse oder binde die Freigabe im System ein.", "This Linux can’t connect shares by itself. Install gvfs-backends and gvfs-fuse, or mount the share in the system.")),
+        _ => new StorageException(StorageErrorKind.Unreachable, F("{0} konnte nicht verbunden werden. Stimmen Server und Freigabe?", "{0} couldn’t be connected. Are the server and share correct?", name)),
+    };
 
     private static string Join(string folder, string sub) => sub.Length == 0 ? folder : Path.Join(folder, sub);
 
