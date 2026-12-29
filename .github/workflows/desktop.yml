@@ -266,7 +266,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          # the command line lies beside the app and shares its runtime files, as on a Mac
           dotnet publish src/ThixSync.Cli/ThixSync.Cli.csproj -c Release -r linux-x64 --self-contained -o publish/linux-x64 ${{ needs.version.outputs.props }}
+          dotnet publish src/ThixSync/ThixSync.csproj -c Release -r linux-x64 --self-contained -o publish/linux-x64 ${{ needs.version.outputs.props }}
+          sh scripts/smoke-test-cli.sh publish/linux-x64/thixsync-cli
           bash scripts/package-linux.sh publish/linux-x64 linux-x64 "${{ needs.version.outputs.version }}" artifacts
 
       # installs the package in an empty home folder, starts the app on a virtual screen and removes it again
