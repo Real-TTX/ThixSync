@@ -307,7 +307,7 @@ public static class ConnectionCatalog
     private static IReadOnlyList<ConnectionType> Build() =>
     [
         // ---- Local & network ------------------------------------------------------------------------------------------
-        new(ConnectionKind.Local, T("Dieser Computer", "This computer"), ConnectionGroup.LocalAndNetwork, "monitor", T("Ordner auf diesem Windows-PC oder Mac", "Folders on this Windows PC or Mac"))
+        new(ConnectionKind.Local, T("Dieser Computer", "This computer"), ConnectionGroup.LocalAndNetwork, "monitor", T("Ordner auf diesem Computer", "Folders on this computer"))
         {
             IsBoundToDevice = true,
             FolderHint = OperatingSystem.IsWindows() ? T(@"C:\Users\…\Dokumente", @"C:\Users\…\Documents") : "/Users/…/Documents",
