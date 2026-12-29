@@ -16,7 +16,7 @@
                 <TextBlock FontSize="{DynamicResource Mat.FontSize2xl}" FontWeight="SemiBold">
                   <Run Text="Thix" /><Run Text="Sync" Foreground="{DynamicResource Mat.AccentText}" />
                 </TextBlock>
-                <TextBlock Text="{mat:T 'Dateien sichern und abgleichen – für Windows und macOS', 'Back up and sync files – for Windows and macOS'}" Theme="{StaticResource MatText.Muted}" />
+                <TextBlock Text="{mat:T 'Dateien sichern und abgleichen – für Windows, macOS und Linux', 'Back up and sync files – for Windows, macOS and Linux'}" Theme="{StaticResource MatText.Muted}" />
                 <SelectableTextBlock x:Name="VersionText" FontSize="{DynamicResource Mat.FontSizeSm}" />
               </StackPanel>
             </StackPanel>
