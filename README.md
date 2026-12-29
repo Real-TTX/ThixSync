@@ -2,7 +2,7 @@
 
 # ThixSync
 
-Synchronisation und Backup für **Windows und macOS** – Teil der ThixApps. ThixSync hält Ordner zwischen Computer, USB-Laufwerk,
+Synchronisation und Backup für **Windows, macOS und Linux** – Teil der ThixApps. ThixSync hält Ordner zwischen Computer, USB-Laufwerk,
 NAS, Server und Cloud gleich: **bidirektional**, als **Spiegel** oder als **Backup mit Versionen**. Konflikte erkennt es, alle
 Änderungen zeigt es vorher in einer Vorschau, und Aufträge laufen von Hand, nach Zeitplan oder automatisch bei Änderungen – mit
 Fortschritt, Geschwindigkeit (MB/s **und** Dateien/s) und Protokoll. Viele kleine Dateien kopiert ThixSync parallel.
@@ -88,6 +88,7 @@ Die Version unten links („Version 1.0.0 · release“) öffnet „Über ThixSy
 - **MatLauncher** (empfohlen): ThixSync im Store installieren – Updates kommen von dort.
 - **Windows:** `ThixSyncSetup.exe` aus dem Release `release-channel` (Nightly: `nightly-channel`).
 - **macOS:** `ThixSync-macOS-arm64.dmg` / `-x64.dmg`.
+- **Linux** (x64): `ThixSync-linux-x64.tar.gz` entpacken und `./install.sh` starten – ohne Root-Rechte; `./install.sh --remove` entfernt es wieder.
 - **Nur die Kommandozeile:** `ThixSync-CLI-win-x64.zip`, `ThixSync-CLI-macOS-{arm64,x64}.tar.gz`.
 
 Mit dem Autostart (Standard) startet ThixSync bei der Anmeldung unsichtbar im Infobereich bzw. in der Menüleiste und führt dort die Zeitpläne aus.
