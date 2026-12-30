@@ -5,7 +5,6 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.LogicalTree;
-using Avalonia.Threading;
 using MatDesktop;
 using ThixSync.Controls;
 using ThixSync.Core.Business;
@@ -14,19 +13,9 @@ using ThixSync.Core.Models;
 using ThixSync.Core.Storage;
 using ThixSync.Dialogs;
 using ThixSync.Pages;
-
-[assembly: AvaloniaTestApplication(typeof(ThixSync.UiTests.UiTestApp))]
+using static ThixSync.UiTests.UiLoop;
 
 namespace ThixSync.UiTests;
-
-/// <summary>The real app (App.axaml, themes, pages) rendered headless with Skia: real pixels, no screen needed.</summary>
-public static class UiTestApp
-{
-    public static AppBuilder BuildAvaloniaApp() =>
-        AppBuilder.Configure<App>()
-            .UseSkia()
-            .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false });
-}
 
 /// <summary>
 /// The main window driven like a user would (the sections, the forms, the toolbars, the pages of a table, deleting) and screenshots of every
@@ -818,19 +807,6 @@ public sealed class UiTests
         window.Height = height;
         Settle(window);
         return window;
-    }
-
-    private static void Settle(Window? window = null)
-    {
-        for (var round = 0; round < 8; round++)
-        {
-            Dispatcher.UIThread.RunJobs();
-            AvaloniaHeadlessPlatform.ForceRenderTimerTick();
-            Thread.Sleep(15);
-        }
-
-        Dispatcher.UIThread.RunJobs();
-        window?.UpdateLayout();
     }
 
     private static void Save(Window window, string name)

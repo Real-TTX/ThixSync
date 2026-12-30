@@ -15,6 +15,7 @@ internal sealed class TestData : IDisposable
 {
     public TestData()
     {
+        UiTestApp.BeginTest();
         Folder = Path.Combine(Path.GetTempPath(), "thixsync-uitests", Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(Folder);
         Database.Close();
@@ -39,6 +40,18 @@ internal sealed class TestData : IDisposable
     public List<string> Opened { get; } = [];
 
     public void Dispose()
+    {
+        try
+        {
+            UiTestApp.CloseWindows();
+        }
+        finally
+        {
+            Restore();
+        }
+    }
+
+    private void Restore()
     {
         AppClock.Pin(null);
         RunMonitor.Clear();

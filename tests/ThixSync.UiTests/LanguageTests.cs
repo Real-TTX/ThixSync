@@ -1,10 +1,8 @@
 using System.Text.RegularExpressions;
 using Avalonia.Automation;
 using Avalonia.Controls;
-using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.LogicalTree;
-using Avalonia.Threading;
 using Avalonia.VisualTree;
 using MatDesktop;
 using ThixSync.Core.Business;
@@ -12,6 +10,7 @@ using ThixSync.Core.Infrastructure;
 using ThixSync.Core.Models;
 using ThixSync.Core.Storage;
 using ThixSync.Pages;
+using static ThixSync.UiTests.UiLoop;
 
 namespace ThixSync.UiTests;
 
@@ -244,19 +243,6 @@ public sealed partial class LanguageTests : IDisposable
 
     private static bool IsData(string text, HashSet<string> data) =>
         data.Contains(text) || GermanWord().Matches(text).All(match => data.Any(word => word.Contains(match.Value, StringComparison.Ordinal) && text.Contains(word, StringComparison.Ordinal)));
-
-    private static void Settle(Window window)
-    {
-        for (var round = 0; round < 8; round++)
-        {
-            Dispatcher.UIThread.RunJobs();
-            AvaloniaHeadlessPlatform.ForceRenderTimerTick();
-            Thread.Sleep(15);
-        }
-
-        Dispatcher.UIThread.RunJobs();
-        window.UpdateLayout();
-    }
 
     /// <summary>What a person reads or hears in a window, as it is drawn now.</summary>
     private static IEnumerable<string> TextsOf(Window window)
