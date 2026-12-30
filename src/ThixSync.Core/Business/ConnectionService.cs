@@ -345,7 +345,7 @@ public static class ConnectionService
         {
             var provider = StorageProviders.Find(connection.Kind)
                 ?? throw new BusinessException(T("Dieser Verbindungstyp ist in dieser Version noch nicht verfügbar.", "This connection type is not available in this version yet."));
-            var context = ContextFor(connection, "") with { Secret = secret ?? ReadSecret(connection.Id) };
+            var context = ContextFor(connection, "", secret);
             await using var storage = provider.Open(context);
             await storage.ConnectAsync(createRoot: false, cancellationToken);
             var count = 0;
@@ -383,7 +383,7 @@ public static class ConnectionService
         }
 
         var provider = StorageProviders.Find(connection.Kind)!;
-        var context = ContextFor(connection, folder);
+        var context = await Task.Run(() => ContextFor(connection, folder), cancellationToken);
         if (provider is IFolderBrowser browser)
         {
             return await browser.ListFoldersAsync(context, folder, cancellationToken);
@@ -426,7 +426,13 @@ public static class ConnectionService
             return null;
         }
 
-        return TokenStore.Read(SecretAccount(id), SyncStore.ReadProtectedSecret(id));
+        var secret = TokenStore.Read(SecretAccount(id), SyncStore.ReadProtectedSecret(id));
+        if (secret is null && TokenStore.IsLocked(SecretAccount(id)))
+        {
+            throw new BusinessException(T("Schlüsselbund gesperrt – zum Entsperren die App neu starten", "Keyring locked – restart the app to unlock it"));
+        }
+
+        return secret;
     }
 
     /// <summary>Keeps a new secret (a provider renewed a token, OAuth sign-in finished).</summary>
@@ -461,11 +467,11 @@ public static class ConnectionService
         }
     }
 
-    internal static StorageContext ContextFor(Connection connection, string folder) => new()
+    internal static StorageContext ContextFor(Connection connection, string folder, string? secret = null) => new()
     {
         Connection = connection,
         Folder = folder,
-        Secret = ReadSecret(connection.Id),
+        Secret = secret ?? ReadSecret(connection.Id),
         DeviceName = AppInfo.MachineName,
         SaveSecretAsync = (secret, _) =>
         {

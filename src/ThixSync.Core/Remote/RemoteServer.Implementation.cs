@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Net;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
+using System.Runtime.Versioning;
 using System.Security.Cryptography;
 using System.Text.Json;
 using ThixSync.Core.Business;
@@ -25,6 +26,7 @@ public static partial class RemoteServer
     private static readonly ConcurrentDictionary<string, int> PeerConnections = new(StringComparer.Ordinal);
     private static readonly ConcurrentDictionary<string, DateTimeOffset> LastSeenWritten = new(StringComparer.Ordinal);
     private static bool _started;
+    private static bool _waitsForKeyring;
     private static Listener? _listener;
     private static ActivePairing? _pairing;
     private static int _connections;
@@ -70,6 +72,8 @@ public static partial class RemoteServer
             }
         }
     }
+
+    public static partial bool WaitsForKeyring => RemoteIdentity.WaitsForKeyring;
 
     public static partial string Fingerprint => RemoteIdentity.Fingerprint;
 
@@ -306,8 +310,41 @@ public static partial class RemoteServer
             }
 
             StopListening();
+            if (OperatingSystem.IsLinux() && WaitsForKeyring)
+            {
+                if (!_waitsForKeyring)
+                {
+                    _waitsForKeyring = true;
+                    _ = Task.Run(ListenWhenKeyringIsOpenAsync);
+                }
+
+                return;
+            }
+
             _listener = Listener.TryStart(settings.Remote.Port);
         }
+    }
+
+    /// <summary>The desktop asks for the password of its keyring; nothing here stands still meanwhile, and Remote starts by itself when it is open.</summary>
+    [SupportedOSPlatform("linux")]
+    private static async Task ListenWhenKeyringIsOpenAsync()
+    {
+        Log.Info("Remote: the keyring is closed; this computer listens when it is open");
+        if (!RemoteIdentity.IsMade)
+        {
+            _ = RemoteIdentity.Fingerprint; // the first certificate: its password goes into the keyring, or into a file of this user when that stays closed
+        }
+        else if (!await LinuxApp.WaitForKeyringAsync(CancellationToken.None))
+        {
+            await Task.Delay(TimeSpan.FromSeconds(5)); // opened just now
+        }
+
+        lock (Gate)
+        {
+            _waitsForKeyring = false;
+        }
+
+        Apply(SettingsService.Get());
     }
 
     private static void StopListening()

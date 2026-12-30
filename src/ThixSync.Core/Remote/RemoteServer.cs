@@ -21,6 +21,9 @@ public static partial class RemoteServer
 
     public static partial bool IsListening { get; }
 
+    /// <summary>Linux: the keyring with the certificate of this computer is closed. When Remote is on, it listens as soon as that is open.</summary>
+    public static partial bool WaitsForKeyring { get; }
+
     /// <summary>The fingerprint (SHA-256) of this computer's certificate, as the other computer shows it ("AB:CD:…").</summary>
     public static partial string Fingerprint { get; }
 

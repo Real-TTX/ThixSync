@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using System.Text.Json;
+using ThixSync.Core.Business;
 using ThixSync.Core.Infrastructure;
 
 namespace ThixSync.Core.Remote;
@@ -19,7 +20,7 @@ internal static class RemoteIdentity
     private const string PasswordFile = "identity.key";
 
     private static readonly Lock Gate = new();
-    private static Loaded? _loaded;
+    private static volatile Loaded? _loaded;
 
     public static X509Certificate2 Certificate => Load().Certificate;
 
@@ -27,16 +28,18 @@ internal static class RemoteIdentity
     public static string Fingerprint => Load().Fingerprint;
 
     /// <summary>The fingerprint when the identity was loaded already (null: not yet; nothing is made).</summary>
-    public static string? LoadedFingerprint
-    {
-        get
-        {
-            lock (Gate)
-            {
-                return _loaded is { } loaded && loaded.Directory == AppPaths.RemoteDirectory ? loaded.Fingerprint : null;
-            }
-        }
-    }
+    public static string? LoadedFingerprint => _loaded is { } loaded && loaded.Directory == AppPaths.RemoteDirectory ? loaded.Fingerprint : null;
+
+    /// <summary>This computer has a certificate (it may still have to be loaded).</summary>
+    public static bool IsMade => File.Exists(Path.Combine(AppPaths.RemoteDirectory, CertificateFile)) && File.Exists(Path.Combine(AppPaths.RemoteDirectory, PasswordFile));
+
+    /// <summary>
+    /// Linux: a closed keyring (a computer that signs in without a password) holds the password of the certificate, or it would ask before it takes the one of the first
+    /// certificate. Nothing asks here, and nobody waits.
+    /// </summary>
+    public static bool WaitsForKeyring => OperatingSystem.IsLinux() && LoadedFingerprint is null && (IsMade ? TokenStore.IsLocked(PasswordAccount) : LinuxApp.IsKeyringLocked());
+
+    internal static string KeyringLocked => T("Schlüsselbund gesperrt – zum Entsperren die App neu starten", "Keyring locked – restart the app to unlock it");
 
     private static Loaded Load()
     {
@@ -46,6 +49,11 @@ internal static class RemoteIdentity
             if (_loaded is { } loaded && loaded.Directory == directory)
             {
                 return loaded;
+            }
+
+            if (IsMade && TokenStore.IsLocked(PasswordAccount))
+            {
+                throw new IOException(KeyringLocked); // no other certificate: the paired computers know this one. RemoteServer waits for the keyring
             }
 
             var certificate = TryRead(directory) ?? Create(directory);
@@ -148,29 +156,39 @@ internal static class RemotePeerKeys
     /// <summary>The key of a peer, or null when it is not known (any more).</summary>
     public static byte[]? Find(string keyId)
     {
+        string? protectedValue;
         lock (Gate)
         {
-            var cache = CacheFor();
-            if (cache.TryGetValue(keyId, out var cached))
+            if (CacheFor().TryGetValue(keyId, out var cached))
             {
                 return cached;
             }
 
-            if (!ReadFile().TryGetValue(keyId, out var protectedValue) || TokenStore.Read(Account(keyId), protectedValue) is not { } text)
+            if (!ReadFile().TryGetValue(keyId, out protectedValue))
             {
                 return null;
+            }
+        }
+
+        // without the lock: a keyring that was closed again (Linux) waits for its password here
+        if (TokenStore.Read(Account(keyId), protectedValue) is not { } text)
+        {
+            return TokenStore.IsLocked(Account(keyId)) ? throw new IOException(RemoteIdentity.KeyringLocked) : null; // the connection ends; the computer stays paired
+        }
+
+        try
+        {
+            var key = Convert.FromBase64String(text);
+            lock (Gate)
+            {
+                CacheFor()[keyId] = key;
             }
 
-            try
-            {
-                var key = Convert.FromBase64String(text);
-                cache[keyId] = key;
-                return key;
-            }
-            catch (FormatException)
-            {
-                return null;
-            }
+            return key;
+        }
+        catch (FormatException)
+        {
+            return null;
         }
     }
 

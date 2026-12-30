@@ -190,7 +190,7 @@ public static class CloudSyncService
     {
         var cloud = SettingsService.Get().Cloud;
         Stop();
-        if (cloud.IsConnected && ReadToken(cloud) is { } token)
+        if (cloud.IsConnected && await Task.Run(() => ReadToken(cloud)) is { } token)
         {
             try
             {
@@ -259,6 +259,9 @@ public static class CloudSyncService
         var cloud = SettingsService.Get().Cloud;
         return ReadToken(cloud) is { } token ? CloudClient.CreateDrive(cloud.ServerUrl, token, cloud.UserName) : null;
     }
+
+    /// <summary>Linux: this computer is connected, but the keyring with its sign-in is closed.</summary>
+    internal static bool IsLocked => SettingsService.Get().Cloud is { IsConnected: true } cloud && TokenStore.IsLocked(AccountKey(cloud.ServerUrl, cloud.UserName));
 
     /// <summary>Something changed here (or the network is back): sync now instead of waiting.</summary>
     public static void Kick()
@@ -347,6 +350,12 @@ public static class CloudSyncService
 
             var cloud = SettingsService.Get().Cloud;
             var token = ReadToken(cloud);
+            if (cloud.IsConnected && token is null && OperatingSystem.IsLinux() && await LinuxApp.WaitForKeyringAsync(stopToken,
+                    () => SetStatus(new SyncStatus(CloudState.Offline, T("Schlüsselbund gesperrt – zum Entsperren die App neu starten", "Keyring locked – restart the app to unlock it"), _status.LastSync))))
+            {
+                continue; // still signed in: a computer that signs in without a password has a closed keyring
+            }
+
             if (!cloud.IsConnected || token is null)
             {
                 SignedOut(cloud, T("Der Zugang zur Cloud fehlt – bitte neu anmelden.", "The access to the cloud is missing – please sign in again."));

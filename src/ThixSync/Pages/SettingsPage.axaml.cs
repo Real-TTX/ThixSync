@@ -201,6 +201,10 @@ public partial class SettingsPage : UserControl
         {
             RemoteMessage.Show(T("Von deiner Organisation festgelegt: ThixSync Remote ist ausgeschaltet (Richtlinie DisableRemote).", "Set by your organization: ThixSync Remote is turned off (policy DisableRemote)."), InfoSeverity.Warning);
         }
+        else if (remote.IsEnabled && RemoteServer.WaitsForKeyring)
+        {
+            RemoteMessage.Show(T("Schlüsselbund gesperrt – zum Entsperren die App neu starten", "Keyring locked – restart the app to unlock it"), InfoSeverity.Warning);
+        }
         else if (remote.IsEnabled && !SafeIsListening())
         {
             RemoteMessage.Show(F("Remote ist an, aber dieser Computer wartet nicht auf Port {0} – ist er schon belegt? Wähle einen anderen Port.", "Remote is on, but this computer is not listening on port {0} – is it already in use? Choose another port.", remote.Port), InfoSeverity.Warning);
@@ -322,7 +326,7 @@ public partial class SettingsPage : UserControl
     {
         try
         {
-            return RemoteServer.Fingerprint;
+            return RemoteServer.WaitsForKeyring ? "" : RemoteServer.Fingerprint;
         }
         catch (NotImplementedException)
         {

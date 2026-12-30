@@ -52,8 +52,8 @@ internal sealed class MatCloudStorage : IStorage
     public async Task ConnectAsync(bool createRoot, CancellationToken cancellationToken)
     {
         EnsureAllowed();
-        _drive ??= CloudSyncService.OpenDrive()
-            ?? throw new StorageException(StorageErrorKind.Authentication, T("Diesen Computer zuerst mit der MatCloud verbinden (Einstellungen › Cloud).", "Connect this computer to MatCloud first (Settings › Cloud)."));
+        _drive ??= await Task.Run(CloudSyncService.OpenDrive, cancellationToken)
+            ?? throw new StorageException(StorageErrorKind.Authentication, CloudSyncService.IsLocked ? T("Schlüsselbund gesperrt – zum Entsperren die App neu starten", "Keyring locked – restart the app to unlock it") : T("Diesen Computer zuerst mit der MatCloud verbinden (Einstellungen › Cloud).", "Connect this computer to MatCloud first (Settings › Cloud)."));
         DisplayName = $"MatCloud ({_drive.UserName})" + (_root.Length > 0 ? $"/{_root}" : "");
         var quota = await CallAsync(token => _drive.Client.GetDriveQuotaAsync(token), "", cancellationToken);
         Capabilities = Capabilities with { MaxFileSize = quota.MaxFileBytes };
