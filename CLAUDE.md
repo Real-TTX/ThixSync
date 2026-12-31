@@ -39,6 +39,11 @@ updates, autostart, tray, self test, snapshots, CI) comes from ThixSpace / ThixC
   - `tests/ThixSync.UiTests`: the UI rendered headless (every page light/dark, forms, toolbars, pagination, tray, the copies of
     MatCloud's contract and MatDesktop unchanged, no window writes a colour of its own, `LanguageTests`: every page in English; `THIXSYNC_SCREENSHOTS=<folder>` keeps screenshots).
   Tests never touch real data, the Keychain, the registry or LaunchAgents (`TestData`).
+- **UI tests** (`[AvaloniaFact]`) run on the UI thread, so the app goes on only when the test lets it: through `Settle`, `WaitUntil` and `RunFor`
+  of `UiLoop` (`using static ThixSync.UiTests.UiLoop;`), never through a pump of their own. `Dispatcher.RunJobs` looks at the timers only after a
+  job it ran: in a window at rest no `DispatcherTimer` fired. `TestData` begins and ends every test: it waits until the app of the UI test before
+  is gone, and closes the windows a test left (`UiTestApp`; `UiTestAppTests` holds both). Every step that runs tests has `timeout-minutes` and
+  `--blame-hang-timeout` (`WorkflowTests`): a test that hangs is named and ends the job.
 - **Snapshots:** `dotnet run --project src/ThixSync -- --snapshot docs/images [--language en]` (English with it, German without) draws every window headless (light, dark, 1x, natural
   size) from `SampleSync` (Core: connections of every group, the jobs "Dokumente & Fotos", "Projekte NAS", "Fotos Backup",
   "Server Spiegel", two weeks of runs, a running progress, a plan with conflicts) with pinned clock 12.11.2026 14:32, version 1.0.0,

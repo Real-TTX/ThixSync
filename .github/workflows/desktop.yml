@@ -136,7 +136,8 @@ jobs:
       # Every test project of the solution (ThixSync.Tests: business layer, engine, providers, CLI, setup; ThixSync.UiTests: the UI
       # rendered headless). Tests against real accounts or a running cloud need their variables and are skipped here.
       - name: Test
-        run: dotnet test ThixSync.slnx -c Release --no-build --logger GitHubActions
+        timeout-minutes: 25
+        run: dotnet test ThixSync.slnx -c Release --no-build --logger GitHubActions --blame-hang-timeout 8m
         env:
           THIXSYNC_SCREENSHOTS: ${{ github.workspace }}/screenshots
 
@@ -206,7 +207,8 @@ jobs:
 
       # The same tests as on Windows, here with the macOS defaults (Keychain, LaunchAgent, Finder).
       - name: Test
-        run: dotnet test ThixSync.slnx -c Release --no-build --logger GitHubActions
+        timeout-minutes: 25
+        run: dotnet test ThixSync.slnx -c Release --no-build --logger GitHubActions --blame-hang-timeout 8m
         env:
           THIXSYNC_SCREENSHOTS: ${{ github.workspace }}/screenshots
 
@@ -265,7 +267,8 @@ jobs:
 
       # The same tests as on Windows, here on Linux.
       - name: Test
-        run: dotnet test ThixSync.slnx -c Release --no-build --logger GitHubActions
+        timeout-minutes: 25
+        run: dotnet test ThixSync.slnx -c Release --no-build --logger GitHubActions --blame-hang-timeout 8m
         env:
           THIXSYNC_SCREENSHOTS: ${{ github.workspace }}/screenshots
 
